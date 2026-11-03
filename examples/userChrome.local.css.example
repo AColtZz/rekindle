@@ -7,6 +7,6 @@
 }
 
 /* Hide the Local Folders account (its server key is in prefs.js: mail.accountmanager.localfoldersserver) */
-#folderTree > li[data-server-key="server3"] {
+#folderTree li[data-server-key="server3"] {
   display: none !important;
 }

@@ -6,3 +6,6 @@ user_pref("mail.server.serverN.using_subscription", false);
 // Exchange's trash is called "Deleted Items"
 user_pref("mail.server.serverN.trash_folder_name", "Deleted Items");
 user_pref("mail.server.serverN.delete_model", 1);
+
+// Folder to open at startup (URI as listed in <profile>/folderTree.json)
+user_pref("mail.tabs.firstTab.startupURI", "imap://you%40example.com@imap.example.com/INBOX");
