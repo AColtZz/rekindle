@@ -156,6 +156,7 @@ class PaneDecorator {
       if (!(v.viewFlags & flag)) {
         w._viewFlags = w._viewFlags | flag;
         v.doCommand(Ci.nsMsgViewCommandType.expandAll);
+        log("expandAll applied to " + (win.gFolder?.URI || "?"));
       }
       w._threadExpandAll = true;
     } catch (e) { log("expandAll failed: " + e); }
@@ -208,7 +209,7 @@ class PaneDecorator {
     win.threadTree.addEventListener("select", this.onSelect);
     log("select listener attached");
     this.onFolderChange = () => this.expandAll();
-    this.doc.addEventListener("folderURIChanged", this.onFolderChange);
+    win.addEventListener("folderURIChanged", this.onFolderChange);
     this.expandAll();
     // Delete pressed while the message pane has focus goes through about:message
     const mb = this.doc.getElementById("messageBrowser");
@@ -244,7 +245,7 @@ class PaneDecorator {
     this.observer?.disconnect();
     if (this.sweep) this.win.clearInterval(this.sweep);
     this.win.threadTree?.removeEventListener("select", this.onSelect);
-    if (this.onFolderChange) this.doc.removeEventListener("folderURIChanged", this.onFolderChange);
+    if (this.onFolderChange) this.win.removeEventListener("folderURIChanged", this.onFolderChange);
     this.tbody?.removeEventListener("mousedown", this.onMouseDown, true);
     this.tbody?.removeEventListener("click", this.onClick, true);
     this.doc.getElementById(STYLE_ID)?.remove();
