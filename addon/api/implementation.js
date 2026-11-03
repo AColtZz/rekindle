@@ -81,22 +81,33 @@ class PaneDecorator {
         }
         const t = m.target;
         if (m.type === "attributes" && t.localName === "thread-card-tags") { this.updateTags(t.closest("tr")); continue; }
+        if (m.type === "attributes" && m.attributeName === "class" && t.localName === "tr") { this.updateExpander(t); continue; }
         if (t.nodeType === 3 && t.parentNode?.classList?.contains("sender")) this.updateAvatar(t.parentNode.closest("tr"));
         else if (t.nodeType === 1 && t.classList.contains("sender")) this.updateAvatar(t.closest("tr"));
       }
     });
-    this.observer.observe(tbody, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["tags"] });
+    this.observer.observe(tbody, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["tags", "class"] });
     this.installDeleteGuard();
     this.onClick = e => {
-      const check = e.target.closest?.(".mc-check");
-      if (!check) return;
-      e.stopPropagation();
-      e.preventDefault();
-      const row = check.closest("tr");
       const t = this.win.threadTree;
-      if (row && t && typeof row.index === "number") t.toggleSelectionAtIndex(row.index);
+      const check = e.target.closest?.(".mc-check");
+      if (check) {
+        e.stopPropagation(); e.preventDefault();
+        const row = check.closest("tr");
+        if (row && t && typeof row.index === "number") t.toggleSelectionAtIndex(row.index);
+        return;
+      }
+      const exp = e.target.closest?.(".mc-expander");
+      if (exp) {
+        e.stopPropagation(); e.preventDefault();
+        const row = exp.closest("tr");
+        if (!row || !t || typeof row.index !== "number") return;
+        if (t._view.isContainerOpen(row.index)) t.collapseRowAtIndex(row.index);
+        else t.expandRowAtIndex(row.index);
+        this.updateExpander(row);
+      }
     };
-    this.onMouseDown = e => { if (e.target.closest?.(".mc-check")) { e.stopPropagation(); e.preventDefault(); } };
+    this.onMouseDown = e => { if (e.target.closest?.(".mc-check, .mc-expander")) { e.stopPropagation(); e.preventDefault(); } };
     tbody.addEventListener("mousedown", this.onMouseDown, true);
     tbody.addEventListener("click", this.onClick, true);
     this.tbody = tbody;
@@ -128,8 +139,13 @@ class PaneDecorator {
     avatar.className = "mc-avatar";
     card.prepend(avatar);
     card.prepend(check);
-    const twisty = card.querySelector("button.twisty");
-    if (twisty) card.prepend(twisty);
+    const exp = this.doc.createElement("div");
+    exp.className = "mc-expander";
+    exp.hidden = true;
+    const pill = this.doc.createElement("span");
+    pill.className = "mc-expander-pill";
+    exp.append(pill);
+    card.append(exp);
     const tagsEl = row.querySelector("thread-card-tags");
     if (tagsEl && !tagsEl.previousElementSibling?.classList?.contains("mc-tags")) {
       const chips = this.doc.createElement("span");
@@ -138,6 +154,22 @@ class PaneDecorator {
     }
     this.updateAvatar(row);
     this.updateTags(row);
+    this.updateExpander(row);
+  }
+
+  updateExpander(row) {
+    if (!row) return;
+    const exp = row.querySelector(".mc-expander");
+    if (!exp) return;
+    const isThread = row.classList.contains("children");
+    exp.hidden = !isThread;
+    if (!isThread) return;
+    const t = this.win.threadTree;
+    let open = false;
+    try { open = typeof row.index === "number" && t._view.isContainerOpen(row.index); } catch (e) {}
+    const n = (row.querySelector(".thread-replies")?.textContent || "").replace(/[^0-9]/g, "");
+    exp.firstElementChild.textContent = open ? "collapse" : (n ? `show ${n} more` : "show more");
+    exp.classList.toggle("open", open);
   }
 
   updateTags(row) {
@@ -218,7 +250,7 @@ class PaneDecorator {
     this.tbody?.removeEventListener("mousedown", this.onMouseDown, true);
     this.tbody?.removeEventListener("click", this.onClick, true);
     this.doc.getElementById(STYLE_ID)?.remove();
-    for (const el of this.doc.querySelectorAll(".mc-avatar, .mc-check, .mc-tags")) el.remove();
+    for (const el of this.doc.querySelectorAll(".mc-avatar, .mc-check, .mc-tags, .mc-expander")) el.remove();
   }
 }
 

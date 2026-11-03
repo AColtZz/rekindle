@@ -479,29 +479,6 @@
   opacity: 0.7 !important;
 }
 
-/* Thread toggle: in flow (the add-on moves it into the card's first column) */
-#threadTree[rows="thread-card"] tr.card-layout.children > td > .card-container button.twisty.thread-card-button {
-  min-inline-size: 22px !important;
-  min-block-size: 22px !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  border-radius: 6px !important;
-  background-color: var(--layout-background-2) !important;
-  border: 1px solid var(--layout-border-1) !important;
-  color: var(--layout-color-2) !important;
-  font-size: 11px !important;
-  justify-content: center !important;
-}
-
-#threadTree[rows="thread-card"] tr.card-layout.children > td > .card-container button.twisty.thread-card-button:hover {
-  background-color: var(--layout-background-3) !important;
-}
-
-#threadTree[rows="thread-card"] tr.card-layout.children > td > .card-container button.twisty .twisty-icon {
-  inline-size: 14px !important;
-  block-size: 14px !important;
-}
-
 /* Cards: flat rows divided by hairlines, accent bar marks the selection */
 #threadTree[rows="thread-card"] tr.card-layout > td > .card-container {
   border: none !important;
