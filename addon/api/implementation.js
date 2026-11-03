@@ -105,7 +105,7 @@ class PaneDecorator {
       this.decorateAll(tbody);
       const rows = tbody.querySelectorAll("tr").length;
       const done = tbody.querySelectorAll(".mc-avatar").length;
-      if (sweeps % 5 === 0) log(`sweep ${sweeps}: rows=${rows} decorated=${done} tbody=<${tbody.localName}> tree=<${tree.localName} is=${tree.getAttribute("is")}>`);
+      if (sweeps === 0) log(`sweep ${sweeps}: rows=${rows} decorated=${done} tbody=<${tbody.localName}> tree=<${tree.localName} is=${tree.getAttribute("is")}>`);
       if (++sweeps > 30) this.win.clearInterval(this.sweep);
     }, 1000);
     log("decorated " + doc.location);
@@ -128,6 +128,8 @@ class PaneDecorator {
     avatar.className = "mc-avatar";
     card.prepend(avatar);
     card.prepend(check);
+    const twisty = card.querySelector("button.twisty");
+    if (twisty) card.prepend(twisty);
     const tagsEl = row.querySelector("thread-card-tags");
     if (tagsEl && !tagsEl.previousElementSibling?.classList?.contains("mc-tags")) {
       const chips = this.doc.createElement("span");
@@ -167,14 +169,16 @@ class PaneDecorator {
     if (!cc || cc.__mcWrapped) return;
     const orig = cc.doCommand;
     cc.doCommand = function (command, ...args) {
-      if (SUPPRESS_AFTER.includes(command)) win.__mcSuppressUntil = Date.now() + 1500;
+      if (SUPPRESS_AFTER.includes(command)) { win.__mcSuppressUntil = Date.now() + 1500; log("3pane command " + command + " selected=" + win.threadTree.selectedIndex); }
       return orig.call(this, command, ...args);
     };
     cc.__mcWrapped = true;
     this.onSelect = () => {
+      const t = win.threadTree;
+      log("select event selected=" + t.selectedIndex + " suppress=" + (win.__mcSuppressUntil ? Math.max(0, win.__mcSuppressUntil - Date.now()) : 0));
       if (win.__mcSuppressUntil && Date.now() < win.__mcSuppressUntil) {
         win.__mcSuppressUntil = 0;
-        if (win.threadTree.selectedIndex !== -1) win.threadTree.selectedIndex = -1;
+        if (t.selectedIndex !== -1) { t.selectedIndex = -1; log("cleared selection after delete"); }
       }
     };
     win.threadTree.addEventListener("select", this.onSelect);
@@ -186,7 +190,7 @@ class PaneDecorator {
       if (!mcc || mcc.__mcWrapped) return;
       const o = mcc.doCommand;
       mcc.doCommand = function (command, ...args) {
-        if (SUPPRESS_AFTER.includes(command)) win.__mcSuppressUntil = Date.now() + 1500;
+        if (SUPPRESS_AFTER.includes(command)) { win.__mcSuppressUntil = Date.now() + 1500; log("message-pane command " + command); }
         return o.call(this, command, ...args);
       };
       mcc.__mcWrapped = true;

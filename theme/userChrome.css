@@ -479,29 +479,18 @@
   opacity: 0.7 !important;
 }
 
-/* Thread toggle: pinned in the card's left gutter, vertically centred.
-   The subject row is position:relative in stock CSS; make it static so the
-   toggle is positioned against the card instead. */
-#threadTree[rows="thread-card"] .card-container .thread-card-dynamic-row,
-#threadTree[rows="thread-card"] .card-container .thread-card-row,
-#threadTree[rows="thread-card"] .card-container .thread-card-column {
-  position: static !important;
-}
-
+/* Thread toggle: in flow (the add-on moves it into the card's first column) */
 #threadTree[rows="thread-card"] tr.card-layout.children > td > .card-container button.twisty.thread-card-button {
-  position: absolute !important;
-  inset-inline-start: 7px !important;
-  inset-block-start: 50% !important;
-  transform: translateY(calc(-50% - 5px)) !important;
-  z-index: 2 !important;
-  min-inline-size: 24px !important;
-  min-block-size: 24px !important;
-  padding: 1px 4px !important;
+  min-inline-size: 22px !important;
+  min-block-size: 22px !important;
+  padding: 0 !important;
+  margin: 0 !important;
   border-radius: 6px !important;
   background-color: var(--layout-background-2) !important;
   border: 1px solid var(--layout-border-1) !important;
   color: var(--layout-color-2) !important;
   font-size: 11px !important;
+  justify-content: center !important;
 }
 
 #threadTree[rows="thread-card"] tr.card-layout.children > td > .card-container button.twisty.thread-card-button:hover {
@@ -518,7 +507,7 @@
   border: none !important;
   border-block-end: 1px solid var(--bb-hairline) !important;
   border-radius: 0 !important;
-  padding-inline: 38px 12px !important; /* left gutter holds the thread toggle */
+  padding-inline: 12px 12px !important;
   padding-block: 4px !important;
 }
 

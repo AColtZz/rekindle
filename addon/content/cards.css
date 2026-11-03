@@ -1,6 +1,6 @@
 /* Betterbird Minimal Cards — injected into about:3pane */
 #threadTree[rows="thread-card"] tr.card-layout > td > .card-container {
-  grid-template-columns: auto auto auto minmax(0, 1fr) !important;
+  grid-template-columns: 22px auto auto auto minmax(0, 1fr) !important;
   column-gap: 8px !important;
   align-items: center !important;
 }
@@ -62,18 +62,19 @@ tr.selected .mc-check::after {
   .mc-avatar { background-color: hsl(var(--mc-hue, 210) 50% 55%); }
 }
 
-/* The read-status column becomes a small dot pinned to the avatar's corner */
-#threadTree[rows="thread-card"] .card-container > .thread-card-column:first-of-type {
-  position: absolute;
-  inset-inline-start: calc(16px + 8px + 32px - 9px);
-  inset-block-start: calc(50% - 16px - 2px);
-  z-index: 1;
+/* Read-status dot: its own narrow column, centred */
+#threadTree[rows="thread-card"] .card-container > .thread-card-column:nth-last-of-type(2) {
+  justify-content: center;
 }
 
-/* Thread toggle moves to the far left, before the checkbox */
-#threadTree[rows="thread-card"] tr.card-layout.children > td > .card-container button.twisty.thread-card-button {
-  inset-inline-start: 4px !important;
+/* Thread toggle: first grid column (the add-on moves the button there) */
+#threadTree[rows="thread-card"] .card-container > button.twisty {
+  grid-column: 1;
+  align-self: center;
 }
+
+#threadTree[rows="thread-card"] .card-container > .mc-check { grid-column: 2; }
+#threadTree[rows="thread-card"] .card-container > .mc-avatar { grid-column: 3; }
 
 /* Tag chips with the tag name; the stock icon element is hidden */
 #threadTree[rows="thread-card"] .card-container thread-card-tags {
@@ -100,6 +101,6 @@ tr.selected .mc-check::after {
 
 /* The text column always takes the stretching last track */
 #threadTree[rows="thread-card"] .card-container > .thread-card-column:last-of-type {
-  grid-column: 4;
+  grid-column: 5;
   min-inline-size: 0;
 }
