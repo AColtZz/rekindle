@@ -12,7 +12,7 @@
   --bb-font: "Adwaita Sans", "Inter", "SF Pro Text", system-ui, sans-serif;
   --bb-accent: light-dark(#0a7aff, #3d9bff);
   --bb-accent-soft: color-mix(in srgb, var(--bb-accent) 13%, transparent);
-  --bb-hairline: light-dark(rgba(0, 0, 0, 0.09), rgba(255, 255, 255, 0.09));
+  --bb-hairline: light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.09));
   --bb-radius: 7px;
 
   /* Surfaces: 0 = content, 1 = chrome/sidebar, 2+ = raised controls */
@@ -222,7 +222,7 @@
   border-radius: 50% !important;
   inline-size: 13px !important;
   block-size: 13px !important;
-  border: 0.5px solid rgba(0, 0, 0, 0.15) !important;
+  border: 0.5px solid light-dark(rgba(0, 0, 0, 0.2), rgba(255, 255, 255, 0.12)) !important;
 }
 
 .titlebar-close > .toolbarbutton-icon { background-color: #ff5f57 !important; }
@@ -344,6 +344,19 @@
   background-color: var(--icon-color, var(--layout-color-3)) !important;
 }
 
+/* Folder icons: outline only, muted grey; Inbox keeps the accent */
+#folderTree li > .container > .icon {
+  fill: transparent !important;
+}
+
+#folderTree li:not([data-folder-type="inbox"]) > .container > .icon {
+  --icon-color: var(--layout-color-3) !important;
+}
+
+#folderTree li[data-folder-type="inbox"] > .container > .icon {
+  --icon-color: var(--bb-accent) !important;
+}
+
 /* Unread counts: plain muted numbers instead of pill badges */
 #folderTree .unread-count {
   background-color: transparent !important;
@@ -432,6 +445,29 @@
 #qfb-qs-textbox:focus {
   background-color: var(--layout-background-0) !important;
   border-color: var(--bb-accent) !important;
+}
+
+/* Unread: accent dot instead of green; new mail keeps the star in accent */
+#threadTree tr.card-layout[data-properties~="unread"] {
+  --read-status-fill: var(--bb-accent) !important;
+  --read-status-stroke: var(--bb-accent) !important;
+}
+
+#threadTree tr.card-layout[data-properties~="unread"][data-properties~="new"] {
+  --read-status-fill: color-mix(in srgb, var(--bb-accent) 35%, transparent) !important;
+  --read-status-stroke: var(--bb-accent) !important;
+}
+
+/* Card menu button only on hover or selection */
+#threadTree .card-container .tree-button-more {
+  opacity: 0 !important;
+  border-radius: 6px !important;
+}
+
+#threadTree tr:hover .card-container .tree-button-more,
+#threadTree tr.selected .card-container .tree-button-more,
+#threadTree .card-container .tree-button-more:focus-visible {
+  opacity: 0.7 !important;
 }
 
 /* Thread toggle: larger than stock, kept in the normal flow */
@@ -527,7 +563,98 @@
 }
 
 /* ---------------------------------------------------------------------
-   8. Scrollbars
+   9. Compose window
+   --------------------------------------------------------------------- */
+#compose-toolbox,
+#MsgHeadersToolbar,
+#FormatToolbar {
+  background-color: var(--layout-background-1) !important;
+}
+
+#MsgHeadersToolbar {
+  border-block-end: 1px solid var(--bb-hairline) !important;
+  padding: 8px 12px 10px !important;
+}
+
+#FormatToolbar {
+  border-block-end: 1px solid var(--bb-hairline) !important;
+  padding-block: 3px !important;
+}
+
+#composeContentBox,
+#messageEditor {
+  background-color: var(--layout-background-0) !important;
+}
+
+/* Labels: quiet */
+.address-label-container label,
+#subjectLabel,
+#identityLabel-box label {
+  color: var(--layout-color-3) !important;
+  font-size: 12px !important;
+}
+
+/* Fields: rounded, hairline, accent on focus */
+.address-container,
+#msgSubject,
+#msgIdentity {
+  border-radius: 8px !important;
+  border: 1px solid transparent !important;
+  background-color: var(--layout-background-0) !important;
+  min-height: 30px !important;
+}
+
+.address-container:focus-within,
+#msgSubject:focus {
+  border-color: var(--bb-accent) !important;
+}
+
+/* Recipient pills */
+.address-pill {
+  border-radius: 999px !important;
+  border: 1px solid transparent !important;
+  background-color: var(--layout-background-2) !important;
+  padding: 2px 9px !important;
+}
+
+.address-pill[selected],
+.address-pill:focus {
+  background-color: var(--bb-accent-soft) !important;
+  color: var(--bb-accent) !important;
+}
+
+.address-pill.invalid-address {
+  background-color: color-mix(in srgb, var(--color-red-50) 15%, transparent) !important;
+  color: var(--color-text-critical) !important;
+}
+
+.recipient-button,
+#extraAddressRowsMenuButton {
+  border-radius: 6px !important;
+}
+
+/* Send as the one primary action */
+#button-send {
+  background-color: var(--bb-accent) !important;
+  color: #ffffff !important;
+  border-radius: 7px !important;
+  border: none !important;
+  padding-inline: 10px !important;
+  fill: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+#button-send:hover {
+  background-color: color-mix(in srgb, var(--bb-accent) 85%, black) !important;
+}
+
+#attachmentArea {
+  border-block-start: 1px solid var(--bb-hairline) !important;
+  background-color: var(--layout-background-1) !important;
+}
+
+/* ---------------------------------------------------------------------
+   10. Scrollbars
    --------------------------------------------------------------------- */
 :root {
   scrollbar-width: thin !important;

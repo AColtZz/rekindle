@@ -26,11 +26,12 @@ PROFILE="${1:-$(find_profile)}" || { echo "no profile found; pass the path as ar
 
 stamp=$(date +%Y%m%d-%H%M%S)
 install -d "$PROFILE/chrome" "$REPO/backup"
-for f in chrome/userChrome.css user.js; do
+for f in chrome/userChrome.css chrome/userContent.css user.js; do
   [[ -f "$PROFILE/$f" ]] && cp "$PROFILE/$f" "$REPO/backup/$(basename "$f").$stamp" || true
 done
 
-{ cat "$REPO/theme/userChrome.css"; echo; [[ -f "$REPO/local/userChrome.local.css" ]] && cat "$REPO/local/userChrome.local.css"; } > "$PROFILE/chrome/userChrome.css"
+{ cat "$REPO/theme/userChrome.css"; echo; cat "$REPO/theme/in-content.css"; echo; [[ -f "$REPO/local/userChrome.local.css" ]] && cat "$REPO/local/userChrome.local.css"; } > "$PROFILE/chrome/userChrome.css"
+cp "$REPO/theme/in-content.css" "$PROFILE/chrome/userContent.css"
 { cat "$REPO/theme/user.js";        echo; [[ -f "$REPO/local/user.local.js" ]]        && cat "$REPO/local/user.local.js"; }        > "$PROFILE/user.js"
 echo "installed into $PROFILE"
 

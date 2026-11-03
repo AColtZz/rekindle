@@ -1,0 +1,119 @@
+/* =====================================================================
+   Betterbird Minimal — in-content pages
+   Settings (about:preferences), Address Book (about:addressbook),
+   Account Settings (about:accountsettings) and their sub-dialogs.
+   Installed both as userContent.css and appended to userChrome.css,
+   because these pages load as chrome in some builds and as content in others.
+   ===================================================================== */
+
+:root {
+  --in-content-page-background: light-dark(#f6f6f8, #232325) !important;
+  --in-content-page-color: light-dark(#1d1d1f, #f2f2f7) !important;
+  --in-content-box-background: light-dark(#ffffff, #1c1c1e) !important;
+  --in-content-box-background-odd: light-dark(#fafafb, #202022) !important;
+  --in-content-box-border-color: light-dark(rgba(0, 0, 0, 0.09), rgba(255, 255, 255, 0.09)) !important;
+  --in-content-border-color: light-dark(rgba(0, 0, 0, 0.09), rgba(255, 255, 255, 0.09)) !important;
+  --in-content-text-color: light-dark(#1d1d1f, #f2f2f7) !important;
+  --in-content-deemphasized-text: light-dark(#86868b, #98989d) !important;
+  --in-content-accent-color: light-dark(#0a7aff, #3d9bff) !important;
+  --in-content-accent-color-active: light-dark(#0062cc, #2b86e6) !important;
+  --in-content-primary-button-background: light-dark(#0a7aff, #3d9bff) !important;
+  --in-content-primary-button-background-hover: light-dark(#0062cc, #5aaaff) !important;
+  --in-content-primary-button-background-active: light-dark(#0052ab, #2b86e6) !important;
+  --in-content-primary-button-text-color: #ffffff !important;
+  --in-content-button-background: light-dark(#ececef, #2c2c2e) !important;
+  --in-content-button-background-hover: light-dark(#e1e1e5, #3a3a3c) !important;
+  --in-content-button-background-active: light-dark(#d3d3d8, #48484a) !important;
+  --in-content-button-border-color: transparent !important;
+  --in-content-button-border-radius: 7px !important;
+  --in-content-focus-outline-color: color-mix(in srgb, light-dark(#0a7aff, #3d9bff) 55%, transparent) !important;
+  --in-content-item-selected: color-mix(in srgb, light-dark(#0a7aff, #3d9bff) 13%, transparent) !important;
+  --in-content-item-selected-text: light-dark(#0a7aff, #3d9bff) !important;
+  --in-content-item-hover: light-dark(#ececef, #2c2c2e) !important;
+  --in-content-item-hover-text: inherit !important;
+  --in-content-sidebar-width: 220px !important;
+}
+
+/* --- Settings sidebar --- */
+#categories {
+  background-color: var(--in-content-page-background) !important;
+  border-inline-end: 1px solid var(--in-content-border-color) !important;
+  padding: 10px 8px !important;
+}
+
+#categories > .category {
+  border-radius: 7px !important;
+  margin: 1px 0 !important;
+  padding-block: 7px !important;
+  transition: none !important;
+}
+
+#categories > .category[selected],
+#categories > .category:hover {
+  background-color: var(--in-content-item-hover) !important;
+  color: inherit !important;
+}
+
+#categories > .category[selected] {
+  background-color: var(--in-content-item-selected) !important;
+  color: var(--in-content-item-selected-text) !important;
+}
+
+#categories .category-icon {
+  opacity: 0.85 !important;
+}
+
+#searchInput {
+  border-radius: 8px !important;
+  border: 1px solid transparent !important;
+  background-color: var(--in-content-button-background) !important;
+}
+
+#searchInput:focus {
+  background-color: var(--in-content-box-background) !important;
+  border-color: var(--in-content-accent-color) !important;
+}
+
+/* Settings sections: rounded cards instead of rules */
+#prefBox groupbox,
+.subcategory ~ groupbox {
+  background-color: var(--in-content-box-background) !important;
+  border: 1px solid var(--in-content-border-color) !important;
+  border-radius: 10px !important;
+  padding: 12px 16px !important;
+  margin-block: 8px !important;
+}
+
+/* --- Address Book --- */
+#booksPane {
+  background-color: var(--in-content-page-background) !important;
+  border-inline-end: 1px solid var(--in-content-border-color) !important;
+}
+
+#cardsPane,
+#detailsPane {
+  background-color: var(--in-content-box-background) !important;
+}
+
+#books li > .bookRow-container,
+#books li > .listRow-container {
+  border-radius: 7px !important;
+}
+
+/* --- Account Settings --- */
+#accountTreeBox {
+  background-color: var(--in-content-page-background) !important;
+  border-inline-end: 1px solid var(--in-content-border-color) !important;
+}
+
+/* --- Dialogs --- */
+dialog,
+.dialog-button-box {
+  background-color: var(--in-content-page-background) !important;
+  color: var(--in-content-page-color) !important;
+}
+
+dialog button,
+.dialog-button-box button {
+  border-radius: 7px !important;
+}

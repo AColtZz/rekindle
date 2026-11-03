@@ -20,7 +20,7 @@ user_pref("mail.showCondensedAddresses", true);        // names, not raw address
 
 
 // --- Sorting and threading defaults for folders without a saved view ---
-user_pref("mailnews.default_view_flags", 1);           // threaded
+user_pref("mailnews.default_view_flags", 1);           // 1 = threaded. 64 = grouped by sort: date headers (Today / Yesterday / ...), but no threads
 user_pref("mailnews.default_sort_type", 18);           // by date
 user_pref("mailnews.default_sort_order", 2);           // newest first
 

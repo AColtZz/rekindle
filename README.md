@@ -10,10 +10,12 @@ A clean, quiet theme for [Betterbird](https://www.betterbird.eu/) (and Thunderbi
 - **Folder pane**: account names become small uppercase section labels, folders get rounded rows, unread counts are plain numbers. The duplicate header bar is gone.
 - **Message list** (cards view): flat rows divided by hairlines, an accent bar marks the selection, a clear thread toggle.
 - **Toolbar**: Write, Get Messages, search, Archive, Delete, Quick Filter. Menu bar hidden until you press `Alt`. Toolbar merges into the title bar.
-- **Removed**: Chat (disabled at pref level), Calendar, Tasks, Today pane, start page.
+- **Compose window**: rounded recipient pills and fields, quiet labels, Send as the single accent button.
+- **Settings, Address Book, Account Settings**: same palette, rounded sidebar items and section cards (`theme/in-content.css`).
+- **Removed**: Chat (disabled at pref level), Calendar, Tasks, Today pane, status bar, spaces strip, start page.
 - **Prefs**: vertical layout, cards view, threaded by default, global search results as a list, auto-opened messages not marked read for 3 s.
 
-Everything is CSS (`userChrome.css`) plus a `user.js`. No add-ons, no patched binaries. Selectors are verified against the Betterbird build listed below.
+Everything is CSS (`userChrome.css`, `userContent.css`) plus a `user.js` and a few window-state entries written by the installer (toolbar layout, hidden menu bar and spaces strip, folder-pane modes, message-header layout). No add-ons, no patched binaries. Selectors are verified against the Betterbird build listed below.
 
 ## Install
 
@@ -56,10 +58,10 @@ What a `userChrome.css` theme can and cannot do, measured against a typical mode
 |---|---|---|
 | dark palette, hairlines, rounded rows | yes | done |
 | sidebar with icons and right-aligned counts | yes | done |
-| date group headers (Today / Yesterday) | yes | enable *Grouped by sort* on the Date column |
-| labels section in the sidebar | yes | Betterbird's *Tags* folder mode |
-| filter chips (All / Unread / Starred) | partly | Quick Filter buttons restyled as chips |
-| macOS-style window buttons | partly | GTK title-bar buttons restyled |
+| date group headers (Today / Yesterday) | yes | set `mailnews.default_view_flags` to 64; mutually exclusive with threads |
+| labels section in the sidebar | yes | Betterbird's *Tags* folder mode, enabled by the installer |
+| filter chips (All / Unread / Starred) | yes | Quick Filter buttons restyled as chips |
+| macOS-style window buttons | yes | GTK title-bar buttons restyled as dots |
 | sender avatars with initials | no | needs an add-on |
 | checkboxes in the list | no | needs an add-on |
 | preview snippet under the subject | no | not in this build's card markup |
