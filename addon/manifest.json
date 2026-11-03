@@ -1,0 +1,21 @@
+{
+  "manifest_version": 2,
+  "name": "Betterbird Minimal Cards",
+  "version": "0.2.2",
+  "description": "Avatars with initials and selection checkboxes in the message list, for the Betterbird Minimal theme.",
+  "author": "AColtZz",
+  "browser_specific_settings": {
+    "gecko": { "id": "cards@betterbird-minimal", "strict_min_version": "128.0" }
+  },
+  "background": { "scripts": ["background.js"] },
+  "experiment_apis": {
+    "minimalCards": {
+      "schema": "api/schema.json",
+      "parent": {
+        "scopes": ["addon_parent"],
+        "paths": [["minimalCards"]],
+        "script": "api/implementation.js"
+      }
+    }
+  }
+}

@@ -33,6 +33,12 @@ done
 { cat "$REPO/theme/userChrome.css"; echo; cat "$REPO/theme/in-content.css"; echo; [[ -f "$REPO/local/userChrome.local.css" ]] && cat "$REPO/local/userChrome.local.css"; } > "$PROFILE/chrome/userChrome.css"
 cp "$REPO/theme/in-content.css" "$PROFILE/chrome/userContent.css"
 { cat "$REPO/theme/user.js";        echo; [[ -f "$REPO/local/user.local.js" ]]        && cat "$REPO/local/user.local.js"; }        > "$PROFILE/user.js"
+# Add-on: build and sideload (enabled automatically via extensions.autoDisableScopes in user.js)
+if [[ -d "$REPO/addon" ]]; then
+  "$REPO/scripts/build-addon.sh" >/dev/null
+  install -d "$PROFILE/extensions"
+  cp "$REPO/dist/cards.xpi" "$PROFILE/extensions/cards@betterbird-minimal.xpi"
+fi
 echo "installed into $PROFILE"
 
 # Toolbar layout + hidden menu bar live in xulstore.json, which the client rewrites on exit.
@@ -47,7 +53,7 @@ try: store = json.load(open(path))
 except FileNotFoundError: store = {}
 win = store.setdefault("chrome://messenger/content/messenger.xhtml", {})
 win.setdefault("unifiedToolbar", {})["state"] = json.dumps({"mail": [
-    "write-message", "get-messages", "spacer", "search-bar", "spacer", "archive", "delete", "quick-filter-bar"]})
+    "write-message", "get-messages", "spacer", "search-bar", "spacer", "archive", "delete"]})
 win.setdefault("toolbar-menubar", {})["autohide"] = "true"
 # Spaces strip hidden (its pinned menu button appears in the toolbar)
 win.setdefault("spacesToolbar", {})["hidden"] = "true"

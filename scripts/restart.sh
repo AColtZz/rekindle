@@ -10,7 +10,8 @@ if pgrep -f "$pat" >/dev/null; then
   pgrep -f "$pat" >/dev/null && { echo "forcing quit"; flatpak kill "$APP" 2>/dev/null; sleep 2; }
 fi
 "$REPO/scripts/install.sh" "$@"
-if flatpak info "$APP" >/dev/null 2>&1; then setsid flatpak run "$APP" >/dev/null 2>&1 &
-else setsid betterbird >/dev/null 2>&1 & fi
+LOG="$REPO/backup/betterbird.log"; mkdir -p "$REPO/backup"
+if flatpak info "$APP" >/dev/null 2>&1; then setsid flatpak run "$APP" >"$LOG" 2>&1 &
+else setsid betterbird >"$LOG" 2>&1 & fi
 sleep 5
 pgrep -f "$pat" >/dev/null && echo "client restarted" || echo "client did not start"

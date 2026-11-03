@@ -31,3 +31,7 @@ user_pref("mailnews.mark_message_read.delay.interval", 3);
 // --- Search ---
 user_pref("mailnews.database.global.indexer.enabled", true);   // keep the global index on
 user_pref("gloda.show_as_list_by_default", true);               // search results as a normal message list, not the facet page
+
+// --- Add-on (Betterbird Minimal Cards): sideloaded from the profile's extensions/ folder ---
+user_pref("extensions.autoDisableScopes", 14);         // profile-scope sideloads start enabled
+user_pref("browser.dom.window.dump.enabled", true);    // add-on logs to stdout (backup/betterbird.log)

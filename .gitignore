@@ -2,3 +2,4 @@
 local/
 # profile backups made by install.sh
 backup/
+dist/
