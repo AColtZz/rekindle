@@ -48,6 +48,7 @@
   --tabs-toolbar-background-color: transparent !important;
   --tabs-toolbar-box-shadow: none !important;
   --tree-pane-background: var(--layout-background-0) !important;
+  --tree-view-bg: var(--layout-background-0) !important;
   --tree-card-background: var(--layout-background-0) !important;
   --tree-card-border: transparent !important;
   --tree-card-border-hover: transparent !important;
@@ -290,8 +291,92 @@
   --icon-color: #ffffff !important;
 }
 
+/* One mailbox at a time: only the account holding the selected folder shows its
+   folders; the other account names stay as a switcher. Click a name to switch. */
+#folderTree li[data-server-type]:not(:has(.selected)) > ul {
+  display: none !important;
+}
+
+#folderTree li[data-server-type] > .container > .twisty {
+  visibility: hidden !important;
+  inline-size: 4px !important;
+}
+
+#folderTree li[data-server-type] > .container {
+  min-height: 30px !important;
+  margin-block: 2px !important;
+  padding-inline-start: 8px !important;
+}
+
+#folderTree li[data-server-type] > .container > .name {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--layout-color-2) !important;
+}
+
+#folderTree li[data-server-type] > .container > .icon {
+  display: none !important;
+}
+
+#folderTree li[data-server-type]:has(.selected) > .container {
+  background-color: var(--bb-accent-soft) !important;
+}
+
+#folderTree li[data-server-type]:has(.selected) > .container > .name {
+  color: var(--bb-accent) !important;
+}
+
 #folderTree:focus-within li[data-server-type].selected > .container > .name {
   color: #ffffff !important;
+}
+
+#folderTree li[data-server-type]:has(.selected) > ul {
+  margin-block: 4px 10px !important;
+}
+
+/* Tags folder mode shown as a "Labels" section: quiet header, colour dots instead of tag icons */
+#folderTree > li[data-mode] > .mode-container {
+  border: none !important;
+  padding: 14px 8px 2px !important;
+  min-height: 0 !important;
+}
+
+#folderTree > li[data-mode] > .mode-container > .mode-name {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+  color: var(--layout-color-3) !important;
+}
+
+#folderTree > li[data-mode="all"] > .mode-container {
+  display: none !important;
+}
+
+#folderTree > li[data-mode] > .mode-container > .mode-button {
+  display: none !important;
+}
+
+#folderTree li[data-tag-key] > .container > .icon {
+  content: "" !important;
+  inline-size: 10px !important;
+  block-size: 10px !important;
+  margin-inline: 6px 3px !important;
+  border-radius: 50% !important;
+  background-color: var(--icon-color, var(--layout-color-3)) !important;
+}
+
+/* Folder icons: outline only, muted grey; Inbox keeps the accent */
+#folderTree li > .container > .icon {
+  fill: transparent !important;
+}
+
+#folderTree li:not([data-folder-type="inbox"]) > .container > .icon {
+  --icon-color: var(--layout-color-3) !important;
+}
+
+#folderTree li[data-folder-type="inbox"] > .container > .icon {
+  --icon-color: var(--bb-accent) !important;
 }
 
 /* Unread counts: plain muted numbers instead of pill badges */
