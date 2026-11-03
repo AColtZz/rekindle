@@ -293,7 +293,7 @@
 
 /* One mailbox at a time: only the account holding the selected folder shows its
    folders; the other account names stay as a switcher. Click a name to switch. */
-#folderTree li[data-server-type]:not(:has(.selected)) > ul {
+#folderTree li[data-server-type]:not(.selected):not(:has(.selected)) > ul {
   display: none !important;
 }
 
@@ -318,11 +318,11 @@
   display: none !important;
 }
 
-#folderTree li[data-server-type]:has(.selected) > .container {
+#folderTree li[data-server-type]:is(.selected, :has(.selected)) > .container {
   background-color: var(--bb-accent-soft) !important;
 }
 
-#folderTree li[data-server-type]:has(.selected) > .container > .name {
+#folderTree li[data-server-type]:is(.selected, :has(.selected)) > .container > .name {
   color: var(--bb-accent) !important;
 }
 
@@ -330,7 +330,7 @@
   color: #ffffff !important;
 }
 
-#folderTree li[data-server-type]:has(.selected) > ul {
+#folderTree li[data-server-type]:is(.selected, :has(.selected)) > ul {
   margin-block: 4px 10px !important;
 }
 
