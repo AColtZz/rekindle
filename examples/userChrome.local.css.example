@@ -1,0 +1,12 @@
+/* Copy to local/userChrome.local.css and edit. Appended after the theme on install. */
+
+/* Hide folders you never want to see (Exchange system folders, stray Trash, ...).
+   Generate the selector with:  scripts/hide-folder.sh 'imap://you%40example.com@imap.example.com/Calendar' */
+#folderTree li[id$="BASE64-OF-FOLDER-URI"] /* Calendar */ {
+  display: none !important;
+}
+
+/* Hide the Local Folders account (its server key is in prefs.js: mail.accountmanager.localfoldersserver) */
+#folderTree > li[data-server-key="server3"] {
+  display: none !important;
+}

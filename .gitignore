@@ -1,0 +1,4 @@
+# personal overrides (account names, server keys, hidden folders)
+local/
+# profile backups made by install.sh
+backup/

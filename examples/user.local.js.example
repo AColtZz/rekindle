@@ -1,0 +1,8 @@
+// Copy to local/user.local.js and edit. Appended after theme/user.js on install.
+// Find your server keys in prefs.js (mail.server.serverN.name).
+
+// Microsoft 365 / Exchange: show every folder, not only "subscribed" ones
+user_pref("mail.server.serverN.using_subscription", false);
+// Exchange's trash is called "Deleted Items"
+user_pref("mail.server.serverN.trash_folder_name", "Deleted Items");
+user_pref("mail.server.serverN.delete_model", 1);

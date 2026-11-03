@@ -1,0 +1,394 @@
+/* =====================================================================
+   Betterbird — minimal theme
+   Verified against Betterbird 153.6.0esr-bb12 (messenger.xhtml, about3Pane)
+   Repo: theme/userChrome.css  (personal overrides go in local/userChrome.local.css)
+   Every declaration needs !important: user sheets lose to app sheets otherwise.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. Tokens — palette, type, radii. Light/dark follow the system scheme.
+   --------------------------------------------------------------------- */
+:root {
+  --bb-font: "Adwaita Sans", "Inter", "SF Pro Text", system-ui, sans-serif;
+  --bb-accent: light-dark(#0a7aff, #3d9bff);
+  --bb-accent-soft: color-mix(in srgb, var(--bb-accent) 13%, transparent);
+  --bb-hairline: light-dark(rgba(0, 0, 0, 0.09), rgba(255, 255, 255, 0.09));
+  --bb-radius: 7px;
+
+  /* Surfaces: 0 = content, 1 = chrome/sidebar, 2+ = raised controls */
+  --layout-background-0: light-dark(#ffffff, #1c1c1e) !important;
+  --layout-background-1: light-dark(#f6f6f8, #232325) !important;
+  --layout-background-2: light-dark(#ececef, #2c2c2e) !important;
+  --layout-background-3: light-dark(#e1e1e5, #3a3a3c) !important;
+  --layout-background-4: light-dark(#d3d3d8, #48484a) !important;
+  --layout-color-0: light-dark(#000000, #ffffff) !important;
+  --layout-color-1: light-dark(#1d1d1f, #f2f2f7) !important;
+  --layout-color-2: light-dark(#4a4a4f, #d0d0d5) !important;
+  --layout-color-3: light-dark(#86868b, #98989d) !important;
+  --layout-border-0: var(--bb-hairline) !important;
+  --layout-border-1: light-dark(#d9d9de, #3f3f42) !important;
+  --layout-border-2: light-dark(#c9c9ce, #55555a) !important;
+
+  /* Accent and selection */
+  --selected-item-color: var(--bb-accent) !important;
+  --selected-item-text-color: #ffffff !important;
+  --listbox-hover: var(--layout-background-2) !important;
+  --listbox-selected-bg: var(--layout-background-3) !important;
+  --listbox-focused-selected-bg: var(--bb-accent) !important;
+  --focus-outline-color: color-mix(in srgb, var(--bb-accent) 55%, transparent) !important;
+
+  /* Chrome surfaces */
+  --toolbar-background-color: var(--layout-background-1) !important;
+  --sidebar-background-color: var(--layout-background-1) !important;
+  --sidebar-border-color: var(--bb-hairline) !important;
+  --spaces-bg-color: var(--layout-background-1) !important;
+  --spaces-bg-image: none !important;
+  --color-surface-lower: var(--layout-background-1) !important;
+  --chrome-content-separator-color: var(--bb-hairline) !important;
+  --tabs-toolbar-background-color: transparent !important;
+  --tabs-toolbar-box-shadow: none !important;
+  --tree-pane-background: var(--layout-background-0) !important;
+  --tree-card-background: var(--layout-background-0) !important;
+  --tree-card-border: transparent !important;
+  --tree-card-border-hover: transparent !important;
+  --tree-card-border-selected: transparent !important;
+  --tree-card-border-focus: transparent !important;
+  --tree-card-border-selected-unfocused: transparent !important;
+  --tree-card-background-current: var(--layout-background-1) !important;
+  --tree-card-background-selected: var(--bb-accent-soft) !important;
+  --tree-card-background-selected-current: var(--bb-accent-soft) !important;
+  --tree-card-background-selected-unfocused: var(--layout-background-2) !important;
+  --tree-card-background-selected-current-unfocused: var(--layout-background-2) !important;
+  --tree-card-background-current-unfocused: var(--layout-background-1) !important;
+
+  /* Controls */
+  --button-border-radius: 6px !important;
+  --listbox-border-radius: 0px !important;
+  --search-bar-border-color: transparent !important;
+  --search-bar-background: var(--layout-background-2) !important;
+  --search-bar-focus-background: var(--layout-background-0) !important;
+  --toolbarbutton-icon-fill-opacity: 0.9 !important;
+  --spaces-icon-size: 18px !important;
+  --spaces-container-gap: 10px !important;
+  --spaces-button-padding: 6px !important;
+  --spaces-padding: 8px !important;
+  --tab-min-height: 32px !important;
+}
+
+:root menupopup,
+:root panel {
+  --panel-border-radius: 10px !important;
+  --panel-border-color: var(--bb-hairline) !important;
+  --panel-background-color: var(--layout-background-1) !important;
+}
+
+/* ---------------------------------------------------------------------
+   2. Type
+   --------------------------------------------------------------------- */
+:root,
+#folderTree,
+#threadTree,
+#messageHeader,
+#unifiedToolbarContent,
+#spacesToolbar,
+#status-bar {
+  font-family: var(--bb-font) !important;
+  text-rendering: optimizeLegibility !important;
+}
+
+/* ---------------------------------------------------------------------
+   3. Remove unused features: Chat, Calendar, Tasks, Today pane
+   --------------------------------------------------------------------- */
+/* Spaces toolbar buttons + pinned-menu entries */
+#calendarButton,
+#tasksButton,
+#chatButton,
+#spacesPopupButtonCalendar,
+#spacesPopupButtonTasks,
+#spacesPopupButtonChat,
+/* Today pane and its toggles */
+#today-pane-panel,
+#today-splitter,
+#today-pane-splitter,
+#calendar-status-todaypane-button,
+#calendar-todaypane-button,
+/* Menu bar entries */
+#menu_Event_Task,
+#menu_goChat,
+#calendar-new-event-menuitem,
+#calendar-new-task-menuitem,
+#calendar-new-calendar-menuitem,
+#calendar-open-calendar-file-menuitem,
+/* Unified toolbar items from the calendar family, if ever placed */
+.unified-toolbar-button[item-id="new-event"],
+.unified-toolbar-button[item-id="new-task"],
+.unified-toolbar-button[item-id="add-as-event"],
+.unified-toolbar-button[item-id="add-as-task"],
+.unified-toolbar-button[item-id="chat"],
+.unified-toolbar-button[item-id="calendar"],
+.unified-toolbar-button[item-id="tasks"] {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------------
+   4. Window chrome: spaces strip, unified toolbar, tabs, status bar
+   --------------------------------------------------------------------- */
+/* With the toolbar drawn in the title bar the root is transparent for the
+   GTK shadow; that left a 1px see-through strip at the window edge. */
+:root[customtitlebar]:not([sizemode="normal"]),
+:root[customtitlebar] > body {
+  background-color: var(--layout-background-1) !important;
+}
+
+#spacesToolbar {
+  background-color: var(--layout-background-1) !important;
+  border-inline-end: 1px solid var(--bb-hairline) !important;
+}
+
+#spacesToolbar .spaces-toolbar-button {
+  border-radius: var(--bb-radius) !important;
+}
+
+#unifiedToolbarContainer {
+  background-color: var(--layout-background-1) !important;
+  border-block-end: 1px solid var(--bb-hairline) !important;
+}
+
+#unifiedToolbar {
+  padding-block: 3px !important;
+}
+
+#unifiedToolbarContent .unified-toolbar-button {
+  border-radius: 6px !important;
+  border-color: transparent !important;
+}
+
+#unifiedToolbarContent global-search-bar,
+#unifiedToolbarContent .search-bar {
+  border-radius: 7px !important;
+}
+
+#tabs-toolbar {
+  background-color: var(--layout-background-1) !important;
+  border-block-end: 1px solid var(--bb-hairline) !important;
+}
+
+.tabmail-tab .tab-background {
+  border-radius: 6px 6px 0 0 !important;
+}
+
+#status-bar {
+  background-color: var(--layout-background-1) !important;
+  border-block-start: 1px solid var(--bb-hairline) !important;
+  min-height: 22px !important;
+  font-size: 11px !important;
+  color: var(--layout-color-3) !important;
+}
+
+/* Thin, quiet pane splitters */
+#folderPaneSplitter,
+#messagePaneSplitter {
+  background-color: var(--bb-hairline) !important;
+  border: none !important;
+}
+
+/* ---------------------------------------------------------------------
+   5. Folder pane (left column)
+   --------------------------------------------------------------------- */
+/* The header bar duplicates the toolbar: New Message, Get Messages, kebab */
+#folderPaneHeaderBar {
+  display: none !important;
+}
+
+#folderPane {
+  background-color: var(--layout-background-1) !important;
+  color: var(--layout-color-1) !important;
+}
+
+#folderTree {
+  padding: 8px 8px 12px !important;
+  --indent: calc(14px * var(--depth)) !important;
+}
+
+/* Rows: rounded, soft hover, accent selection */
+#folderTree li > .container {
+  border-radius: var(--bb-radius) !important;
+  min-height: 28px !important;
+  margin-block: 1px !important;
+  padding-inline-end: 6px !important;
+}
+
+#folderTree li > .container:hover {
+  background-color: var(--layout-background-2) !important;
+}
+
+#folderTree li.selected > .container {
+  background-color: var(--layout-background-3) !important;
+}
+
+#folderTree:focus-within li.selected > .container {
+  background-color: var(--bb-accent) !important;
+  color: #ffffff !important;
+}
+
+#folderTree:focus-within li.selected > .container > .icon {
+  --icon-color: #ffffff !important;
+}
+
+/* Account rows become quiet section headers, like a sidebar group label */
+#folderTree li[data-server-type] > .container {
+  margin-block-start: 12px !important;
+  min-height: 22px !important;
+}
+
+#folderTree li[data-server-type]:first-child > .container {
+  margin-block-start: 0 !important;
+}
+
+#folderTree li[data-server-type] > .container > .name {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+  color: var(--layout-color-3) !important;
+}
+
+#folderTree li[data-server-type] > .container > .icon {
+  display: none !important;
+}
+
+#folderTree:focus-within li[data-server-type].selected > .container > .name {
+  color: #ffffff !important;
+}
+
+/* Unread counts: plain muted numbers instead of pill badges */
+#folderTree .unread-count {
+  background-color: transparent !important;
+  border: none !important;
+  color: var(--layout-color-3) !important;
+  font-weight: 500 !important;
+  font-size: 11px !important;
+  padding: 0 !important;
+}
+
+#folderTree li.new-messages > .container > .unread-count {
+  color: var(--bb-accent) !important;
+  font-weight: 600 !important;
+}
+
+#folderTree:focus-within li.selected > .container > .unread-count {
+  color: #ffffff !important;
+}
+
+/* ---------------------------------------------------------------------
+   6. Message list (middle column, cards view)
+   --------------------------------------------------------------------- */
+#threadPane {
+  background-color: var(--layout-background-0) !important;
+}
+
+#threadPaneHeaderBar {
+  background-color: var(--layout-background-0) !important;
+  border-block-end: 1px solid var(--bb-hairline) !important;
+  padding-inline: 10px 6px !important;
+  min-height: 36px !important;
+}
+
+#threadPaneFolderName {
+  font-weight: 600 !important;
+  font-size: 1.05em !important;
+}
+
+#threadPaneFolderCount {
+  color: var(--layout-color-3) !important;
+}
+
+#threadPaneDisplayButton,
+#threadPaneQuickFilterButton {
+  border-radius: 6px !important;
+}
+
+#quickFilterBarContainer {
+  background-color: var(--layout-background-1) !important;
+  border-block-end: 1px solid var(--bb-hairline) !important;
+}
+
+/* Thread toggle: larger than stock, kept in the normal flow */
+#threadTree[rows="thread-card"] tr.card-layout.children > td > .card-container button.twisty.thread-card-button {
+  min-inline-size: 24px !important;
+  min-block-size: 22px !important;
+  padding: 1px 5px !important;
+  border-radius: 6px !important;
+  background-color: var(--layout-background-2) !important;
+  border: 1px solid var(--layout-border-1) !important;
+  color: var(--layout-color-2) !important;
+  font-size: 11px !important;
+}
+
+#threadTree[rows="thread-card"] tr.card-layout.children > td > .card-container button.twisty.thread-card-button:hover {
+  background-color: var(--layout-background-3) !important;
+}
+
+#threadTree[rows="thread-card"] tr.card-layout.children > td > .card-container button.twisty .twisty-icon {
+  inline-size: 14px !important;
+  block-size: 14px !important;
+}
+
+/* Cards: flat rows divided by hairlines, accent bar marks the selection */
+#threadTree[rows="thread-card"] tr.card-layout > td > .card-container {
+  border: none !important;
+  border-block-end: 1px solid var(--bb-hairline) !important;
+  border-radius: 0 !important;
+  padding-inline: 14px 12px !important;
+  padding-block: 4px !important;
+}
+
+#threadTree[rows="thread-card"] tr.card-layout.selected > td > .card-container::before {
+  content: "" !important;
+  position: absolute !important;
+  inset-block: 6px !important;
+  inset-inline-start: 4px !important;
+  inline-size: 3px !important;
+  border-radius: 2px !important;
+  background-color: var(--bb-accent) !important;
+}
+
+#threadTree[rows="thread-card"] .card-container .sender {
+  font-weight: 600 !important;
+}
+
+#threadTree[rows="thread-card"] .card-container .date,
+#threadTree[rows="thread-card"] .card-container .thread-card-icon-info {
+  color: var(--layout-color-3) !important;
+  font-size: 0.92em !important;
+}
+
+/* ---------------------------------------------------------------------
+   7. Message pane (right column)
+   --------------------------------------------------------------------- */
+#messagePane {
+  background-color: var(--layout-background-0) !important;
+}
+
+.message-header-container {
+  background-color: var(--layout-background-0) !important;
+  border-block-end: 1px solid var(--bb-hairline) !important;
+  padding: 10px 14px !important;
+}
+
+.message-header-view-button {
+  border-radius: 6px !important;
+}
+
+.message-header-datetime,
+.message-header-label {
+  color: var(--layout-color-3) !important;
+}
+
+/* ---------------------------------------------------------------------
+   8. Scrollbars
+   --------------------------------------------------------------------- */
+:root {
+  scrollbar-width: thin !important;
+  scrollbar-color: color-mix(in srgb, currentColor 22%, transparent) transparent !important;
+}
