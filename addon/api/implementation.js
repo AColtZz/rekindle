@@ -178,6 +178,7 @@ class PaneDecorator {
     const t = this.win.threadTree;
     const v = t?._view;
     const i = t?.selectedIndex;
+    log(`autoExpand i=${i} count=${t?.selectedIndices?.length} container=${v && i >= 0 ? v.isContainer(i) : "?"} open=${v && i >= 0 ? v.isContainerOpen(i) : "?"}`);
     if (!v || i == null || i < 0 || t.selectedIndices.length !== 1) return;
     if (!v.isContainer(i) || v.isContainerOpen(i)) return;
     t.expandRowAtIndex(i);
