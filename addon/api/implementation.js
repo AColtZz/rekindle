@@ -97,17 +97,17 @@ class PaneDecorator {
         if (row && t && typeof row.index === "number") t.toggleSelectionAtIndex(row.index);
         return;
       }
-      const exp = e.target.closest?.(".mc-expander");
-      if (exp) {
+      const badge = e.target.closest?.(".mc-thread");
+      if (badge) {
         e.stopPropagation(); e.preventDefault();
-        const row = exp.closest("tr");
+        const row = badge.closest("tr");
         if (!row || !t || typeof row.index !== "number") return;
         if (t._view.isContainerOpen(row.index)) t.collapseRowAtIndex(row.index);
         else t.expandRowAtIndex(row.index);
         this.updateExpander(row);
       }
     };
-    this.onMouseDown = e => { if (e.target.closest?.(".mc-check, .mc-expander")) { e.stopPropagation(); e.preventDefault(); } };
+    this.onMouseDown = e => { if (e.target.closest?.(".mc-check, .mc-thread")) { e.stopPropagation(); e.preventDefault(); } };
     tbody.addEventListener("mousedown", this.onMouseDown, true);
     tbody.addEventListener("click", this.onClick, true);
     this.tbody = tbody;
@@ -139,13 +139,16 @@ class PaneDecorator {
     avatar.className = "mc-avatar";
     card.prepend(avatar);
     card.prepend(check);
-    const exp = this.doc.createElement("div");
-    exp.className = "mc-expander";
-    exp.hidden = true;
-    const pill = this.doc.createElement("span");
-    pill.className = "mc-expander-pill";
-    exp.append(pill);
-    card.append(exp);
+    const badge = this.doc.createElement("div");
+    badge.className = "mc-thread";
+    badge.hidden = true;
+    badge.title = "Thread";
+    const count = this.doc.createElement("span");
+    count.className = "mc-thread-count";
+    const chev = this.doc.createElement("span");
+    chev.className = "mc-thread-chevron";
+    badge.append(count, chev);
+    card.append(badge);
     const tagsEl = row.querySelector("thread-card-tags");
     if (tagsEl && !tagsEl.previousElementSibling?.classList?.contains("mc-tags")) {
       const chips = this.doc.createElement("span");
@@ -159,17 +162,29 @@ class PaneDecorator {
 
   updateExpander(row) {
     if (!row) return;
-    const exp = row.querySelector(".mc-expander");
-    if (!exp) return;
+    const badge = row.querySelector(".mc-thread");
+    if (!badge) return;
     const isThread = row.classList.contains("children");
-    exp.hidden = !isThread;
+    badge.hidden = !isThread;
     if (!isThread) return;
-    const t = this.win.threadTree;
-    let open = false;
-    try { open = typeof row.index === "number" && t._view.isContainerOpen(row.index); } catch (e) {}
+    const open = !row.classList.contains("collapsed");
     const n = (row.querySelector(".thread-replies")?.textContent || "").replace(/[^0-9]/g, "");
-    exp.firstElementChild.textContent = open ? "collapse" : (n ? `show ${n} more` : "show more");
-    exp.classList.toggle("open", open);
+    badge.firstElementChild.textContent = n ? String(Number(n) + 1) : "";
+    badge.classList.toggle("open", open);
+  }
+
+  /* Outlook-style: selecting a collapsed thread expands it and opens the newest message. */
+  autoExpand() {
+    const t = this.win.threadTree;
+    const v = t?._view;
+    const i = t?.selectedIndex;
+    if (!v || i == null || i < 0 || t.selectedIndices.length !== 1) return;
+    if (!v.isContainer(i) || v.isContainerOpen(i)) return;
+    t.expandRowAtIndex(i);
+    const level = v.getLevel(i);
+    let last = i;
+    for (let j = i + 1; j < v.rowCount && v.getLevel(j) > level; j++) last = j;
+    if (last !== i) t.selectedIndex = last;
   }
 
   updateTags(row) {
@@ -207,11 +222,12 @@ class PaneDecorator {
     cc.__mcWrapped = true;
     this.onSelect = () => {
       const t = win.threadTree;
-      log("select event selected=" + t.selectedIndex + " suppress=" + (win.__mcSuppressUntil ? Math.max(0, win.__mcSuppressUntil - Date.now()) : 0));
       if (win.__mcSuppressUntil && Date.now() < win.__mcSuppressUntil) {
         win.__mcSuppressUntil = 0;
         if (t.selectedIndex !== -1) { t.selectedIndex = -1; log("cleared selection after delete"); }
+        return;
       }
+      try { this.autoExpand(); } catch (e) { log("autoExpand failed: " + e); }
     };
     win.threadTree.addEventListener("select", this.onSelect);
     // Delete pressed while the message pane has focus goes through about:message
@@ -250,7 +266,7 @@ class PaneDecorator {
     this.tbody?.removeEventListener("mousedown", this.onMouseDown, true);
     this.tbody?.removeEventListener("click", this.onClick, true);
     this.doc.getElementById(STYLE_ID)?.remove();
-    for (const el of this.doc.querySelectorAll(".mc-avatar, .mc-check, .mc-tags, .mc-expander")) el.remove();
+    for (const el of this.doc.querySelectorAll(".mc-avatar, .mc-check, .mc-tags, .mc-thread")) el.remove();
   }
 }
 
