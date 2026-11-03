@@ -82,6 +82,7 @@ class PaneDecorator {
         const t = m.target;
         if (m.type === "attributes" && t.localName === "thread-card-tags") { this.updateTags(t.closest("tr")); continue; }
         if (m.type === "attributes" && m.attributeName === "class" && t.localName === "tr") { this.updateExpander(t); continue; }
+        if (t.nodeType === 3 && t.parentNode?.classList?.contains("thread-replies")) { this.updateExpander(t.parentNode.closest("tr")); continue; }
         if (t.nodeType === 3 && t.parentNode?.classList?.contains("sender")) this.updateAvatar(t.parentNode.closest("tr"));
         else if (t.nodeType === 1 && t.classList.contains("sender")) this.updateAvatar(t.closest("tr"));
       }
@@ -168,8 +169,16 @@ class PaneDecorator {
     badge.hidden = !isThread;
     if (!isThread) return;
     const open = !row.classList.contains("collapsed");
-    const n = (row.querySelector(".thread-replies")?.textContent || "").replace(/[^0-9]/g, "");
-    badge.firstElementChild.textContent = n ? String(Number(n) + 1) : "";
+    let total = 0;
+    try {
+      const v = this.win.threadTree?._view;
+      if (v && typeof row.index === "number") total = v.getThreadContainingIndex(row.index).numChildren;
+    } catch (e) {}
+    if (!total) {
+      const n = (row.querySelector(".thread-replies")?.textContent || "").replace(/[^0-9]/g, "");
+      total = n ? Number(n) + 1 : 0;
+    }
+    badge.firstElementChild.textContent = total ? String(total) : "";
     badge.classList.toggle("open", open);
   }
 
@@ -214,13 +223,15 @@ class PaneDecorator {
   installDeleteGuard() {
     const win = this.win;
     const cc = win.commandController;
-    if (!cc || cc.__mcWrapped) return;
-    const orig = cc.doCommand;
-    cc.doCommand = function (command, ...args) {
-      if (SUPPRESS_AFTER.includes(command)) { win.__mcSuppressUntil = Date.now() + 1500; log("3pane command " + command + " selected=" + win.threadTree.selectedIndex); }
-      return orig.call(this, command, ...args);
-    };
-    cc.__mcWrapped = true;
+    if (cc && !cc.__mcWrapped) {
+      const orig = cc.doCommand;
+      cc.doCommand = function (command, ...args) {
+        if (SUPPRESS_AFTER.includes(command)) { win.__mcSuppressUntil = Date.now() + 1500; log("3pane command " + command + " selected=" + win.threadTree.selectedIndex); }
+        return orig.call(this, command, ...args);
+      };
+      cc.__mcWrapped = true;
+    }
+    if (win.__mcOnSelect) win.threadTree.removeEventListener("select", win.__mcOnSelect);
     this.onSelect = () => {
       const t = win.threadTree;
       if (win.__mcSuppressUntil && Date.now() < win.__mcSuppressUntil) {
@@ -230,7 +241,9 @@ class PaneDecorator {
       }
       try { this.autoExpand(); } catch (e) { log("autoExpand failed: " + e); }
     };
+    win.__mcOnSelect = this.onSelect;
     win.threadTree.addEventListener("select", this.onSelect);
+    log("select listener attached");
     // Delete pressed while the message pane has focus goes through about:message
     const mb = this.doc.getElementById("messageBrowser");
     const wrapMsg = () => {
@@ -254,6 +267,7 @@ class PaneDecorator {
     const sender = row.querySelector(".sender");
     if (!avatar || !sender) return;
     const text = sender.textContent || "";
+    this.updateExpander(row);
     if (avatar.dataset.for === text) return;
     avatar.dataset.for = text;
     avatar.textContent = initials(text);
