@@ -170,13 +170,60 @@
   border-radius: 7px !important;
 }
 
+/* Tabs: rounded pills on the chrome surface, no underline */
 #tabs-toolbar {
   background-color: var(--layout-background-1) !important;
   border-block-end: 1px solid var(--bb-hairline) !important;
+  padding: 6px 8px 6px !important;
+  --tabs-top-border-width: 0px !important;
 }
 
-.tabmail-tab .tab-background {
-  border-radius: 6px 6px 0 0 !important;
+.tabmail-tab {
+  margin-inline-end: 4px !important;
+  border-radius: 8px !important;
+  min-height: 30px !important;
+  max-inline-size: 260px !important;
+}
+
+.tab-line {
+  display: none !important;
+}
+
+.tab-background,
+.tabmail-tab:not(:focus, :focus-within) .tab-background[selected="true"],
+.tabmail-tab[selected]:focus .tab-background,
+.tabmail-tab[selected]:focus-within .tab-background {
+  border-radius: 8px !important;
+  border: none !important;
+  box-shadow: none !important;
+  background-image: none !important;
+  background-color: transparent !important;
+}
+
+.tabmail-tab .tab-background[selected="true"] {
+  background-color: var(--layout-background-3) !important;
+}
+
+.tabmail-tab:hover .tab-background:not([selected="true"]) {
+  background-color: var(--layout-background-2) !important;
+}
+
+.tab-content {
+  padding-inline: 10px 6px !important;
+}
+
+.tab-label {
+  font-size: 12.5px !important;
+}
+
+.tab-close-button {
+  border-radius: 50% !important;
+  opacity: 0.6 !important;
+}
+
+.tab-close-button:hover {
+  opacity: 1 !important;
+  background-color: var(--layout-background-4) !important;
 }
 
 #status-bar {

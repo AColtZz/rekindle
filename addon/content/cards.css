@@ -75,7 +75,7 @@ tr.selected .mc-check::after {
   display: none !important;
 }
 
-#threadTree[rows="thread-card"] .card-container > .mc-check { grid-area: 1 / 1 / 2 / 2 !important; margin-inline-end: 8px; align-self: start; margin-block-start: 6px; }
+#threadTree[rows="thread-card"] .card-container > .mc-check { grid-area: 1 / 1 / 2 / 2 !important; margin-inline-end: 8px; }
 #threadTree[rows="thread-card"] .card-container > .mc-avatar { grid-area: 1 / 2 / 2 / 3 !important; margin-inline-end: 8px; }
 #threadTree[rows="thread-card"] .card-container > .thread-card-column:has(> .read-status) { grid-area: 1 / 3 / 2 / 4 !important; margin-inline-end: 8px; }
 
