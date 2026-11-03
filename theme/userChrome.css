@@ -337,6 +337,8 @@
 /* Tags folder mode shown as a "Labels" section: quiet header, colour dots instead of tag icons */
 #folderTree > li[data-mode] > .mode-container {
   border: none !important;
+  border-block-start: 1px solid var(--bb-hairline) !important;
+  margin-block-start: 10px !important;
   padding: 14px 8px 2px !important;
   min-height: 0 !important;
 }
@@ -492,11 +494,16 @@
   opacity: 0.7 !important;
 }
 
-/* Thread toggle: larger than stock, kept in the normal flow */
+/* Thread toggle: pinned in the card's left gutter, vertically centred */
 #threadTree[rows="thread-card"] tr.card-layout.children > td > .card-container button.twisty.thread-card-button {
+  position: absolute !important;
+  inset-inline-start: 7px !important;
+  inset-block-start: 50% !important;
+  transform: translateY(-50%) !important;
+  z-index: 2 !important;
   min-inline-size: 24px !important;
-  min-block-size: 22px !important;
-  padding: 1px 5px !important;
+  min-block-size: 24px !important;
+  padding: 1px 4px !important;
   border-radius: 6px !important;
   background-color: var(--layout-background-2) !important;
   border: 1px solid var(--layout-border-1) !important;
@@ -518,7 +525,7 @@
   border: none !important;
   border-block-end: 1px solid var(--bb-hairline) !important;
   border-radius: 0 !important;
-  padding-inline: 14px 12px !important;
+  padding-inline: 38px 12px !important; /* left gutter holds the thread toggle */
   padding-block: 4px !important;
 }
 
@@ -582,6 +589,50 @@
 .message-header-datetime,
 .message-header-label {
   color: var(--layout-color-3) !important;
+}
+
+/* ---------------------------------------------------------------------
+   8. Account overview page (click an account name)
+   --------------------------------------------------------------------- */
+#accountCentral {
+  background-color: var(--layout-background-0) !important;
+}
+
+#accountCentral .account-central-section {
+  background-color: transparent !important;
+  border-block-end: 1px solid var(--bb-hairline) !important;
+}
+
+#accountCentral .zebra {
+  background-color: var(--layout-background-1) !important;
+}
+
+/* "Set up another account": Email and Address Book only, Email as the primary button */
+#setupCalendar,
+#setupChat,
+#setupFilelink,
+#setupFeeds,
+#setupNewsgroups {
+  display: none !important;
+}
+
+#accountCentral .btn-hub {
+  border-radius: 8px !important;
+  border: 1px solid var(--layout-border-1) !important;
+  background-color: var(--layout-background-1) !important;
+}
+
+#setupEmail {
+  background-color: var(--bb-accent) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+  fill: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+#accountCentral .btn-link,
+#accountSettingsButton {
+  border-radius: 7px !important;
 }
 
 /* ---------------------------------------------------------------------
