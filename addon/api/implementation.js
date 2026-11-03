@@ -98,17 +98,8 @@ class PaneDecorator {
         if (row && t && typeof row.index === "number") t.toggleSelectionAtIndex(row.index);
         return;
       }
-      const badge = e.target.closest?.(".mc-thread");
-      if (badge) {
-        e.stopPropagation(); e.preventDefault();
-        const row = badge.closest("tr");
-        if (!row || !t || typeof row.index !== "number") return;
-        if (t._view.isContainerOpen(row.index)) t.collapseRowAtIndex(row.index);
-        else t.expandRowAtIndex(row.index);
-        this.updateExpander(row);
-      }
     };
-    this.onMouseDown = e => { if (e.target.closest?.(".mc-check, .mc-thread")) { e.stopPropagation(); e.preventDefault(); } };
+    this.onMouseDown = e => { if (e.target.closest?.(".mc-check")) { e.stopPropagation(); e.preventDefault(); } };
     tbody.addEventListener("mousedown", this.onMouseDown, true);
     tbody.addEventListener("click", this.onClick, true);
     this.tbody = tbody;
@@ -140,16 +131,6 @@ class PaneDecorator {
     avatar.className = "mc-avatar";
     card.prepend(avatar);
     card.prepend(check);
-    const badge = this.doc.createElement("div");
-    badge.className = "mc-thread";
-    badge.hidden = true;
-    badge.title = "Thread";
-    const count = this.doc.createElement("span");
-    count.className = "mc-thread-count";
-    const chev = this.doc.createElement("span");
-    chev.className = "mc-thread-chevron";
-    badge.append(count, chev);
-    card.append(badge);
     const tagsEl = row.querySelector("thread-card-tags");
     if (tagsEl && !tagsEl.previousElementSibling?.classList?.contains("mc-tags")) {
       const chips = this.doc.createElement("span");
@@ -161,40 +142,23 @@ class PaneDecorator {
     this.updateExpander(row);
   }
 
-  updateExpander(row) {
-    if (!row) return;
-    const badge = row.querySelector(".mc-thread");
-    if (!badge) return;
-    const isThread = row.classList.contains("children");
-    badge.hidden = !isThread;
-    if (!isThread) return;
-    const open = !row.classList.contains("collapsed");
-    let total = 0;
-    try {
-      const v = this.win.threadTree?._view;
-      if (v && typeof row.index === "number") total = v.getThreadContainingIndex(row.index).numChildren;
-    } catch (e) {}
-    if (!total) {
-      const n = (row.querySelector(".thread-replies")?.textContent || "").replace(/[^0-9]/g, "");
-      total = n ? Number(n) + 1 : 0;
-    }
-    badge.firstElementChild.textContent = total ? String(total) : "";
-    badge.classList.toggle("open", open);
-  }
+  updateExpander() {}
 
-  /* Outlook-style: selecting a collapsed thread expands it and opens the newest message. */
-  autoExpand() {
-    const t = this.win.threadTree;
-    const v = t?._view;
-    const i = t?.selectedIndex;
-    log(`autoExpand i=${i} count=${t?.selectedIndices?.length} container=${v && i >= 0 ? v.isContainer(i) : "?"} open=${v && i >= 0 ? v.isContainerOpen(i) : "?"}`);
-    if (!v || i == null || i < 0 || t.selectedIndices.length !== 1) return;
-    if (!v.isContainer(i) || v.isContainerOpen(i)) return;
-    t.expandRowAtIndex(i);
-    const level = v.getLevel(i);
-    let last = i;
-    for (let j = i + 1; j < v.rowCount && v.getLevel(j) > level; j++) last = j;
-    if (last !== i) t.selectedIndex = last;
+  /* Threads are always expanded: set the folder's kExpandAll view flag (persisted
+     per folder by Betterbird) and expand the current view. */
+  expandAll(attempt = 0) {
+    const win = this.win;
+    const w = win.gViewWrapper;
+    const v = w?.dbView;
+    if (!v) { if (attempt < 10) win.setTimeout(() => this.expandAll(attempt + 1), 300); return; }
+    try {
+      const flag = Ci.nsMsgViewFlagsType.kExpandAll;
+      if (!(v.viewFlags & flag)) {
+        w._viewFlags = w._viewFlags | flag;
+        v.doCommand(Ci.nsMsgViewCommandType.expandAll);
+      }
+      w._threadExpandAll = true;
+    } catch (e) { log("expandAll failed: " + e); }
   }
 
   updateTags(row) {
@@ -239,11 +203,13 @@ class PaneDecorator {
         if (t.selectedIndex !== -1) { t.selectedIndex = -1; log("cleared selection after delete"); }
         return;
       }
-      try { this.autoExpand(); } catch (e) { log("autoExpand failed: " + e); }
     };
     win.__mcOnSelect = this.onSelect;
     win.threadTree.addEventListener("select", this.onSelect);
     log("select listener attached");
+    this.onFolderChange = () => this.expandAll();
+    this.doc.addEventListener("folderURIChanged", this.onFolderChange);
+    this.expandAll();
     // Delete pressed while the message pane has focus goes through about:message
     const mb = this.doc.getElementById("messageBrowser");
     const wrapMsg = () => {
@@ -278,6 +244,7 @@ class PaneDecorator {
     this.observer?.disconnect();
     if (this.sweep) this.win.clearInterval(this.sweep);
     this.win.threadTree?.removeEventListener("select", this.onSelect);
+    if (this.onFolderChange) this.doc.removeEventListener("folderURIChanged", this.onFolderChange);
     this.tbody?.removeEventListener("mousedown", this.onMouseDown, true);
     this.tbody?.removeEventListener("click", this.onClick, true);
     this.doc.getElementById(STYLE_ID)?.remove();
