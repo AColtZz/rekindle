@@ -51,6 +51,7 @@
   --tree-view-bg: var(--layout-background-0) !important;
   --tree-card-background: var(--layout-background-0) !important;
   --tree-card-border: transparent !important;
+  --thread-child-start: 6px !important;
   --tree-card-border-hover: transparent !important;
   --tree-card-border-selected: transparent !important;
   --tree-card-border-focus: transparent !important;
@@ -291,21 +292,10 @@
   --icon-color: #ffffff !important;
 }
 
-/* One mailbox at a time: only the account holding the selected folder shows its
-   folders; the other account names stay as a switcher. Click a name to switch. */
-#folderTree li[data-server-type]:not(.selected):not(:has(.selected)) > ul {
-  display: none !important;
-}
-
-#folderTree li[data-server-type] > .container > .twisty {
-  visibility: hidden !important;
-  inline-size: 4px !important;
-}
-
+/* Account rows: name only, no icon */
 #folderTree li[data-server-type] > .container {
   min-height: 30px !important;
-  margin-block: 2px !important;
-  padding-inline-start: 8px !important;
+  margin-block: 6px 2px !important;
 }
 
 #folderTree li[data-server-type] > .container > .name {
@@ -318,20 +308,8 @@
   display: none !important;
 }
 
-#folderTree li[data-server-type]:is(.selected, :has(.selected)) > .container {
-  background-color: var(--bb-accent-soft) !important;
-}
-
-#folderTree li[data-server-type]:is(.selected, :has(.selected)) > .container > .name {
-  color: var(--bb-accent) !important;
-}
-
 #folderTree:focus-within li[data-server-type].selected > .container > .name {
   color: #ffffff !important;
-}
-
-#folderTree li[data-server-type]:is(.selected, :has(.selected)) > ul {
-  margin-block: 4px 10px !important;
 }
 
 /* Tags folder mode shown as a "Labels" section: quiet header, colour dots instead of tag icons */
@@ -494,7 +472,13 @@
   opacity: 0.7 !important;
 }
 
-/* Thread toggle: pinned in the card's left gutter, vertically centred */
+/* Thread toggle: pinned in the card's left gutter, vertically centred.
+   The subject row is position:relative in stock CSS; make it static so the
+   toggle is positioned against the card instead. */
+#threadTree[rows="thread-card"] .card-container .thread-card-dynamic-row {
+  position: static !important;
+}
+
 #threadTree[rows="thread-card"] tr.card-layout.children > td > .card-container button.twisty.thread-card-button {
   position: absolute !important;
   inset-inline-start: 7px !important;
