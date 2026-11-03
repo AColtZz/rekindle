@@ -82,8 +82,8 @@ tr.selected .mc-check::after {
 /* Thread badge: count + chevron, absolutely positioned bottom-right of the first card */
 .mc-thread {
   position: absolute;
-  inset-inline-start: 10px;
-  inset-block-end: 5px;
+  inset-inline-start: 8px;
+  inset-block-end: 4px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -111,11 +111,6 @@ tr.selected .mc-check::after {
 
 .mc-thread.open .mc-thread-chevron {
   transform: rotate(45deg) translateY(-2px);
-}
-
-/* the checkbox column is as wide as the badge below it */
-#threadTree[rows="thread-card"] tr.children .card-container > .mc-check {
-  margin-inline-end: 24px;
 }
 
 /* Tag chips with the tag name; the stock icon element is hidden */
