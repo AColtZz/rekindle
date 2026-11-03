@@ -185,6 +185,61 @@
   color: var(--layout-color-3) !important;
 }
 
+/* Search: one wide pill in the centre of the toolbar */
+#unifiedToolbarContent li.search-bar {
+  flex: 1 1 auto !important;
+  max-inline-size: 640px !important;
+}
+
+#unifiedToolbarContent global-search-bar {
+  --button-border-radius: 9px !important;
+  --search-padding: 7px !important;
+  --search-bar-background: var(--layout-background-2) !important;
+  --search-bar-border-color: transparent !important;
+  --search-bar-focus-background: var(--layout-background-0) !important;
+}
+
+/* Spaces strip is hidden (install.sh); its pinned menu button stays small and quiet */
+#spacesPinnedButton {
+  border-radius: 6px !important;
+  opacity: 0.8 !important;
+}
+
+/* Status bar: gone. Delete this rule to bring it back. */
+#status-bar {
+  display: none !important;
+}
+
+/* Window buttons as macOS-style dots; glyph appears on hover */
+.titlebar-button {
+  --titlebar-button-size: 14px !important;
+  --titlebar-button-spacing: 5px !important;
+  margin-inline: 2px !important;
+}
+
+.titlebar-button > .toolbarbutton-icon {
+  background-image: none !important;
+  border-radius: 50% !important;
+  inline-size: 13px !important;
+  block-size: 13px !important;
+  border: 0.5px solid rgba(0, 0, 0, 0.15) !important;
+}
+
+.titlebar-close > .toolbarbutton-icon { background-color: #ff5f57 !important; }
+.titlebar-min > .toolbarbutton-icon { background-color: #febc2e !important; }
+.titlebar-max > .toolbarbutton-icon,
+.titlebar-restore > .toolbarbutton-icon { background-color: #28c840 !important; }
+
+.titlebar-button:-moz-window-inactive > .toolbarbutton-icon {
+  background-color: var(--layout-background-4) !important;
+}
+
+.titlebar-buttonbox:hover .titlebar-button > .toolbarbutton-icon {
+  background-image: var(--toolbarbutton-icon-image, none) !important;
+  background-size: 8px !important;
+  stroke: rgba(0, 0, 0, 0.6) !important;
+}
+
 /* Thin, quiet pane splitters */
 #folderPaneSplitter,
 #messagePaneSplitter {
@@ -261,6 +316,34 @@
   color: #ffffff !important;
 }
 
+/* Tags folder mode shown as a "Labels" section: quiet header, colour dots instead of tag icons */
+#folderTree > li[data-mode] > .mode-container {
+  border: none !important;
+  padding: 14px 8px 2px !important;
+  min-height: 0 !important;
+}
+
+#folderTree > li[data-mode] > .mode-container > .mode-name {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.05em !important;
+  text-transform: uppercase !important;
+  color: var(--layout-color-3) !important;
+}
+
+#folderTree > li[data-mode="all"] > .mode-container {
+  display: none !important;
+}
+
+#folderTree li[data-tag-key] > .container > .icon {
+  content: "" !important;
+  inline-size: 10px !important;
+  block-size: 10px !important;
+  margin-inline: 6px 3px !important;
+  border-radius: 50% !important;
+  background-color: var(--icon-color, var(--layout-color-3)) !important;
+}
+
 /* Unread counts: plain muted numbers instead of pill badges */
 #folderTree .unread-count {
   background-color: transparent !important;
@@ -311,6 +394,44 @@
 #quickFilterBarContainer {
   background-color: var(--layout-background-1) !important;
   border-block-end: 1px solid var(--bb-hairline) !important;
+}
+
+/* Quick filter buttons as chips */
+#quickFilterBarContainer {
+  padding: 6px 10px !important;
+  gap: 6px !important;
+}
+
+#quickFilterBarContainer button[is="toggle-button"] {
+  min-height: 26px !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--layout-border-1) !important;
+  background-color: transparent !important;
+  color: var(--layout-color-2) !important;
+  font-size: 12px !important;
+  box-shadow: none !important;
+}
+
+#quickFilterBarContainer button[is="toggle-button"]:hover {
+  background-color: var(--layout-background-2) !important;
+}
+
+#quickFilterBarContainer button[is="toggle-button"][aria-pressed="true"] {
+  background-color: var(--bb-accent-soft) !important;
+  border-color: transparent !important;
+  color: var(--bb-accent) !important;
+}
+
+#qfb-qs-textbox {
+  border-radius: 8px !important;
+  border: 1px solid transparent !important;
+  background-color: var(--layout-background-2) !important;
+}
+
+#qfb-qs-textbox:focus {
+  background-color: var(--layout-background-0) !important;
+  border-color: var(--bb-accent) !important;
 }
 
 /* Thread toggle: larger than stock, kept in the normal flow */
@@ -376,8 +497,28 @@
   padding: 10px 14px !important;
 }
 
-.message-header-view-button {
-  border-radius: 6px !important;
+/* Header buttons are icon-only (install.sh sets the layout); round them */
+#messageHeader .message-header-view-button {
+  border-radius: 7px !important;
+  min-height: 28px !important;
+  min-width: 28px !important;
+}
+
+#messageHeader .recipient-avatar {
+  border-radius: 50% !important;
+  background-color: var(--bb-accent-soft) !important;
+  color: var(--bb-accent) !important;
+  font-weight: 600 !important;
+}
+
+.message-header-container .message-header-row:first-of-type .message-header-label {
+  display: none !important;
+}
+
+#expandedsubjectBox,
+.message-header-subject {
+  font-weight: 600 !important;
+  font-size: 1.15em !important;
 }
 
 .message-header-datetime,
