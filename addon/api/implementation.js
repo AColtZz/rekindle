@@ -64,14 +64,20 @@ class PaneDecorator {
     }
     const tree = doc.getElementById("threadTree");
     if (!tree) { log("no threadTree yet"); return false; }
-    const tbody = tree.querySelector("tbody") || tree;
+    // Rows live in tree.table.body; the other tbodies are the virtual-scroll spacers.
+    const tbody = tree.table?.body;
+    if (!tbody) { log("tree.table.body not ready"); return false; }
     this.decorateAll(tbody);
     this.observer = new this.win.MutationObserver(muts => {
       for (const m of muts) {
         for (const n of m.addedNodes) {
           if (n.nodeType !== 1) continue;
           if (n.matches?.("tr")) this.decorate(n);
-          else if (n.matches?.(".sender")) this.updateAvatar(n.closest("tr"));
+          else {
+            const tr = n.closest?.("tr");
+            if (tr) this.decorate(tr);
+            for (const r of n.querySelectorAll?.("tr") || []) this.decorate(r);
+          }
         }
         const t = m.target;
         if (m.type === "attributes" && t.localName === "thread-card-tags") { this.updateTags(t.closest("tr")); continue; }
@@ -94,6 +100,14 @@ class PaneDecorator {
     tbody.addEventListener("mousedown", this.onMouseDown, true);
     tbody.addEventListener("click", this.onClick, true);
     this.tbody = tbody;
+    let sweeps = 0;
+    this.sweep = this.win.setInterval(() => {
+      this.decorateAll(tbody);
+      const rows = tbody.querySelectorAll("tr").length;
+      const done = tbody.querySelectorAll(".mc-avatar").length;
+      if (sweeps % 5 === 0) log(`sweep ${sweeps}: rows=${rows} decorated=${done} tbody=<${tbody.localName}> tree=<${tree.localName} is=${tree.getAttribute("is")}>`);
+      if (++sweeps > 30) this.win.clearInterval(this.sweep);
+    }, 1000);
     log("decorated " + doc.location);
     return true;
   }
@@ -104,7 +118,8 @@ class PaneDecorator {
 
   decorate(row) {
     const card = row.querySelector(".card-container");
-    if (!card || card.querySelector(".mc-avatar")) return;
+    if (!card) { if (!this.loggedNoCard) { this.loggedNoCard = true; log("row without .card-container: " + row.outerHTML.slice(0, 300)); } return; }
+    if (card.querySelector(".mc-avatar")) return;
     const check = this.doc.createElement("div");
     check.className = "mc-check";
     check.setAttribute("role", "checkbox");
@@ -194,6 +209,7 @@ class PaneDecorator {
 
   stop() {
     this.observer?.disconnect();
+    if (this.sweep) this.win.clearInterval(this.sweep);
     this.win.threadTree?.removeEventListener("select", this.onSelect);
     this.tbody?.removeEventListener("mousedown", this.onMouseDown, true);
     this.tbody?.removeEventListener("click", this.onClick, true);
@@ -239,7 +255,7 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
       const browser = tab.chromeBrowser;
       const tryDecorate = () => {
         const cw = browser.contentWindow;
-        if (!cw || !cw.document?.getElementById("threadTree") || !cw.threadTree) return false;
+        if (!cw || !cw.document?.getElementById("threadTree") || !cw.threadTree?.table?.body) return false;
         if (this.decorators.has(cw)) return true;
         const d = new PaneDecorator(cw);
         if (d.start(css)) { this.decorators.set(cw, d); return true; }

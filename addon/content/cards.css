@@ -1,6 +1,6 @@
 /* Betterbird Minimal Cards — injected into about:3pane */
 #threadTree[rows="thread-card"] tr.card-layout > td > .card-container {
-  grid-template-columns: auto auto auto 1fr !important;
+  grid-template-columns: auto auto auto minmax(0, 1fr) !important;
   column-gap: 8px !important;
   align-items: center !important;
 }
@@ -96,4 +96,10 @@ tr.selected .mc-check::after {
   color: var(--mc-tag-color);
   background-color: color-mix(in srgb, var(--mc-tag-color) 18%, transparent);
   white-space: nowrap;
+}
+
+/* The text column always takes the stretching last track */
+#threadTree[rows="thread-card"] .card-container > .thread-card-column:last-of-type {
+  grid-column: 4;
+  min-inline-size: 0;
 }

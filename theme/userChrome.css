@@ -492,7 +492,7 @@
   position: absolute !important;
   inset-inline-start: 7px !important;
   inset-block-start: 50% !important;
-  transform: translateY(-50%) !important;
+  transform: translateY(calc(-50% - 5px)) !important;
   z-index: 2 !important;
   min-inline-size: 24px !important;
   min-block-size: 24px !important;
