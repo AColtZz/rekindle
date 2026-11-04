@@ -105,6 +105,7 @@ const avatarStore = {
   icon(host, pin, fetcher) {
     if (!host) return "";
     const key = baseDomain(host);
+    if (!this.settings.favicons) return "";   // the opt-in switch governs every remote icon load, pins included
     let url = null;
     if (pin && typeof pin.icon === "string" && pin.icon) url = pin.icon;
     else if (pin && pin.icon === false) url = null;

@@ -19,12 +19,13 @@
   <section class="card settings">
     <label class="switch">
       <input id="favicons" type="checkbox">
-      <span>Look up the icon of a sender's domain</span>
+      <span>Load service icons from the internet</span>
     </label>
     <p class="hint small">
-      Off by default. When on, the first message from an unknown domain asks the icon service below for
-      that domain's favicon, once; the answer is cached here for 30 days (misses for 7). The service learns
-      which domains mail you. Personal mail providers (gmail, outlook, …) are never looked up.
+      Off by default. When on, the first message from an unknown domain fetches that domain's icon, once:
+      the picture URL of a domain pin if there is one, otherwise the favicon from the service below. Answers
+      are cached here for 30 days (misses for 7). The service learns which domains mail you. Personal mail
+      providers (gmail, outlook, …) are never looked up.
     </p>
     <label class="inline">Icon service
       <select id="iconService">
