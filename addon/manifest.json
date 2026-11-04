@@ -7,7 +7,7 @@
   "browser_specific_settings": {
     "gecko": { "id": "cards@betterbird-minimal", "strict_min_version": "128.0" }
   },
-  "permissions": ["storage", "https://icons.duckduckgo.com/*", "https://www.google.com/*"],
+  "permissions": ["storage", "https://*/*"],
   "background": { "scripts": ["background.js"] },
   "options_ui": { "page": "options.html", "browser_style": false, "open_in_tab": true },
   "experiment_apis": {
