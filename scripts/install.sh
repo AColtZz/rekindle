@@ -5,6 +5,7 @@
 # Both files are read at startup; restart the client afterwards (scripts/restart.sh).
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+LOCAL_DIR="${LOCAL_DIR:-$REPO/local}"      # personal overrides; scripts/demo.sh points this at demo/local
 
 find_profile() {
   local base ini
@@ -30,9 +31,9 @@ for f in chrome/userChrome.css chrome/userContent.css user.js; do
   [[ -f "$PROFILE/$f" ]] && cp "$PROFILE/$f" "$REPO/backup/$(basename "$f").$stamp" || true
 done
 
-{ cat "$REPO/theme/userChrome.css"; echo; cat "$REPO/theme/in-content.css"; echo; [[ -f "$REPO/local/userChrome.local.css" ]] && cat "$REPO/local/userChrome.local.css"; } > "$PROFILE/chrome/userChrome.css"
+{ cat "$REPO/theme/userChrome.css"; echo; cat "$REPO/theme/in-content.css"; echo; [[ -f "$LOCAL_DIR/userChrome.local.css" ]] && cat "$LOCAL_DIR/userChrome.local.css"; } > "$PROFILE/chrome/userChrome.css"
 cp "$REPO/theme/in-content.css" "$PROFILE/chrome/userContent.css"
-{ cat "$REPO/theme/user.js";        echo; [[ -f "$REPO/local/user.local.js" ]]        && cat "$REPO/local/user.local.js"; }        > "$PROFILE/user.js"
+{ cat "$REPO/theme/user.js";        echo; [[ -f "$LOCAL_DIR/user.local.js" ]]        && cat "$LOCAL_DIR/user.local.js"; }        > "$PROFILE/user.js"
 # Add-on: build and sideload (enabled automatically via extensions.autoDisableScopes in user.js)
 if [[ -d "$REPO/addon" ]]; then
   "$REPO/scripts/build-addon.sh" >/dev/null
@@ -42,7 +43,7 @@ fi
 echo "installed into $PROFILE"
 
 # Toolbar layout + hidden menu bar live in xulstore.json, which the client rewrites on exit.
-if pgrep -f 'lib/(betterbird|thunderbird)/[bt]' >/dev/null; then
+if [[ -z "${FORCE_XULSTORE:-}" ]] && pgrep -f 'lib/(betterbird|thunderbird)/[bt]' >/dev/null; then
   echo "client is running: toolbar layout not written (run scripts/restart.sh to do everything in one go)"
   exit 0
 fi

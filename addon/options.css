@@ -113,3 +113,18 @@ button.ghost:hover { color: var(--fg); background: var(--bg-2); }
 
 footer { display: flex; gap: 8px; align-items: center; }
 .status { color: var(--fg-3); font-size: 12px; margin-inline-start: auto; }
+
+h2 { font-size: 13px; font-weight: 600; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.06em; margin: 32px 0 10px; }
+.card { padding: 16px; border-radius: var(--radius); background: var(--bg-1); border: 1px solid var(--hairline); }
+.settings { display: flex; flex-direction: column; gap: 10px; }
+.hint.small { font-size: 12px; margin: 0; }
+.switch { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.switch input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+label.inline { display: flex; align-items: center; gap: 10px; color: var(--fg-2); font-size: 13px; }
+select { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--hairline); border-radius: 7px; padding: 5px 8px; }
+.cache { display: flex; align-items: center; gap: 10px; }
+.cache .hint { flex: 1; }
+.row.domain { grid-template-columns: 48px minmax(0, 1fr) 72px 120px auto; }
+.row .who .email.icon { font-family: ui-monospace, monospace; }
+.row .tag { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-3); margin-inline-start: 6px; }
+.row .avatar[data-icon] { background-color: #fff; background-size: 62%; background-repeat: no-repeat; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); color: transparent; }

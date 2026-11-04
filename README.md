@@ -1,32 +1,22 @@
 # Betterbird Minimal
 
-A clean, quiet theme for [Betterbird](https://www.betterbird.eu/) (and Thunderbird 140+): three columns, hairline borders, rounded rows, system light/dark, no Chat, Calendar or Tasks in sight.
+A clean, quiet theme for [Betterbird](https://www.betterbird.eu/) (and Thunderbird 140+): three columns, hairline borders, rounded rows, system light/dark, no Chat, Calendar or Tasks in sight. A small add-on adds what CSS cannot: sender avatars, hover checkboxes, tag chips, and a Delete that does not open the next message.
 
-> Screenshots: see [`screenshots/`](screenshots/) — *coming soon*.
+> Screenshots: see [`screenshots/`](screenshots/) — *coming soon*. Recorded on the built-in [demo profile](#demo-mode), so no real mail is shown.
 
 ## What it does
 
 - **Palette** follows the system scheme. Neutral greys, one blue accent, hairline dividers instead of borders.
-- **Folder pane**: account names become small uppercase section labels, folders get rounded rows, unread counts are plain numbers. The duplicate header bar is gone.
+- **Folder pane**: account names become small uppercase section labels, folders get rounded rows, unread counts are plain numbers. The duplicate header bar is gone. Tags appear as a *Labels* section.
 - **Message list** (cards view): flat rows divided by hairlines, an accent bar marks the selection, threads always expanded.
-- **Cards add-on** (`addon/`, installed by the installer): avatar circle per sender, Outlook-style checkbox on hover, tag names as chips, and no auto-opening of the next message after Delete or Archive.
+- **Cards add-on**: avatar circle per sender (picture, contact photo, service icon or initials), Outlook-style checkbox on hover, tag names as chips, and no auto-opening of the next message after Delete or Archive.
 - **Toolbar**: Write, Get Messages, search, Archive, Delete, Quick Filter. Menu bar hidden until you press `Alt`. Toolbar merges into the title bar.
 - **Compose window**: rounded recipient pills and fields, quiet labels, Send as the single accent button.
 - **Settings, Address Book, Account Settings**: same palette, rounded sidebar items and section cards (`theme/in-content.css`).
 - **Removed**: Chat (disabled at pref level), Calendar, Tasks, Today pane, status bar, spaces strip, start page.
 - **Prefs**: vertical layout, cards view, threaded by default, global search results as a list, auto-opened messages not marked read for 3 s.
 
-The theme is CSS (`userChrome.css`, `userContent.css`) plus a `user.js` and a few window-state entries written by the installer (toolbar layout, hidden menu bar and spaces strip, folder-pane modes, message-header layout). The parts CSS cannot reach (avatars, checkboxes, tag chips, delete behaviour) live in a small MailExtension with an Experiment API; no patched binaries. Selectors are verified against the Betterbird build listed below.
-
-## Avatars
-
-The circle next to each sender shows, in this order:
-
-1. a **custom picture or letters** you set in the add-on's *Avatars* page,
-2. the contact's **photo from the address book** (click the sender in the message header, *Edit Contact* → *Edit Details* → photo),
-3. **initials** derived from the sender name, coloured by a hash of the name.
-
-Open the Avatars page by right-clicking any avatar in the message list (the sender is pre-filled), or via *Add-ons* → *Betterbird Minimal Cards* → *Options*. Pictures are centre-cropped to 512 × 512 and stored as WebP inside the add-on's own storage (under 512 KB each; uploads up to 10 MB). *Export JSON* / *Import JSON* back up the whole set, pictures included.
+The theme is CSS (`userChrome.css`, `userContent.css`) plus a `user.js` and a few window-state entries written by the installer (toolbar layout, hidden menu bar and spaces strip, folder-pane modes, message-header layout). The parts CSS cannot reach live in a MailExtension with an Experiment API (`addon/`). No patched binaries. Selectors are verified against the Betterbird build listed below.
 
 ## Install
 
@@ -38,9 +28,26 @@ cp examples/userChrome.local.css.example local/userChrome.local.css # optional, 
 scripts/restart.sh          # quits the client, installs, relaunches
 ```
 
-`scripts/install.sh` finds the profile on its own (Flatpak Betterbird, native Betterbird, Flatpak or native Thunderbird) and backs up the files it replaces into `backup/`. Pass a profile path as the first argument to override.
+`scripts/install.sh` finds the profile on its own (Flatpak Betterbird, native Betterbird, Flatpak or native Thunderbird) and backs up the files it replaces into `backup/`. Pass a profile path as the first argument to override. It also builds the add-on and sideloads it; `user.js` enables sideloaded add-ons.
 
-The `local/` folder is git-ignored. Put anything that names your accounts there: hidden folders, Exchange trash folder name, server keys.
+The `local/` folder is git-ignored. Put anything that names your accounts there: hidden folders, Exchange trash folder name, server keys, the favicon opt-in.
+
+## Avatars
+
+The circle next to each sender shows the first of these that exists:
+
+1. **Your own picture or letters** for that address, set on the add-on's *Avatars* page.
+2. The contact's **photo from the address book** (click the sender in the message header, *Edit Contact* → *Edit Details* → photo).
+3. A **service icon**: the domain pin's icon URL, or the domain's favicon when the lookup is switched on.
+4. **Letters and colour from a domain pin** (`addon/domains.json`, plus your own pins).
+5. **Initials** derived from the sender name, coloured by a hash of the name.
+
+Open the Avatars page by right-clicking any avatar in the message list (the sender is pre-filled), or via *Add-ons* → *Betterbird Minimal Cards* → *Options*. Everything on that page applies live.
+
+- **People**: letters (up to three), a colour, or a picture. Pictures are centre-cropped to 512 × 512 and stored as WebP inside the add-on's own storage (under 512 KB each; uploads up to 10 MB).
+- **Service icons** are **off by default**. When on, the first message from an unknown domain asks the icon service (DuckDuckGo, or Google for sharper icons) for that domain's favicon, once. The answer is cached for 30 days, a miss for 7, so nothing is fetched at startup or on scrolling. The service learns which domains mail you; that is why it is opt-in. Personal mail providers (gmail, outlook, …) are never looked up. To switch it on from the installer, put `user_pref("extensions.minimalcards.favicons", true);` in `local/user.local.js` before the add-on's first run.
+- **Domain pins** give a whole domain letters and a colour for when there is no icon, can point at a picture URL instead of the favicon, or set *none* to never look a domain up. Pins that ship with the add-on can be edited in place; *Reset* returns to the bundled version. The bundled list is letters and colours only, no logos.
+- **Export JSON / Import JSON** back up people, pins and settings, pictures included. The icon cache is left out; it rebuilds itself. A JSON file can also seed a fresh profile: `user_pref("extensions.minimalcards.seedFile", "/absolute/path/avatars.json");`.
 
 ## Hiding folders
 
@@ -52,6 +59,34 @@ scripts/hide-folder.sh 'imap://you%40example.com@outlook.office365.com/Calendar'
 
 Useful for the Exchange system folders (Calendar, Contacts, Journal, Notes, Tasks, Conversation History) that Microsoft 365 exposes over IMAP and will not let you delete.
 
+## Demo mode
+
+`scripts/demo.sh` starts a second Betterbird next to your own, on a throw-away profile with two fictional accounts, a few dozen generated messages (threads, tags, unread, starred), sample avatars and domain pins. Use it for screenshots and screen recordings without showing real mail.
+
+```sh
+scripts/demo.sh            # start (the profile is generated on first run)
+scripts/demo.sh --reset    # rebuild the profile from scratch
+scripts/demo.sh --stop     # quit the demo instance
+```
+
+The accounts are POP3 with *check for new mail* off and the profile starts in offline mode, so it never contacts anything. On Flatpak the profile lives in the app's own data directory (the sandbox cannot see the repo). `demo/generate.py` holds the content; `demo/local/` holds the demo-only overrides. On GNOME, **Ctrl+Alt+Shift+R** records the screen to `~/Videos/Screencasts/`.
+
+## Where things are
+
+| path | what |
+|---|---|
+| `theme/userChrome.css` | the theme, one commented section per area (tokens, folder pane, message list, header, compose, …) |
+| `theme/in-content.css` | Settings, Address Book, Account Settings, dialogs |
+| `theme/user.js` | prefs applied at every start |
+| `addon/` | the MailExtension: `api/implementation.js` (experiment, runs in the mail window), `background.js` (storage, icon fetches), `options.*` (Avatars page), `content/cards.css` (card layout), `domains.json` (bundled pins) |
+| `scripts/install.sh` | install into a profile (theme, prefs, window state, add-on) |
+| `scripts/restart.sh` | quit, install, relaunch |
+| `scripts/demo.sh`, `demo/` | demo profile |
+| `scripts/hide-folder.sh` | CSS rule for hiding one folder |
+| `examples/` | templates for `local/` |
+| `local/` | your overrides (git-ignored) |
+| `backup/` | copies of replaced profile files and the client log (git-ignored) |
+
 ## Compatibility
 
 | client | version | status |
@@ -59,7 +94,7 @@ Useful for the Exchange system folders (Calendar, Contacts, Journal, Notes, Task
 | Betterbird (Flatpak) | 153.6.0esr-bb12 | developed on |
 | Thunderbird | 140+ | should work, untested |
 
-Selectors live in `theme/userChrome.css` with a comment per section. After a major client update, re-check them against `omni.ja`.
+Selectors live in `theme/userChrome.css` with a comment per section. After a major client update, re-check them against `omni.ja`. The add-on uses an Experiment API, so it is tied to the same internals; `strict_min_version` is 128.
 
 ## Roadmap
 
@@ -73,18 +108,16 @@ What a `userChrome.css` theme can and cannot do, measured against a typical mode
 | labels section in the sidebar | yes | Betterbird's *Tags* folder mode, enabled by the installer |
 | filter chips (All / Unread / Starred) | yes | Quick Filter buttons restyled as chips |
 | macOS-style window buttons | yes | GTK title-bar buttons restyled as dots |
-| sender avatars (initials, contact photo, custom picture) | add-on | done |
+| sender avatars (initials, contact photo, service icon, custom picture) | add-on | done |
 | checkboxes in the list | add-on | done |
 | tag names as chips on the card | add-on | done |
 | preview snippet under the subject | no | not in this build's card markup |
 | reply composed inline in the right column | no | compose is always a separate window |
 | translucent, blurred window | no | GTK draws opaque windows |
 
-The "add-on" rows are the MailExtension in `addon/`; the installer builds and sideloads it.
-
 ## Uninstall
 
-Delete `chrome/userChrome.css` and `user.js` from the profile, or restore the copies in `backup/`. Chat, layout and the other prefs set by `user.js` stay as they are until you change them in Settings.
+Delete `chrome/userChrome.css`, `chrome/userContent.css`, `user.js` and `extensions/cards@betterbird-minimal.xpi` from the profile, or restore the copies in `backup/`. Chat, layout and the other prefs set by `user.js` stay as they are until you change them in Settings.
 
 ## License
 

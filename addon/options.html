@@ -9,13 +9,37 @@
   <header>
     <h1>Avatars</h1>
     <p class="hint">
-      Pick what shows in the circle next to each sender. Pictures are resized to 512 × 512 and stored
-      inside the add-on. Without an entry here the circle shows the sender's address-book photo, or
-      their initials. Tip: right-click any avatar in the message list to come here with that sender filled in.
+      What shows in the circle next to each sender, in this order: your own picture or letters for that
+      address, the contact's address-book photo, a service icon, the letters of a domain pin, and finally
+      initials. Right-click any avatar in the message list to come here with that sender filled in.
     </p>
   </header>
 
-  <section class="add" id="addForm">
+  <h2>Service icons</h2>
+  <section class="card settings">
+    <label class="switch">
+      <input id="favicons" type="checkbox">
+      <span>Look up the icon of a sender's domain</span>
+    </label>
+    <p class="hint small">
+      Off by default. When on, the first message from an unknown domain asks the icon service below for
+      that domain's favicon, once; the answer is cached here for 30 days (misses for 7). The service learns
+      which domains mail you. Personal mail providers (gmail, outlook, …) are never looked up.
+    </p>
+    <label class="inline">Icon service
+      <select id="iconService">
+        <option value="duckduckgo">DuckDuckGo (privacy-friendly)</option>
+        <option value="google">Google (sharper icons)</option>
+      </select>
+    </label>
+    <div class="cache">
+      <span id="cacheInfo" class="hint small"></span>
+      <button id="clearCache" class="ghost" type="button">Clear icon cache</button>
+    </div>
+  </section>
+
+  <h2>People</h2>
+  <section class="card add" id="addForm">
     <div class="preview" id="addPreview">?</div>
     <div class="fields">
       <label>E-mail <input id="addEmail" type="email" placeholder="name@example.com" autocomplete="off"></label>
@@ -28,10 +52,31 @@
       <button id="addSave" class="primary" type="button">Add</button>
     </div>
   </section>
-
   <section>
     <ul id="list" class="list"></ul>
     <p id="empty" class="empty">No custom avatars yet.</p>
+  </section>
+
+  <h2>Domain pins</h2>
+  <p class="hint">
+    Letters and colour for a whole domain, used when there is no icon. <em>Icon</em> can be a picture URL,
+    or <em>none</em> to never look that domain up. Bundled pins come with the add-on; editing one makes your
+    own copy, <em>Reset</em> goes back to the bundled version.
+  </p>
+  <section class="card add domain-add">
+    <div class="preview" id="domPreview">?</div>
+    <div class="fields">
+      <label>Domain <input id="domDomain" type="text" placeholder="example.com" autocomplete="off"></label>
+      <label>Letters <input id="domInitials" type="text" maxlength="3" placeholder="EX" autocomplete="off"></label>
+      <label>Icon <input id="domIcon" type="text" placeholder="https://… or none" autocomplete="off"></label>
+      <label>Colour <input id="domHue" type="range" min="0" max="359" value="210"></label>
+    </div>
+    <div class="actions">
+      <button id="domSave" class="primary" type="button">Add</button>
+    </div>
+  </section>
+  <section>
+    <ul id="domList" class="list"></ul>
   </section>
 
   <footer>

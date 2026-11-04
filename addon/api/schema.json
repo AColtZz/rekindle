@@ -4,9 +4,14 @@
     "functions": [
       { "name": "start", "type": "function", "async": true, "parameters": [] },
       {
-        "name": "setAvatars", "type": "function", "async": true,
-        "description": "Per-sender overrides keyed by lower-case e-mail: { initials, hue, image (data URL) }",
-        "parameters": [{ "name": "map", "type": "object", "additionalProperties": { "type": "any" } }]
+        "name": "setData", "type": "function", "async": true,
+        "description": "Everything from storage: { avatars, domains, icons, settings }",
+        "parameters": [{ "name": "data", "type": "object", "additionalProperties": { "type": "any" } }]
+      },
+      {
+        "name": "getDefaults", "type": "function", "async": true,
+        "description": "Defaults from prefs: { favicons, iconService, seed } — seed is the parsed JSON of extensions.minimalcards.seedFile, or null",
+        "parameters": []
       }
     ],
     "events": [
@@ -14,6 +19,11 @@
         "name": "onEditRequested", "type": "function",
         "description": "Fired when the user right-clicks an avatar in the message list",
         "parameters": [{ "name": "email", "type": "string" }, { "name": "name", "type": "string" }]
+      },
+      {
+        "name": "onIconNeeded", "type": "function",
+        "description": "The list shows a domain whose icon is not cached; background.js fetches url and stores the result",
+        "parameters": [{ "name": "domain", "type": "string" }, { "name": "url", "type": "string" }]
       }
     ]
   }

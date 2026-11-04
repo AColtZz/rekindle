@@ -3,3 +3,6 @@ local/
 # profile backups made by install.sh
 backup/
 dist/
+demo/profile/
+demo/betterbird-demo.log
+demo/demo.pid

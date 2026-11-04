@@ -1,12 +1,17 @@
-/* Avatar editor. Storage: browser.storage.local.avatars = { email: { name, initials, hue, image } } */
+/* Avatar editor. Storage keys (browser.storage.local):
+   avatars  { email:  { name, initials, hue, image } }
+   domains  { domain: { initials, hue, icon } }        user pins, merged over bundled domains.json
+   icons    { domain: { data, t, url } }               fetched service icons
+   settings { favicons, iconService }                                                       */
 
 const SIZE = 512;                 // stored picture is SIZE x SIZE
 const MAX_STORED = 512 * 1024;    // bytes, after resize/encode
 const MAX_UPLOAD = 10 * 1024 * 1024;
 
 const $ = id => document.getElementById(id);
-const list = $("list"), status = $("status");
-let avatars = {};
+const list = $("list"), domList = $("domList"), status = $("status");
+let avatars = {}, domains = {}, icons = {}, settings = { favicons: false, iconService: "duckduckgo" };
+let bundled = {};
 let pendingImage = "";            // picture chosen in the "add" form, not yet saved
 
 function say(msg, ms = 2500) {
@@ -23,22 +28,26 @@ function derivedInitials(s) {
   return ((p[0][0] || "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase();
 }
 
-function paint(el, entry, fallbackText) {
+function paint(el, entry, fallbackText, iconData) {
+  delete el.dataset.img; delete el.dataset.icon;
   if (entry.image) {
     el.dataset.img = "1";
     el.style.backgroundImage = `url("${entry.image}")`;
     el.textContent = "";
+  } else if (iconData) {
+    el.dataset.icon = "1";
+    el.style.backgroundImage = `url("${iconData}")`;
+    el.textContent = "";
   } else {
-    delete el.dataset.img;
     el.style.backgroundImage = "";
     el.textContent = (entry.initials || "").trim() || derivedInitials(fallbackText);
   }
   el.style.setProperty("--hue", String(Number.isFinite(entry.hue) ? entry.hue : 210));
 }
 
-async function save() {
-  await browser.storage.local.set({ avatars });
-}
+const save = () => browser.storage.local.set({ avatars });
+const saveDomains = () => browser.storage.local.set({ domains });
+const saveSettings = () => browser.storage.local.set({ settings });
 
 /* Resize to SIZE x SIZE (cover crop) and encode as WebP, shrinking quality until under MAX_STORED. */
 async function encodePicture(file) {
@@ -74,7 +83,26 @@ function pickFile(input) {
   });
 }
 
-/* ---- list ---- */
+function button(cls, text, onClick) {
+  const b = document.createElement("button");
+  b.className = cls; b.type = "button"; b.textContent = text;
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+/* ---- settings ---- */
+function renderSettings() {
+  $("favicons").checked = !!settings.favicons;
+  $("iconService").value = settings.iconService || "duckduckgo";
+  const n = Object.keys(icons).length, hits = Object.values(icons).filter(i => i.data).length;
+  const bytes = Object.values(icons).reduce((a, i) => a + (i.data ? i.data.length : 0), 0);
+  $("cacheInfo").textContent = n ? `${hits} icons cached (${Math.round(bytes / 1024)} KB), ${n - hits} domains without one` : "Nothing cached yet.";
+}
+$("favicons").addEventListener("change", async () => { settings.favicons = $("favicons").checked; await saveSettings(); say(settings.favicons ? "icon lookup on" : "icon lookup off"); });
+$("iconService").addEventListener("change", async () => { settings.iconService = $("iconService").value; await saveSettings(); });
+$("clearCache").addEventListener("click", async () => { icons = {}; await browser.storage.local.set({ icons }); renderSettings(); renderDomains(); say("icon cache cleared"); });
+
+/* ---- people ---- */
 function render() {
   list.replaceChildren();
   const emails = Object.keys(avatars).sort((a, b) => (avatars[a].name || a).localeCompare(avatars[b].name || b));
@@ -111,32 +139,20 @@ function render() {
 
     const buttons = document.createElement("div");
     buttons.className = "buttons";
-    const pic = document.createElement("button");
-    pic.className = "ghost"; pic.type = "button"; pic.textContent = entry.image ? "Replace picture" : "Picture…";
-    pic.addEventListener("click", async () => {
+    buttons.append(button("ghost", entry.image ? "Replace picture" : "Picture…", async () => {
       const f = await pickFile($("file"));
       if (!f) return;
       try { entry.image = await encodePicture(f); await save(); render(); say("picture saved"); }
       catch (e) { say("could not use that picture: " + e.message, 6000); }
-    });
-    buttons.append(pic);
-    if (entry.image) {
-      const clear = document.createElement("button");
-      clear.className = "ghost"; clear.type = "button"; clear.textContent = "Use letters";
-      clear.addEventListener("click", async () => { delete entry.image; await save(); render(); });
-      buttons.append(clear);
-    }
-    const del = document.createElement("button");
-    del.className = "danger"; del.type = "button"; del.textContent = "Remove";
-    del.addEventListener("click", async () => { delete avatars[email]; await save(); render(); });
-    buttons.append(del);
+    }));
+    if (entry.image) buttons.append(button("ghost", "Use letters", async () => { delete entry.image; await save(); render(); }));
+    buttons.append(button("danger", "Remove", async () => { delete avatars[email]; await save(); render(); }));
 
     li.append(av, who, letters, hueIn, buttons);
     list.append(li);
   }
 }
 
-/* ---- add form ---- */
 function addEntry() {
   return {
     name: $("addName").value.trim(),
@@ -168,14 +184,95 @@ $("addSave").addEventListener("click", async () => {
   await save();
   pendingImage = "";
   for (const id of ["addEmail", "addName", "addInitials"]) $(id).value = "";
+  $("addSave").textContent = "Add";
   refreshAddPreview();
   render();
   say("saved " + email);
 });
 
+/* ---- domain pins ---- */
+function iconOf(domain) {
+  return icons[domain]?.data || "";
+}
+
+function renderDomains() {
+  domList.replaceChildren();
+  const all = { ...bundled, ...domains };
+  for (const domain of Object.keys(all).sort()) {
+    const isUser = domain in domains;
+    const entry = all[domain];
+    const li = document.createElement("li");
+    li.className = "row domain";
+
+    const av = document.createElement("div");
+    av.className = "avatar";
+    paint(av, entry, domain, entry.icon === false ? "" : iconOf(domain));
+
+    const who = document.createElement("div");
+    who.className = "who";
+    const name = document.createElement("div"); name.className = "name"; name.textContent = domain;
+    if (!isUser) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "bundled"; name.append(t); }
+    const iconLine = document.createElement("div"); iconLine.className = "email icon";
+    iconLine.textContent = entry.icon === false ? "icon: none" : typeof entry.icon === "string" && entry.icon ? entry.icon : (iconOf(domain) ? "icon: cached favicon" : "icon: favicon lookup");
+    iconLine.title = "Click to change the icon URL (empty = favicon lookup, 'none' = never)";
+    iconLine.style.cursor = "text";
+    iconLine.addEventListener("click", async () => {
+      const cur = entry.icon === false ? "none" : (entry.icon || "");
+      const v = prompt(`Icon for ${domain}: a picture URL, "none", or empty for the favicon lookup`, cur);
+      if (v === null) return;
+      const user = { ...(domains[domain] || entry) };
+      if (v.trim() === "none") user.icon = false; else if (v.trim()) user.icon = v.trim(); else delete user.icon;
+      domains[domain] = user; await saveDomains(); renderDomains();
+    });
+    who.append(name, iconLine);
+
+    const letters = document.createElement("input");
+    letters.type = "text"; letters.maxLength = 3; letters.placeholder = derivedInitials(domain);
+    letters.value = entry.initials || "";
+    letters.addEventListener("input", async () => {
+      domains[domain] = { ...(domains[domain] || entry), initials: letters.value.toUpperCase() };
+      paint(av, domains[domain], domain, entry.icon === false ? "" : iconOf(domain));
+      await saveDomains();
+      if (!isUser) renderDomains();
+    });
+
+    const hueIn = document.createElement("input");
+    hueIn.type = "range"; hueIn.min = 0; hueIn.max = 359; hueIn.value = Number.isFinite(entry.hue) ? entry.hue : 210;
+    hueIn.addEventListener("input", () => { domains[domain] = { ...(domains[domain] || entry), hue: Number(hueIn.value) }; paint(av, domains[domain], domain, entry.icon === false ? "" : iconOf(domain)); });
+    hueIn.addEventListener("change", async () => { await saveDomains(); if (!isUser) renderDomains(); });
+
+    const buttons = document.createElement("div");
+    buttons.className = "buttons";
+    if (isUser && domain in bundled) buttons.append(button("ghost", "Reset", async () => { delete domains[domain]; await saveDomains(); renderDomains(); }));
+    else if (isUser) buttons.append(button("danger", "Remove", async () => { delete domains[domain]; await saveDomains(); renderDomains(); }));
+    if (icons[domain]) buttons.append(button("ghost", "Forget icon", async () => { delete icons[domain]; await browser.storage.local.set({ icons }); renderSettings(); renderDomains(); }));
+
+    li.append(av, who, letters, hueIn, buttons);
+    domList.append(li);
+  }
+}
+
+function domEntry() {
+  const e = { initials: $("domInitials").value.trim().toUpperCase(), hue: Number($("domHue").value) };
+  const icon = $("domIcon").value.trim();
+  if (icon === "none") e.icon = false; else if (icon) e.icon = icon;
+  if (!e.initials) delete e.initials;
+  return e;
+}
+function refreshDomPreview() { paint($("domPreview"), domEntry(), $("domDomain").value); }
+for (const id of ["domDomain", "domInitials", "domIcon", "domHue"]) $(id).addEventListener("input", refreshDomPreview);
+$("domSave").addEventListener("click", async () => {
+  const domain = $("domDomain").value.trim().toLowerCase().replace(/^.*@/, "");
+  if (!domain.includes(".")) { say("enter a domain like example.com", 4000); $("domDomain").focus(); return; }
+  domains[domain] = domEntry();
+  await saveDomains();
+  for (const id of ["domDomain", "domInitials", "domIcon"]) $(id).value = "";
+  refreshDomPreview(); renderDomains(); say("pinned " + domain);
+});
+
 /* ---- export / import ---- */
 $("export").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify({ avatars }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ avatars, domains, settings }, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "betterbird-minimal-avatars.json";
@@ -188,21 +285,35 @@ $("import").addEventListener("click", async () => {
   if (!f) return;
   try {
     const data = JSON.parse(await f.text());
-    const incoming = data.avatars || data;
     let n = 0;
-    for (const [k, v] of Object.entries(incoming)) {
+    for (const [k, v] of Object.entries(data.avatars || {})) {
       if (!k.includes("@") || !v || typeof v !== "object") continue;
       avatars[k.toLowerCase()] = { name: v.name || "", initials: v.initials || undefined, hue: Number.isFinite(v.hue) ? v.hue : undefined, image: typeof v.image === "string" && v.image.startsWith("data:image/") ? v.image : undefined };
       n++;
     }
-    await save(); render(); say(`imported ${n} avatars`);
+    for (const [k, v] of Object.entries(data.domains || {})) {
+      if (!k.includes(".") || !v || typeof v !== "object") continue;
+      domains[k.toLowerCase()] = v; n++;
+    }
+    if (data.settings && typeof data.settings === "object") settings = { ...settings, ...data.settings };
+    await browser.storage.local.set({ avatars, domains, settings });
+    render(); renderDomains(); renderSettings(); say(`imported ${n} entries`);
   } catch (e) { say("import failed: " + e.message, 6000); }
+});
+
+/* ---- live updates from other tabs / the experiment ---- */
+browser.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  if (changes.icons) { icons = changes.icons.newValue || {}; renderSettings(); renderDomains(); }
 });
 
 /* ---- init ---- */
 (async () => {
-  ({ avatars = {} } = await browser.storage.local.get("avatars"));
-  render();
+  try { bundled = await (await fetch(browser.runtime.getURL("domains.json"))).json(); delete bundled._comment; } catch (e) { bundled = {}; }
+  const stored = await browser.storage.local.get(["avatars", "domains", "icons", "settings"]);
+  avatars = stored.avatars || {}; domains = stored.domains || {}; icons = stored.icons || {};
+  settings = { ...settings, ...(stored.settings || {}) };
+  renderSettings(); render(); renderDomains();
   const q = new URLSearchParams(location.search);
   const email = (q.get("email") || "").toLowerCase();
   if (email) {
@@ -211,7 +322,8 @@ $("import").addEventListener("click", async () => {
     $("addInitials").value = avatars[email]?.initials || "";
     if (Number.isFinite(avatars[email]?.hue)) $("addHue").value = avatars[email].hue;
     $("addSave").textContent = avatars[email] ? "Update" : "Add";
+    $("domDomain").value = email.split("@")[1] || "";
     $("addInitials").focus();
   }
-  refreshAddPreview();
+  refreshAddPreview(); refreshDomPreview();
 })();

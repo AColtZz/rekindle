@@ -6,7 +6,9 @@
    Avatar sources, in order:
      1. override from the add-on's storage (custom picture or letters)
      2. the contact's photo in the address book
-     3. initials derived from the sender, coloured by a hash of the name      */
+     3. a service icon: the domain pin's icon URL, or the favicon (opt-in), cached
+     4. letters + colour from a domain pin (domains.json / user pins)
+     5. initials derived from the sender, coloured by a hash of the name      */
 
 "use strict";
 
@@ -19,6 +21,20 @@ const LISTENER_ID = "cards@betterbird-minimal";
 const STYLE_ID = "mc-style";
 const SUPPRESS_AFTER = ["cmd_delete", "cmd_shiftDelete", "cmd_deleteMessage", "cmd_archive"];
 const AB_TOPICS = ["addrbook-contact-created", "addrbook-contact-updated", "addrbook-contact-deleted"];
+const PREF_FAVICONS = "extensions.minimalcards.favicons";
+const PREF_SERVICE = "extensions.minimalcards.iconService";
+const PREF_SEED = "extensions.minimalcards.seedFile";
+const ICON_TTL = 30 * 24 * 3600 * 1000;   // re-fetch a cached icon after 30 days
+const MISS_TTL = 7 * 24 * 3600 * 1000;    // retry a miss after 7 days
+// People's mail providers: a person on gmail should not get the Gmail logo
+const NO_ICON = new Set(["gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "hotmail.nl", "live.com", "live.nl",
+  "msn.com", "yahoo.com", "ymail.com", "icloud.com", "me.com", "mac.com", "proton.me", "protonmail.com", "pm.me",
+  "aol.com", "gmx.com", "gmx.net", "gmx.de", "web.de", "mail.com", "zoho.com", "fastmail.com", "tutanota.com", "tuta.io",
+  "ziggo.nl", "kpnmail.nl", "home.nl", "planet.nl", "xs4all.nl", "hetnet.nl", "online.nl", "telenet.be", "skynet.be"]);
+const ICON_SERVICES = {
+  duckduckgo: d => `https://icons.duckduckgo.com/ip3/${d}.ico`,
+  google: d => `https://www.google.com/s2/favicons?domain=${d}&sz=64`,
+};
 
 const log = msg => {
   const line = `${new Date().toISOString()} ${msg}\n`;
@@ -52,16 +68,54 @@ function hue(str) {
   return h % 360;
 }
 
-/* Shared between all panes: overrides pushed from background.js and a cache of
-   address-book photos (email -> URL or ""). */
+function baseDomain(host) {
+  try { return Services.eTLD.getBaseDomainFromHost(host); } catch (e) { return host; }
+}
+
+/* Shared between all panes: data pushed from background.js, bundled domain pins,
+   a cache of address-book photos (email -> URL or "") and in-flight icon fetches. */
 const avatarStore = {
   overrides: {},
+  domains: {},           // user pins from storage
+  bundledDomains: {},    // domains.json
+  icons: {},             // domain -> { data, t }
+  settings: { favicons: false, iconService: "duckduckgo" },
   photos: new Map(),
+  fetching: new Set(),
   editListeners: new Set(),
+  iconListeners: new Set(),
+  generation: "0",
 
   lookup(email) {
     if (!email) return null;
     return this.overrides[email.toLowerCase()] || null;
+  },
+
+  /* Pin for a host: exact host first, then the registrable domain; user pins beat bundled ones */
+  pin(host) {
+    if (!host) return null;
+    for (const d of [host, baseDomain(host)]) {
+      const p = this.domains[d] || this.bundledDomains[d];
+      if (p && typeof p === "object") return p;
+    }
+    return null;
+  },
+
+  /* Cached icon data URL for a host, or "" ; kicks off a fetch when allowed and not cached */
+  icon(host, pin, fetcher) {
+    if (!host) return "";
+    const key = baseDomain(host);
+    let url = null;
+    if (pin && typeof pin.icon === "string" && pin.icon) url = pin.icon;
+    else if (pin && pin.icon === false) url = null;
+    else if (this.settings.favicons && !NO_ICON.has(key)) url = (ICON_SERVICES[this.settings.iconService] || ICON_SERVICES.duckduckgo)(key);
+    if (!url) return "";
+    const cached = this.icons[key];
+    const fresh = cached && (Date.now() - (cached.t || 0)) < (cached.data ? ICON_TTL : MISS_TTL) && cached.url === url;
+    if (fresh) return cached.data || "";
+    if (cached?.data && cached.url === url) { fetcher(key, url); return cached.data; }  // stale but usable: refresh in the background
+    fetcher(key, url);
+    return "";
   },
 
   photo(email) {
@@ -304,19 +358,37 @@ class PaneDecorator {
     const who = this.correspondent(row);
     const email = who?.email || (text.match(/<([^>]+)>/)?.[1] ?? (text.includes("@") ? text.trim() : ""));
     const custom = avatarStore.lookup(email);
-    const image = custom?.image || avatarStore.photo(email);
+    const host = (email.split("@")[1] || "").toLowerCase();
+    const pin = custom ? null : avatarStore.pin(host);
+    let image = custom?.image || avatarStore.photo(email);
+    let kind = "img";
+    if (!image && !custom) {
+      const icon = avatarStore.icon(host, pin, (d, u) => this.fetchIcon(d, u));
+      if (icon) { image = icon; kind = "icon"; }
+    }
+    delete avatar.dataset.img; delete avatar.dataset.icon;
     if (image) {
       avatar.textContent = "";
-      avatar.dataset.img = "1";
+      avatar.dataset[kind] = "1";
       avatar.style.setProperty("--mc-img", `url("${image.replace(/"/g, '\\"')}")`);
       avatar.style.removeProperty("--mc-hue");
       return;
     }
-    delete avatar.dataset.img;
     avatar.style.removeProperty("--mc-img");
-    avatar.textContent = (custom?.initials || "").trim() || initials(text);
-    const h = Number.isFinite(custom?.hue) ? custom.hue : hue(text);
+    avatar.textContent = (custom?.initials || pin?.initials || "").trim() || initials(text);
+    const h = Number.isFinite(custom?.hue) ? custom.hue : Number.isFinite(pin?.hue) ? pin.hue : hue(text);
     avatar.style.setProperty("--mc-hue", String(h));
+  }
+
+  /* Ask background.js for a service icon, once per domain. The result comes back
+     through storage -> setData, which also clears the in-flight mark. */
+  fetchIcon(domain, url) {
+    const store = avatarStore;
+    if (store.fetching.has(domain)) return;
+    store.fetching.add(domain);
+    if (!store.iconListeners.size) { log("icon wanted for " + domain + " but background is not listening"); return; }
+    for (const fire of store.iconListeners) { try { fire.async(domain, url); } catch (e) {} }
+    this.win.setTimeout(() => store.fetching.delete(domain), 60000);
   }
 
   /* Re-render every avatar (overrides or address book changed) */
@@ -338,11 +410,10 @@ class PaneDecorator {
   }
 }
 
-avatarStore.generation = "0";
-
 var minimalCards = class extends ExtensionCommon.ExtensionAPI {
   constructor(extension) {
     super(extension);
+    minimalCards.instance = this;
     this.decorators = new Map(); // about:3pane window -> PaneDecorator
     this.monitors = new Map();   // messenger window -> tab monitor
     this.abObserver = { observe: () => this.invalidate("address book changed") };
@@ -362,6 +433,11 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
         async start() {
           try {
             const css = await readText(context.extension.rootURI.resolve("content/cards.css"));
+            try {
+              const bundled = JSON.parse(await readText(context.extension.rootURI.resolve("domains.json")));
+              delete bundled._comment;
+              avatarStore.bundledDomains = bundled;
+            } catch (e) { log("domains.json not loaded: " + e); }
             ExtensionSupport.registerWindowListener(LISTENER_ID, {
               chromeURLs: ["chrome://messenger/content/messenger.xhtml"],
               onLoadWindow(win) { try { api.attachWindow(win, css); } catch (e) { log("attach failed: " + e + "\n" + e.stack); } },
@@ -375,10 +451,27 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
           }
         },
 
-        async setAvatars(map) {
-          avatarStore.overrides = {};
-          for (const [k, v] of Object.entries(map || {})) if (v && typeof v === "object") avatarStore.overrides[k.toLowerCase()] = v;
-          api.invalidate(Object.keys(avatarStore.overrides).length + " overrides");
+        async setData(data) {
+          const lower = obj => Object.fromEntries(Object.entries(obj || {}).filter(([, v]) => v && typeof v === "object").map(([k, v]) => [k.toLowerCase(), v]));
+          avatarStore.overrides = lower(data.avatars);
+          avatarStore.domains = lower(data.domains);
+          avatarStore.icons = lower(data.icons);
+          for (const d of Object.keys(avatarStore.icons)) avatarStore.fetching.delete(d);
+          const s = data.settings || {};
+          avatarStore.settings = { favicons: !!s.favicons, iconService: ICON_SERVICES[s.iconService] ? s.iconService : "duckduckgo" };
+          const hits = Object.values(avatarStore.icons).filter(i => i.data).length;
+          api.invalidate(`${Object.keys(avatarStore.overrides).length} avatars, ${Object.keys(avatarStore.domains).length} pins, ${hits} icons + ${Object.keys(avatarStore.icons).length - hits} misses, favicons ${avatarStore.settings.favicons ? "on" : "off"}`);
+        },
+
+        async getDefaults() {
+          const out = { favicons: false, iconService: "duckduckgo", seed: null };
+          try { out.favicons = Services.prefs.getBoolPref(PREF_FAVICONS, false); } catch (e) {}
+          try { out.iconService = Services.prefs.getStringPref(PREF_SERVICE, "duckduckgo"); } catch (e) {}
+          try {
+            const path = Services.prefs.getStringPref(PREF_SEED, "");
+            if (path) out.seed = await IOUtils.readJSON(path);
+          } catch (e) { log("seed file not read: " + e); }
+          return out;
         },
 
         onEditRequested: new ExtensionCommon.EventManager({
@@ -387,6 +480,15 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
           register(fire) {
             avatarStore.editListeners.add(fire);
             return () => avatarStore.editListeners.delete(fire);
+          },
+        }).api(),
+
+        onIconNeeded: new ExtensionCommon.EventManager({
+          context,
+          name: "minimalCards.onIconNeeded",
+          register(fire) {
+            avatarStore.iconListeners.add(fire);
+            return () => avatarStore.iconListeners.delete(fire);
           },
         }).api(),
       },
@@ -437,6 +539,8 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
     for (const [, d] of this.decorators) d.stop();
     this.decorators.clear();
     avatarStore.editListeners.clear();
+    avatarStore.iconListeners.clear();
+    avatarStore.fetching.clear();
     log("stopped");
   }
 };

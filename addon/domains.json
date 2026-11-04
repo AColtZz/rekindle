@@ -1,0 +1,21 @@
+{
+  "_comment": "Service pins: letters + hue shown when no icon is available; \"icon\": false disables the favicon lookup for that domain; \"icon\": \"https://…\" uses that picture instead. Edit live on the add-on's Avatars page (user pins override these).",
+  "bol.com":          { "initials": "BOL", "hue": 230 },
+  "abnamro.nl":       { "initials": "ABN", "hue": 70 },
+  "ing.nl":           { "initials": "ING", "hue": 28 },
+  "rabobank.nl":      { "initials": "RB",  "hue": 215 },
+  "belastingdienst.nl": { "initials": "BD", "hue": 210 },
+  "kvk.nl":           { "initials": "KVK", "hue": 260 },
+  "mollie.com":       { "initials": "M",   "hue": 220 },
+  "github.com":       { "initials": "GH",  "hue": 0 },
+  "bitwarden.com":    { "initials": "BW",  "hue": 220 },
+  "paypal.com":       { "initials": "PP",  "hue": 215 },
+  "amazon.com":       { "initials": "AMZ", "hue": 36 },
+  "amazon.nl":        { "initials": "AMZ", "hue": 36 },
+  "microsoft.com":    { "initials": "MS",  "hue": 205 },
+  "apple.com":        { "initials": "A",   "hue": 0 },
+  "linkedin.com":     { "initials": "IN",  "hue": 205 },
+  "stripe.com":       { "initials": "S",   "hue": 250 },
+  "cloudflare.com":   { "initials": "CF",  "hue": 28 },
+  "hetzner.com":      { "initials": "HZ",  "hue": 0 }
+}

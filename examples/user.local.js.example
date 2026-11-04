@@ -9,3 +9,10 @@ user_pref("mail.server.serverN.delete_model", 1);
 
 // Folder to open at startup (URI as listed in <profile>/folderTree.json)
 user_pref("mail.tabs.firstTab.startupURI", "imap://you%40example.com@imap.example.com/INBOX");
+
+// ---- Minimal Cards add-on (defaults applied on the add-on's first run; afterwards change them on its Avatars page) ----
+// Service icons for sender domains: one favicon lookup per new domain, cached for 30 days. Off unless you opt in.
+// user_pref("extensions.minimalcards.favicons", true);
+// user_pref("extensions.minimalcards.iconService", "duckduckgo");   // or "google" (sharper icons)
+// Seed the avatar editor from an exported JSON on first run (absolute path):
+// user_pref("extensions.minimalcards.seedFile", "/home/you/betterbird-minimal/local/avatars.json");
