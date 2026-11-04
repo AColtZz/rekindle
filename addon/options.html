@@ -23,14 +23,14 @@
     </label>
     <p class="hint small">
       Off by default. When on, the first message from an unknown domain fetches that domain's icon, once:
-      the picture URL of a domain pin if there is one, otherwise the favicon from the service below. Answers
-      are cached here for 30 days (misses for 7). The service learns which domains mail you. Personal mail
-      providers (gmail, outlook, …) are never looked up.
+      the picture URL of a domain pin if there is one, otherwise the favicon from the service below, and if
+      that has none, from the other service. Answers are cached here for 30 days (misses for 7). The services
+      learn which domains mail you. Personal mail providers (gmail, outlook, …) are never looked up.
     </p>
     <label class="inline">Icon service
       <select id="iconService">
-        <option value="duckduckgo">DuckDuckGo (privacy-friendly)</option>
-        <option value="google">Google (sharper icons)</option>
+        <option value="duckduckgo">DuckDuckGo first, then Google</option>
+        <option value="google">Google first, then DuckDuckGo</option>
       </select>
     </label>
     <div class="cache">

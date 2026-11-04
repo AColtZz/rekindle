@@ -23,7 +23,7 @@
       {
         "name": "onIconNeeded", "type": "function",
         "description": "The list shows a domain whose icon is not cached; background.js fetches url and stores the result",
-        "parameters": [{ "name": "domain", "type": "string" }, { "name": "url", "type": "string" }]
+        "parameters": [{ "name": "domain", "type": "string" }, { "name": "url", "type": "string" }, { "name": "fallbacks", "type": "array", "items": { "type": "string" } }]
       }
     ]
   }

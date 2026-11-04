@@ -107,19 +107,23 @@ const avatarStore = {
     if (!host) return "";
     const key = baseDomain(host);
     if (!this.settings.favicons) return "";   // the opt-in switch governs every remote icon load, pins included
-    let url = null;
-    if (pin && typeof pin.icon === "string" && pin.icon) url = pin.icon;
-    else if (pin && pin.icon === false) url = null;
-    else if (this.settings.favicons && !NO_ICON.has(key)) url = (ICON_SERVICES[this.settings.iconService] || ICON_SERVICES.duckduckgo)(key);
-    if (!url) return "";
+    if (pin && pin.icon === false) return "";
+    const primary = ICON_SERVICES[this.settings.iconService] || ICON_SERVICES.duckduckgo;
+    const others = Object.values(ICON_SERVICES).filter(f => f !== primary);
+    // candidates in order: the pin's own URL, the chosen service, then the other service(s)
+    const candidates = [];
+    if (pin && typeof pin.icon === "string" && pin.icon) candidates.push(pin.icon);
+    if (!NO_ICON.has(key)) candidates.push(primary(key), ...others.map(f => f(key)));
+    if (!candidates.length) return "";
+    const url = candidates[0], fallbacks = candidates.slice(1);
     const cached = this.icons[key];
     const isPin = url !== (ICON_SERVICES[this.settings.iconService] || ICON_SERVICES.duckduckgo)(key);
     // a miss on a pin's own URL is retried once per session (the URL was chosen on purpose)
     const missTTL = isPin ? Math.min(MISS_TTL, Date.now() - this.sessionStart) : MISS_TTL;
     const fresh = cached && (Date.now() - (cached.t || 0)) < (cached.data ? ICON_TTL : missTTL) && cached.url === url;
     if (fresh) return cached.data || "";
-    if (cached?.data && cached.url === url) { fetcher(key, url); return cached.data; }  // stale but usable: refresh in the background
-    fetcher(key, url);
+    if (cached?.data && cached.url === url) { fetcher(key, url, fallbacks); return cached.data; }  // stale but usable: refresh in the background
+    fetcher(key, url, fallbacks);
     return "";
   },
 
@@ -368,7 +372,7 @@ class PaneDecorator {
     let image = custom?.image || avatarStore.photo(email);
     let kind = "img";
     if (!image && !custom) {
-      const icon = avatarStore.icon(host, pin, (d, u) => this.fetchIcon(d, u));
+      const icon = avatarStore.icon(host, pin, (d, u, f) => this.fetchIcon(d, u, f));
       if (icon) { image = icon; kind = "icon"; }
     }
     delete avatar.dataset.img; delete avatar.dataset.icon;
@@ -387,12 +391,12 @@ class PaneDecorator {
 
   /* Ask background.js for a service icon, once per domain. The result comes back
      through storage -> setData, which also clears the in-flight mark. */
-  fetchIcon(domain, url) {
+  fetchIcon(domain, url, fallbacks = []) {
     const store = avatarStore;
     if (store.fetching.has(domain)) return;
     store.fetching.add(domain);
     if (!store.iconListeners.size) { log("icon wanted for " + domain + " but background is not listening"); return; }
-    for (const fire of store.iconListeners) { try { fire.async(domain, url); } catch (e) {} }
+    for (const fire of store.iconListeners) { try { fire.async(domain, url, fallbacks); } catch (e) {} }
     this.win.setTimeout(() => store.fetching.delete(domain), 60000);
   }
 

@@ -110,7 +110,7 @@ function renderIconGrid() {
   for (const domain of hits) {
     const cell = document.createElement("div");
     cell.className = "cell";
-    cell.title = `${domain}\nfrom ${icons[domain].url || "?"}\nclick to forget`;
+    cell.title = `${domain}\nfrom ${icons[domain].from || icons[domain].url || "?"}\nclick to forget`;
     const av = document.createElement("div");
     av.className = "avatar"; av.dataset.icon = "1"; av.style.backgroundImage = `url("${icons[domain].data}")`;
     const label = document.createElement("div"); label.className = "label"; label.textContent = domain;

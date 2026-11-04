@@ -43,8 +43,8 @@ async function iconsLoaded() {
   return iconsCache;
 }
 
-function storeIcon(domain, data, url) {
-  iconsCache[domain] = { data, t: Date.now(), url };
+function storeIcon(domain, data, url, from) {
+  iconsCache[domain] = { data, t: Date.now(), url, from };
   clearTimeout(iconTimer);
   iconTimer = setTimeout(() => browser.storage.local.set({ icons: iconsCache }), 250);
 }
@@ -58,21 +58,41 @@ async function toDataURL(blob) {
   });
 }
 
-browser.minimalCards.onIconNeeded.addListener(async (domain, url) => {
-  if (inFlight.has(domain)) return;
-  inFlight.add(domain);
-  await iconsLoaded();
-  let data = "";
+async function fetchImage(url) {
   try {
     const res = await fetch(url, { redirect: "follow", credentials: "omit" });
     const type = res.headers.get("content-type") || "";
     const blob = res.ok ? await res.blob() : null;
-    if (blob && type.startsWith("image/") && blob.size >= 100 && blob.size <= ICON_MAX) data = await toDataURL(blob);
+    if (blob && type.startsWith("image/") && blob.size >= 100 && blob.size <= ICON_MAX) return await toDataURL(blob);
   } catch (e) {
-    console.warn("[minimal-cards] icon fetch failed", domain, e);
+    console.warn("[minimal-cards] icon fetch failed", url, e);
+  }
+  return "";
+}
+
+// Google answers unknown domains with a grey globe instead of an error; fetch that
+// placeholder once and treat anything identical to it as a miss.
+const placeholders = new Map();
+async function isPlaceholder(url, data) {
+  const m = url.match(/^https:\/\/www\.google\.com\/s2\/favicons\?.*sz=(\d+)/);
+  if (!m) return false;
+  const key = "google" + m[1];
+  if (!placeholders.has(key)) placeholders.set(key, await fetchImage(`https://www.google.com/s2/favicons?domain=nonexistent-${Date.now()}.invalid&sz=${m[1]}`));
+  return !!placeholders.get(key) && placeholders.get(key) === data;
+}
+
+browser.minimalCards.onIconNeeded.addListener(async (domain, url, fallbacks = []) => {
+  if (inFlight.has(domain)) return;
+  inFlight.add(domain);
+  await iconsLoaded();
+  let data = "", from = "";
+  for (const candidate of [url, ...fallbacks]) {
+    data = await fetchImage(candidate);
+    if (data && await isPlaceholder(candidate, data)) data = "";
+    if (data) { from = candidate; break; }
   }
   inFlight.delete(domain);
-  storeIcon(domain, data, url);
+  storeIcon(domain, data, url, from);
 });
 
 browser.storage.onChanged.addListener((changes, area) => {
