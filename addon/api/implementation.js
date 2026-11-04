@@ -120,7 +120,8 @@ const avatarStore = {
     const isPin = url !== (ICON_SERVICES[this.settings.iconService] || ICON_SERVICES.duckduckgo)(key);
     // a miss on a pin's own URL is retried once per session (the URL was chosen on purpose)
     const missTTL = isPin ? Math.min(MISS_TTL, Date.now() - this.sessionStart) : MISS_TTL;
-    const fresh = cached && (Date.now() - (cached.t || 0)) < (cached.data ? ICON_TTL : missTTL) && cached.url === url;
+    const legacyMiss = cached && !cached.data && !("from" in cached);   // recorded before service fallback existed: look again
+    const fresh = cached && !legacyMiss && (Date.now() - (cached.t || 0)) < (cached.data ? ICON_TTL : missTTL) && cached.url === url;
     if (fresh) return cached.data || "";
     if (cached?.data && cached.url === url) { fetcher(key, url, fallbacks); return cached.data; }  // stale but usable: refresh in the background
     fetcher(key, url, fallbacks);
