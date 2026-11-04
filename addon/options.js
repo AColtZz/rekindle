@@ -103,21 +103,39 @@ $("iconService").addEventListener("change", async () => { settings.iconService =
 $("clearCache").addEventListener("click", async () => { icons = {}; await browser.storage.local.set({ icons }); renderSettings(); renderIconGrid(); renderDomains(); say("icon cache cleared"); });
 
 function renderIconGrid() {
-  const grid = $("iconGrid");
-  grid.replaceChildren();
-  const domains = Object.keys(icons).sort((a, b) => (icons[b].data ? 1 : 0) - (icons[a].data ? 1 : 0) || a.localeCompare(b));
-  for (const domain of domains) {
+  const grid = $("iconGrid"), missList = $("missList");
+  grid.replaceChildren(); missList.replaceChildren();
+  const hits = Object.keys(icons).filter(d => icons[d].data).sort();
+  const misses = Object.keys(icons).filter(d => !icons[d].data && !(d in domains)).sort();
+  for (const domain of hits) {
     const cell = document.createElement("div");
     cell.className = "cell";
-    cell.title = icons[domain].data ? `${domain}\nfrom ${icons[domain].url || "?"}\nclick to forget` : `${domain}: no icon found\nclick to retry`;
+    cell.title = `${domain}\nfrom ${icons[domain].url || "?"}\nclick to forget`;
     const av = document.createElement("div");
-    av.className = "avatar";
-    if (icons[domain].data) { av.dataset.icon = "1"; av.style.backgroundImage = `url("${icons[domain].data}")`; }
-    else { av.classList.add("miss"); av.textContent = "–"; }
+    av.className = "avatar"; av.dataset.icon = "1"; av.style.backgroundImage = `url("${icons[domain].data}")`;
     const label = document.createElement("div"); label.className = "label"; label.textContent = domain;
     cell.append(av, label);
     cell.addEventListener("click", async () => { delete icons[domain]; await browser.storage.local.set({ icons }); renderSettings(); renderIconGrid(); renderDomains(); });
     grid.append(cell);
+  }
+  $("missHead").hidden = $("missHint").hidden = !misses.length;
+  for (const domain of misses) {
+    const li = document.createElement("li");
+    li.className = "row miss";
+    const av = document.createElement("div"); av.className = "avatar"; av.textContent = derivedInitials(domain);
+    const who = document.createElement("div"); who.className = "who";
+    const name = document.createElement("div"); name.className = "name"; name.textContent = domain;
+    const sub = document.createElement("div"); sub.className = "email"; sub.textContent = "no icon found";
+    who.append(name, sub);
+    const buttons = document.createElement("div"); buttons.className = "buttons";
+    buttons.append(button("primary", "Pin", async () => {
+      domains[domain] = { initials: derivedInitials(domain), hue: 210 };
+      await saveDomains(); renderIconGrid(); renderDomains(); say("pinned " + domain + " — edit it below");
+      document.querySelector(`#domList [data-domain="${CSS.escape(domain)}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }));
+    buttons.append(button("ghost", "Retry", async () => { delete icons[domain]; await browser.storage.local.set({ icons }); renderSettings(); renderIconGrid(); }));
+    li.append(av, who, buttons);
+    missList.append(li);
   }
 }
 
@@ -222,6 +240,7 @@ function renderDomains() {
     const entry = all[domain];
     const li = document.createElement("li");
     li.className = "row domain";
+    li.dataset.domain = domain;
 
     const av = document.createElement("div");
     av.className = "avatar";
@@ -262,8 +281,8 @@ function renderDomains() {
 
     const buttons = document.createElement("div");
     buttons.className = "buttons";
-    if (isUser && domain in bundled) buttons.append(button("ghost", "Reset", async () => { delete domains[domain]; await saveDomains(); renderDomains(); }));
-    else if (isUser) buttons.append(button("danger", "Remove", async () => { delete domains[domain]; await saveDomains(); renderDomains(); }));
+    if (isUser && domain in bundled) buttons.append(button("ghost", "Reset", async () => { delete domains[domain]; await saveDomains(); renderDomains(); renderIconGrid(); }));
+    else if (isUser) buttons.append(button("danger", "Remove", async () => { delete domains[domain]; await saveDomains(); renderDomains(); renderIconGrid(); }));
     if (icons[domain]) buttons.append(button("ghost", "Forget icon", async () => { delete icons[domain]; await browser.storage.local.set({ icons }); renderSettings(); renderDomains(); }));
 
     li.append(av, who, letters, hueIn, buttons);

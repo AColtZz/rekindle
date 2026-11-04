@@ -119,6 +119,11 @@ button.ghost:hover { color: var(--fg); background: var(--bg-2); }
 .icon-grid .cell .avatar[data-icon] { background-color: #fff; background-size: 62%; background-repeat: no-repeat; background-position: center; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); color: transparent; }
 .icon-grid .cell .avatar.miss { background: var(--bg-2); color: var(--fg-3); }
 .icon-grid .cell .label { font-size: 11px; color: var(--fg-2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+h3.sub { font-size: 13px; font-weight: 600; color: var(--fg-2); margin: 18px 0 4px; }
+.miss-list { margin-top: 8px; }
+.miss-list:empty { display: none; }
+.row.miss { grid-template-columns: 48px minmax(0, 1fr) auto; }
+.row.miss .avatar { background: var(--bg-2); color: var(--fg-3); }
 footer { display: flex; gap: 8px; align-items: center; }
 .status { color: var(--fg-3); font-size: 12px; margin-inline-start: auto; }
 
