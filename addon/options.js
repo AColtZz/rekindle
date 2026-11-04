@@ -100,7 +100,26 @@ function renderSettings() {
 }
 $("favicons").addEventListener("change", async () => { settings.favicons = $("favicons").checked; await saveSettings(); say(settings.favicons ? "icon lookup on" : "icon lookup off"); });
 $("iconService").addEventListener("change", async () => { settings.iconService = $("iconService").value; await saveSettings(); });
-$("clearCache").addEventListener("click", async () => { icons = {}; await browser.storage.local.set({ icons }); renderSettings(); renderDomains(); say("icon cache cleared"); });
+$("clearCache").addEventListener("click", async () => { icons = {}; await browser.storage.local.set({ icons }); renderSettings(); renderIconGrid(); renderDomains(); say("icon cache cleared"); });
+
+function renderIconGrid() {
+  const grid = $("iconGrid");
+  grid.replaceChildren();
+  const domains = Object.keys(icons).sort((a, b) => (icons[b].data ? 1 : 0) - (icons[a].data ? 1 : 0) || a.localeCompare(b));
+  for (const domain of domains) {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    cell.title = icons[domain].data ? `${domain}\nfrom ${icons[domain].url || "?"}\nclick to forget` : `${domain}: no icon found\nclick to retry`;
+    const av = document.createElement("div");
+    av.className = "avatar";
+    if (icons[domain].data) { av.dataset.icon = "1"; av.style.backgroundImage = `url("${icons[domain].data}")`; }
+    else { av.classList.add("miss"); av.textContent = "–"; }
+    const label = document.createElement("div"); label.className = "label"; label.textContent = domain;
+    cell.append(av, label);
+    cell.addEventListener("click", async () => { delete icons[domain]; await browser.storage.local.set({ icons }); renderSettings(); renderIconGrid(); renderDomains(); });
+    grid.append(cell);
+  }
+}
 
 /* ---- people ---- */
 function render() {
@@ -304,7 +323,7 @@ $("import").addEventListener("click", async () => {
 /* ---- live updates from other tabs / the experiment ---- */
 browser.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
-  if (changes.icons) { icons = changes.icons.newValue || {}; renderSettings(); renderDomains(); }
+  if (changes.icons) { icons = changes.icons.newValue || {}; renderSettings(); renderIconGrid(); renderDomains(); }
 });
 
 /* ---- init ---- */
@@ -313,7 +332,7 @@ browser.storage.onChanged.addListener((changes, area) => {
   const stored = await browser.storage.local.get(["avatars", "domains", "icons", "settings"]);
   avatars = stored.avatars || {}; domains = stored.domains || {}; icons = stored.icons || {};
   settings = { ...settings, ...(stored.settings || {}) };
-  renderSettings(); render(); renderDomains();
+  renderSettings(); renderIconGrid(); render(); renderDomains();
   const q = new URLSearchParams(location.search);
   const email = (q.get("email") || "").toLowerCase();
   if (email) {

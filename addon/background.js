@@ -88,6 +88,8 @@ async function init() {
   if (defaults.seed && !stored.avatars && !stored.domains) {
     if (defaults.seed.avatars) patch.avatars = defaults.seed.avatars;
     if (defaults.seed.domains) patch.domains = defaults.seed.domains;
+    if (defaults.seed.icons && !stored.icons) patch.icons = defaults.seed.icons;
+    if (defaults.seed.settings && !stored.settings) patch.settings = { ...patch.settings, ...defaults.seed.settings };
   }
   if (Object.keys(patch).length) await browser.storage.local.set(patch);
   await browser.minimalCards.start();

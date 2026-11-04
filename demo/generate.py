@@ -35,10 +35,27 @@ PEOPLE = {
     "transit":("Metro Transit", "info@metrotransit.example"),
     "forge":  ("Pixelforge", "hello@pixelforge.example"),
     "gym":    ("Riverside Gym", "members@riversidegym.example"),
+    # real services (fictional messages) so the service icons show up in the demo
+    "github": ("GitHub", "noreply@github.com"),
+    "mollie": ("Mollie", "noreply@mollie.com"),
+    "kvk":    ("KVK", "noreply@kvk.nl"),
+    "bd":     ("Belastingdienst", "noreply@belastingdienst.nl"),
+    "linkedin": ("LinkedIn", "messages-noreply@linkedin.com"),
+    "hetzner": ("Hetzner", "noreply@hetzner.com"),
+    "bol":    ("bol.com", "noreply@bol.com"),
+    "bitwarden": ("Bitwarden", "no-reply@bitwarden.com"),
+    "paypal": ("PayPal", "service@paypal.com"),
+    "apple":  ("Apple", "no_reply@email.apple.com"),
 }
 
 # (sender, subject, body, days_ago, hour, flags) — flags: u unread, s starred, t<n> tag label n, r<id> reply-to
 WORK = [
+    ("github", "[northwind/platform] Review requested: Index migration (#482)", "noah requested your review on #482.\n\nIndex migration: dual-write, backfill, cut over.\n3 files changed, +412 −38\n\nView the pull request on GitHub.", 0, 10, "u t2", ""),
+    ("mollie", "Payout of € 1.240,00 is on its way", "A payout of € 1.240,00 was sent to your bank account and should arrive within one business day.", 0, 7, "u", ""),
+    ("hetzner", "Your invoice R0012345678 is available", "Your invoice for November is available in the Hetzner console.\n\nAmount: € 23,80", 1, 6, "", ""),
+    ("kvk", "Your Business Register extract is ready", "The extract you requested is ready to download. The link is valid for 14 days.", 3, 9, "", ""),
+    ("bd", "Your VAT return for Q3 has been received", "We received your VAT return for the third quarter. You do not need to do anything else.", 5, 8, "t2", ""),
+    ("linkedin", "Olivia Chen sent you a message", "Olivia: \"Great meeting today — I'll send the notes over.\"", 6, 18, "", ""),
     ("mia", "Q4 roadmap — draft for review", "Hi Alex,\n\nAttached the first draft of the Q4 roadmap. Could you look at the platform section before Thursday? Mostly the sequencing of the search rewrite and the new onboarding flow.\n\nThanks,\nMia", 0, 9, "u t2", "rm1"),
     ("noah", "Re: Q4 roadmap — draft for review", "Looks good overall. One thing: the search rewrite depends on the index migration, which is not on the list yet. I'd pull it forward.\n\nNoah", 0, 10, "u", "rm2 pm1"),
     ("mia", "Re: Q4 roadmap — draft for review", "Good catch, adding it. Alex, can you estimate the migration?\n\nMia", 0, 11, "u t2", "rm3 pm2"),
@@ -65,6 +82,10 @@ WORK = [
     ("forge", "Welcome to Pixelforge", "Thanks for signing up! Here are three things to try first.", 10, 10, "", ""),
 ]
 HOME = [
+    ("bol", "Your order is on its way", "Your order will be delivered tomorrow.\n\n1× Bluetooth speaker\n\nTrack your parcel in the app.", 0, 12, "u", ""),
+    ("bitwarden", "New device logged in from Linux", "A new device signed in to your Bitwarden account.\n\nDevice: Firefox on Linux\nIf this wasn't you, change your master password.", 1, 2, "u", ""),
+    ("paypal", "You sent a payment of € 24,00", "You sent € 24,00 to Daan Mulder. Note: \"Board game night\".", 2, 21, "", ""),
+    ("apple", "Your receipt from Apple", "Receipt for iCloud+ 200 GB, € 2,99 per month.", 8, 6, "", ""),
     ("shop", "Your order #48213 has shipped", "Good news — your order is on its way.\n\n1× Desk lamp, matte black\n1× USB-C cable 2 m\n\nTrack your parcel with the link below.", 0, 13, "u", ""),
     ("ship", "Parcel arriving tomorrow between 10:00 and 12:00", "Your parcel from Shoply arrives tomorrow. Not home? Choose a pickup point.", 0, 14, "u", ""),
     ("emma", "Weekend plans?", "Hey! Are you around this weekend? Thinking of a walk along the river on Sunday if the weather holds.\n\nEmma", 0, 19, "u s", ""),
@@ -233,8 +254,40 @@ with open(os.path.join(PROFILE, "prefs.js"), "w") as f:
     for k, v in prefs:
         f.write(f'user_pref("{k}", {v});\n')
 
-# Seed for the add-on: a few "photo" avatars and domain pins for the fictional services
+# Service icons for the real domains above, fetched once now so the offline demo can show them.
+# Same URLs the add-on would use: the bundled pin's icon URL, else the DuckDuckGo favicon.
+import json, urllib.request, ssl
+def fetch_icons(domains):
+    pins = {}
+    try:
+        pins = json.load(open(os.path.join(os.path.dirname(__file__), "..", "addon", "domains.json")))
+    except Exception: pass
+    out = {}
+    ctx = ssl.create_default_context()
+    for d in domains:
+        pin = pins.get(d) or {}
+        url = pin["icon"] if isinstance(pin.get("icon"), str) else f"https://icons.duckduckgo.com/ip3/{d}.ico"
+        data = ""
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"})
+            with urllib.request.urlopen(req, timeout=15, context=ctx) as r:
+                ct = r.headers.get("content-type", "").split(";")[0].strip()
+                body = r.read(300 * 1024 + 1)
+                if ct.startswith("image/") and 100 < len(body) <= 300 * 1024:
+                    data = f"data:{ct};base64," + base64.b64encode(body).decode()
+        except Exception as e:
+            print("  icon", d, "skipped:", str(e)[:60])
+        out[d] = {"data": data, "t": int(time.time() * 1000), "url": url}
+    return out
+
+REAL = sorted({PEOPLE[k][1].split("@")[1] for k in ("github", "mollie", "kvk", "bd", "linkedin", "hetzner", "bol", "bitwarden", "paypal")} | {"apple.com"})
+icons = fetch_icons(REAL)
+print("  icons fetched:", sum(1 for i in icons.values() if i["data"]), "of", len(icons))
+
+# Seed for the add-on: a few "photo" avatars, domain pins for the fictional services, and the icon cache
 seed = {
+    "icons": icons,
+    "settings": {"favicons": True, "iconService": "duckduckgo"},
     "avatars": {
         PEOPLE["mia"][1]:   {"name": PEOPLE["mia"][0],   "image": data_url(png(128, (214, 96, 120), (120, 60, 160)))},
         PEOPLE["sofia"][1]: {"name": PEOPLE["sofia"][0], "image": data_url(png(128, (60, 150, 200), (40, 80, 160)))},
@@ -250,6 +303,9 @@ seed = {
         "metrotransit.example":   {"initials": "MT", "hue": 0,   "icon": False},
         "pixelforge.example":     {"initials": "PF", "hue": 290, "icon": False},
         "riversidegym.example":   {"initials": "RG", "hue": 120, "icon": False},
+        # people's domains: never look these up (the demo profile is offline anyway)
+        "northwind.example": {"icon": False}, "brightlabs.example": {"icon": False}, "visser-design.example": {"icon": False},
+        "tidalworks.example": {"icon": False}, "example.org": {"icon": False}, "example.net": {"icon": False}, "example.com": {"icon": False},
     },
 }
 import json
