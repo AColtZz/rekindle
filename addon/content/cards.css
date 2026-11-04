@@ -107,3 +107,12 @@ tr.selected .mc-check::after {
   grid-area: 1 / 4 / 2 / 5 !important;
   min-inline-size: 0;
 }
+
+/* Avatar showing a picture (custom upload or address-book photo) */
+.mc-avatar[data-img] {
+  background-color: var(--layout-background-2, #2c2c2e);
+  background-image: var(--mc-img);
+  background-size: cover;
+  background-position: center;
+  color: transparent;
+}

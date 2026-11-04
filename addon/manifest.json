@@ -1,13 +1,15 @@
 {
   "manifest_version": 2,
   "name": "Betterbird Minimal Cards",
-  "version": "0.7.2",
-  "description": "Avatars with initials and selection checkboxes in the message list, for the Betterbird Minimal theme.",
+  "version": "0.8.0",
+  "description": "Avatars (initials, contact photos or your own pictures), selection checkboxes and tag chips in the message list, for the Betterbird Minimal theme.",
   "author": "AColtZz",
   "browser_specific_settings": {
     "gecko": { "id": "cards@betterbird-minimal", "strict_min_version": "128.0" }
   },
+  "permissions": ["storage"],
   "background": { "scripts": ["background.js"] },
+  "options_ui": { "page": "options.html", "browser_style": false, "open_in_tab": true },
   "experiment_apis": {
     "minimalCards": {
       "schema": "api/schema.json",

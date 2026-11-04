@@ -1,0 +1,115 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #1c1c1e);
+  --bg-1: light-dark(#f6f6f8, #232325);
+  --bg-2: light-dark(#ececef, #2c2c2e);
+  --fg: light-dark(#1d1d1f, #f2f2f7);
+  --fg-2: light-dark(#4a4a4f, #d0d0d5);
+  --fg-3: light-dark(#86868b, #98989d);
+  --hairline: light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.09));
+  --accent: light-dark(#0a7aff, #3d9bff);
+  --radius: 10px;
+  --font: "Adwaita Sans", "Inter", "SF Pro Text", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+  max-width: 720px;
+  font: 14px/1.45 var(--font);
+  color: var(--fg);
+  background: var(--bg);
+}
+
+h1 { font-size: 22px; font-weight: 700; margin: 0 0 6px; letter-spacing: -0.01em; }
+.hint { color: var(--fg-3); margin: 0 0 24px; }
+
+section { margin-bottom: 28px; }
+
+.add {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: start;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--bg-1);
+  border: 1px solid var(--hairline);
+}
+
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.fields label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--fg-3); }
+.fields input[type="text"], .fields input[type="email"] {
+  font: inherit; color: var(--fg);
+  padding: 6px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--hairline);
+  background: var(--bg);
+  outline: none;
+}
+.fields input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.fields input[type="range"] { accent-color: var(--accent); margin: 8px 0 0; }
+
+.actions { display: flex; flex-direction: column; gap: 8px; }
+
+button {
+  font: inherit; font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: default;
+  white-space: nowrap;
+}
+button.primary { background: var(--accent); color: #fff; }
+button.primary:hover { filter: brightness(1.08); }
+button.secondary { background: var(--bg-2); color: var(--fg); }
+button.secondary:hover { background: color-mix(in srgb, var(--bg-2) 80%, var(--fg) 8%); }
+button.danger { background: transparent; color: #ff5c5c; }
+button.danger:hover { background: color-mix(in srgb, #ff5c5c 15%, transparent); }
+button.ghost { background: transparent; color: var(--fg-3); padding: 7px 8px; }
+button.ghost:hover { color: var(--fg); background: var(--bg-2); }
+
+.preview, .row .avatar {
+  inline-size: 64px; block-size: 64px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 22px; font-weight: 600; color: #fff;
+  background-color: hsl(var(--hue, 210) 45% 48%);
+  background-size: cover; background-position: center;
+  user-select: none;
+}
+.preview[data-img], .row .avatar[data-img] { color: transparent; }
+
+.list { list-style: none; margin: 0; padding: 0; border-radius: var(--radius); border: 1px solid var(--hairline); overflow: hidden; }
+.list:empty { display: none; }
+.empty { color: var(--fg-3); text-align: center; padding: 24px; }
+.list:not(:empty) + .empty { display: none; }
+
+.row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 72px 120px auto;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--bg);
+}
+.row:last-child { border-bottom: 0; }
+.row .avatar { inline-size: 44px; block-size: 44px; font-size: 16px; }
+.row .who { min-width: 0; }
+.row .who .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .who .email { color: var(--fg-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row input[type="text"] {
+  font: inherit; font-weight: 600; text-align: center; text-transform: uppercase;
+  color: var(--fg); background: var(--bg-1);
+  width: 100%; padding: 6px 4px;
+  border-radius: 7px; border: 1px solid var(--hairline); outline: none;
+}
+.row input[type="text"]:focus { border-color: var(--accent); }
+.row input[type="range"] { width: 100%; accent-color: var(--accent); }
+.row .buttons { display: flex; gap: 2px; }
+
+footer { display: flex; gap: 8px; align-items: center; }
+.status { color: var(--fg-3); font-size: 12px; margin-inline-start: auto; }

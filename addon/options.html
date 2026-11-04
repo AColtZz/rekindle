@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Avatars</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <header>
+    <h1>Avatars</h1>
+    <p class="hint">
+      Pick what shows in the circle next to each sender. Pictures are resized to 512 × 512 and stored
+      inside the add-on. Without an entry here the circle shows the sender's address-book photo, or
+      their initials. Tip: right-click any avatar in the message list to come here with that sender filled in.
+    </p>
+  </header>
+
+  <section class="add" id="addForm">
+    <div class="preview" id="addPreview">?</div>
+    <div class="fields">
+      <label>E-mail <input id="addEmail" type="email" placeholder="name@example.com" autocomplete="off"></label>
+      <label>Name <input id="addName" type="text" placeholder="shown only in this list" autocomplete="off"></label>
+      <label>Letters <input id="addInitials" type="text" maxlength="3" placeholder="AB" autocomplete="off"></label>
+      <label>Colour <input id="addHue" type="range" min="0" max="359" value="210"></label>
+    </div>
+    <div class="actions">
+      <button id="addPicture" class="secondary" type="button">Choose picture…</button>
+      <button id="addSave" class="primary" type="button">Add</button>
+    </div>
+  </section>
+
+  <section>
+    <ul id="list" class="list"></ul>
+    <p id="empty" class="empty">No custom avatars yet.</p>
+  </section>
+
+  <footer>
+    <button id="export" class="secondary" type="button">Export JSON</button>
+    <button id="import" class="secondary" type="button">Import JSON</button>
+    <span id="status" class="status"></span>
+  </footer>
+
+  <input id="file" type="file" accept="image/*" hidden>
+  <input id="fileJson" type="file" accept="application/json" hidden>
+  <script src="options.js"></script>
+</body>
+</html>

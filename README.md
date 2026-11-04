@@ -8,14 +8,25 @@ A clean, quiet theme for [Betterbird](https://www.betterbird.eu/) (and Thunderbi
 
 - **Palette** follows the system scheme. Neutral greys, one blue accent, hairline dividers instead of borders.
 - **Folder pane**: account names become small uppercase section labels, folders get rounded rows, unread counts are plain numbers. The duplicate header bar is gone.
-- **Message list** (cards view): flat rows divided by hairlines, an accent bar marks the selection, a clear thread toggle.
+- **Message list** (cards view): flat rows divided by hairlines, an accent bar marks the selection, threads always expanded.
+- **Cards add-on** (`addon/`, installed by the installer): avatar circle per sender, Outlook-style checkbox on hover, tag names as chips, and no auto-opening of the next message after Delete or Archive.
 - **Toolbar**: Write, Get Messages, search, Archive, Delete, Quick Filter. Menu bar hidden until you press `Alt`. Toolbar merges into the title bar.
 - **Compose window**: rounded recipient pills and fields, quiet labels, Send as the single accent button.
 - **Settings, Address Book, Account Settings**: same palette, rounded sidebar items and section cards (`theme/in-content.css`).
 - **Removed**: Chat (disabled at pref level), Calendar, Tasks, Today pane, status bar, spaces strip, start page.
 - **Prefs**: vertical layout, cards view, threaded by default, global search results as a list, auto-opened messages not marked read for 3 s.
 
-Everything is CSS (`userChrome.css`, `userContent.css`) plus a `user.js` and a few window-state entries written by the installer (toolbar layout, hidden menu bar and spaces strip, folder-pane modes, message-header layout). No add-ons, no patched binaries. Selectors are verified against the Betterbird build listed below.
+The theme is CSS (`userChrome.css`, `userContent.css`) plus a `user.js` and a few window-state entries written by the installer (toolbar layout, hidden menu bar and spaces strip, folder-pane modes, message-header layout). The parts CSS cannot reach (avatars, checkboxes, tag chips, delete behaviour) live in a small MailExtension with an Experiment API; no patched binaries. Selectors are verified against the Betterbird build listed below.
+
+## Avatars
+
+The circle next to each sender shows, in this order:
+
+1. a **custom picture or letters** you set in the add-on's *Avatars* page,
+2. the contact's **photo from the address book** (click the sender in the message header, *Edit Contact* → *Edit Details* → photo),
+3. **initials** derived from the sender name, coloured by a hash of the name.
+
+Open the Avatars page by right-clicking any avatar in the message list (the sender is pre-filled), or via *Add-ons* → *Betterbird Minimal Cards* → *Options*. Pictures are centre-cropped to 512 × 512 and stored as WebP inside the add-on's own storage (under 512 KB each; uploads up to 10 MB). *Export JSON* / *Import JSON* back up the whole set, pictures included.
 
 ## Install
 
@@ -62,13 +73,14 @@ What a `userChrome.css` theme can and cannot do, measured against a typical mode
 | labels section in the sidebar | yes | Betterbird's *Tags* folder mode, enabled by the installer |
 | filter chips (All / Unread / Starred) | yes | Quick Filter buttons restyled as chips |
 | macOS-style window buttons | yes | GTK title-bar buttons restyled as dots |
-| sender avatars with initials | no | needs an add-on |
-| checkboxes in the list | no | needs an add-on |
+| sender avatars (initials, contact photo, custom picture) | add-on | done |
+| checkboxes in the list | add-on | done |
+| tag names as chips on the card | add-on | done |
 | preview snippet under the subject | no | not in this build's card markup |
 | reply composed inline in the right column | no | compose is always a separate window |
 | translucent, blurred window | no | GTK draws opaque windows |
 
-Phase 2 is a MailExtension for the "needs an add-on" rows.
+The "add-on" rows are the MailExtension in `addon/`; the installer builds and sideloads it.
 
 ## Uninstall
 

@@ -1,25 +1,30 @@
 /* Betterbird Minimal Cards — experiment API.
-   Injects an avatar (initials) and a selection checkbox into every card of the
-   message list (about:3pane). Rows are recycled by the tree view, so the avatar
-   follows the sender text through a MutationObserver.                           */
+   Injects an avatar and a selection checkbox into every card of the message
+   list (about:3pane). Rows are recycled by the tree view, so the avatar
+   follows the sender text through a MutationObserver.
+
+   Avatar sources, in order:
+     1. override from the add-on's storage (custom picture or letters)
+     2. the contact's photo in the address book
+     3. initials derived from the sender, coloured by a hash of the name      */
 
 "use strict";
 
 var { ExtensionCommon } = ChromeUtils.importESModule("resource://gre/modules/ExtensionCommon.sys.mjs");
 var { ExtensionSupport } = ChromeUtils.importESModule("resource:///modules/ExtensionSupport.sys.mjs");
+var { MailServices } = ChromeUtils.importESModule("resource:///modules/MailServices.sys.mjs");
+var { NetUtil } = ChromeUtils.importESModule("resource://gre/modules/NetUtil.sys.mjs");
 
 const LISTENER_ID = "cards@betterbird-minimal";
 const STYLE_ID = "mc-style";
+const SUPPRESS_AFTER = ["cmd_delete", "cmd_shiftDelete", "cmd_deleteMessage", "cmd_archive"];
+const AB_TOPICS = ["addrbook-contact-created", "addrbook-contact-updated", "addrbook-contact-deleted"];
+
 const log = msg => {
   const line = `${new Date().toISOString()} ${msg}\n`;
   try { dump("[minimal-cards] " + line); } catch (e) {}
   try { Services.console.logStringMessage("[minimal-cards] " + msg); } catch (e) {}
-
 };
-var { MailServices } = ChromeUtils.importESModule("resource:///modules/MailServices.sys.mjs");
-const SUPPRESS_AFTER = ["cmd_delete", "cmd_shiftDelete", "cmd_deleteMessage", "cmd_archive"];
-
-var { NetUtil } = ChromeUtils.importESModule("resource://gre/modules/NetUtil.sys.mjs");
 
 function readText(url) {
   return new Promise((resolve, reject) => {
@@ -46,6 +51,32 @@ function hue(str) {
   for (const ch of str) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return h % 360;
 }
+
+/* Shared between all panes: overrides pushed from background.js and a cache of
+   address-book photos (email -> URL or ""). */
+const avatarStore = {
+  overrides: {},
+  photos: new Map(),
+  editListeners: new Set(),
+
+  lookup(email) {
+    if (!email) return null;
+    return this.overrides[email.toLowerCase()] || null;
+  },
+
+  photo(email) {
+    if (!email) return "";
+    const key = email.toLowerCase();
+    if (this.photos.has(key)) return this.photos.get(key);
+    let url = "";
+    try {
+      const card = MailServices.ab.cardForEmailAddress(email);
+      url = card?.photoURL || "";
+    } catch (e) {}
+    this.photos.set(key, url);
+    return url;
+  },
+};
 
 class PaneDecorator {
   constructor(win) {
@@ -100,8 +131,20 @@ class PaneDecorator {
       }
     };
     this.onMouseDown = e => { if (e.target.closest?.(".mc-check")) { e.stopPropagation(); e.preventDefault(); } };
+    // Right-click on an avatar: open the avatar editor for that sender
+    this.onContextMenu = e => {
+      const avatar = e.target.closest?.(".mc-avatar");
+      if (!avatar) return;
+      e.stopPropagation(); e.preventDefault();
+      const who = this.correspondent(avatar.closest("tr"));
+      const email = who?.email || "";
+      const name = who?.name || avatar.dataset.for || "";
+      log("edit avatar requested for " + email);
+      for (const fire of avatarStore.editListeners) { try { fire.async(email, name); } catch (err) { log("edit listener failed: " + err); } }
+    };
     tbody.addEventListener("mousedown", this.onMouseDown, true);
     tbody.addEventListener("click", this.onClick, true);
+    tbody.addEventListener("contextmenu", this.onContextMenu, true);
     this.tbody = tbody;
     let sweeps = 0;
     this.sweep = this.win.setInterval(() => {
@@ -129,6 +172,7 @@ class PaneDecorator {
     check.title = "Select";
     const avatar = this.doc.createElement("div");
     avatar.className = "mc-avatar";
+    avatar.title = "Right-click to change this avatar";
     card.prepend(avatar);
     card.prepend(check);
     const tagsEl = row.querySelector("thread-card-tags");
@@ -228,6 +272,25 @@ class PaneDecorator {
     mb?.addEventListener("load", wrapMsg, true);
   }
 
+  /* The person shown on a card: the author, or the recipient in Sent-like folders.
+     Returns { name, email } or null. */
+  correspondent(row) {
+    if (!row || typeof row.index !== "number") return null;
+    try {
+      const view = this.win.gDBView || this.win.gViewWrapper?.dbView;
+      const hdr = view?.getMsgHdrAt(row.index);
+      if (!hdr) return null;
+      const shown = (row.querySelector(".sender")?.textContent || "").trim();
+      const parse = s => { try { return MailServices.headerParser.parseDecodedHeader(s || ""); } catch (e) { return []; } };
+      const author = parse(hdr.mime2DecodedAuthor)[0] || null;
+      if (!shown) return author;
+      const matches = p => p && (shown.includes(p.email) || (p.name && shown.includes(p.name)));
+      if (matches(author)) return author;
+      for (const r of parse(hdr.mime2DecodedRecipients)) if (matches(r)) return r;
+      return author;
+    } catch (e) { return null; }
+  }
+
   updateAvatar(row) {
     if (!row) return;
     const avatar = row.querySelector(".mc-avatar");
@@ -235,10 +298,31 @@ class PaneDecorator {
     if (!avatar || !sender) return;
     const text = sender.textContent || "";
     this.updateExpander(row);
-    if (avatar.dataset.for === text) return;
+    if (avatar.dataset.for === text && avatar.dataset.gen === avatarStore.generation) return;
     avatar.dataset.for = text;
-    avatar.textContent = initials(text);
-    avatar.style.setProperty("--mc-hue", String(hue(text)));
+    avatar.dataset.gen = avatarStore.generation;
+    const who = this.correspondent(row);
+    const email = who?.email || (text.match(/<([^>]+)>/)?.[1] ?? (text.includes("@") ? text.trim() : ""));
+    const custom = avatarStore.lookup(email);
+    const image = custom?.image || avatarStore.photo(email);
+    if (image) {
+      avatar.textContent = "";
+      avatar.dataset.img = "1";
+      avatar.style.setProperty("--mc-img", `url("${image.replace(/"/g, '\\"')}")`);
+      avatar.style.removeProperty("--mc-hue");
+      return;
+    }
+    delete avatar.dataset.img;
+    avatar.style.removeProperty("--mc-img");
+    avatar.textContent = (custom?.initials || "").trim() || initials(text);
+    const h = Number.isFinite(custom?.hue) ? custom.hue : hue(text);
+    avatar.style.setProperty("--mc-hue", String(h));
+  }
+
+  /* Re-render every avatar (overrides or address book changed) */
+  refreshAvatars() {
+    if (!this.tbody) return;
+    for (const row of this.tbody.querySelectorAll("tr")) this.updateAvatar(row);
   }
 
   stop() {
@@ -248,16 +332,27 @@ class PaneDecorator {
     if (this.onFolderChange) this.win.removeEventListener("folderURIChanged", this.onFolderChange);
     this.tbody?.removeEventListener("mousedown", this.onMouseDown, true);
     this.tbody?.removeEventListener("click", this.onClick, true);
+    this.tbody?.removeEventListener("contextmenu", this.onContextMenu, true);
     this.doc.getElementById(STYLE_ID)?.remove();
     for (const el of this.doc.querySelectorAll(".mc-avatar, .mc-check, .mc-tags, .mc-thread")) el.remove();
   }
 }
+
+avatarStore.generation = "0";
 
 var minimalCards = class extends ExtensionCommon.ExtensionAPI {
   constructor(extension) {
     super(extension);
     this.decorators = new Map(); // about:3pane window -> PaneDecorator
     this.monitors = new Map();   // messenger window -> tab monitor
+    this.abObserver = { observe: () => this.invalidate("address book changed") };
+  }
+
+  invalidate(reason) {
+    avatarStore.photos.clear();
+    avatarStore.generation = String(Date.now());
+    for (const [, d] of this.decorators) d.refreshAvatars();
+    log("avatars refreshed: " + reason);
   }
 
   getAPI(context) {
@@ -272,12 +367,28 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
               onLoadWindow(win) { try { api.attachWindow(win, css); } catch (e) { log("attach failed: " + e + "\n" + e.stack); } },
               onUnloadWindow(win) { api.detachWindow(win); },
             });
+            for (const t of AB_TOPICS) Services.obs.addObserver(api.abObserver, t);
             log("started, css " + css.length + " bytes");
           } catch (e) {
             log("start failed: " + e + "\n" + e.stack);
             throw e;
           }
         },
+
+        async setAvatars(map) {
+          avatarStore.overrides = {};
+          for (const [k, v] of Object.entries(map || {})) if (v && typeof v === "object") avatarStore.overrides[k.toLowerCase()] = v;
+          api.invalidate(Object.keys(avatarStore.overrides).length + " overrides");
+        },
+
+        onEditRequested: new ExtensionCommon.EventManager({
+          context,
+          name: "minimalCards.onEditRequested",
+          register(fire) {
+            avatarStore.editListeners.add(fire);
+            return () => avatarStore.editListeners.delete(fire);
+          },
+        }).api(),
       },
     };
   }
@@ -321,9 +432,11 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
   onShutdown(isAppShutdown) {
     if (isAppShutdown) return;
     ExtensionSupport.unregisterWindowListener(LISTENER_ID);
+    for (const t of AB_TOPICS) { try { Services.obs.removeObserver(this.abObserver, t); } catch (e) {} }
     for (const [win] of this.monitors) this.detachWindow(win);
     for (const [, d] of this.decorators) d.stop();
     this.decorators.clear();
+    avatarStore.editListeners.clear();
     log("stopped");
   }
 };
