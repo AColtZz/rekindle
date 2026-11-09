@@ -127,3 +127,71 @@ tr.selected .mc-check::after {
   color: transparent;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
+
+/* ---- pinned messages: a short section above the list ---- */
+#mc-pinned {
+  flex: none;
+  padding: 4px 8px 6px;
+  border-bottom: 1px solid var(--bb-hairline, var(--layout-border-0));
+  background: var(--layout-background-0);
+}
+.mc-pinned-head {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--layout-color-3, #98989d);
+  padding: 4px 8px 2px;
+}
+.mc-pin-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: default;
+}
+.mc-pin-card:hover { background: var(--layout-background-1); }
+.mc-pin-card.selected { background: var(--bb-accent-soft, color-mix(in srgb, var(--selected-item-color) 13%, transparent)); }
+.mc-pin-card .mc-avatar { inline-size: 28px; block-size: 28px; font-size: 11px; }
+.mc-pin-main { min-inline-size: 0; }
+.mc-pin-sender { font-size: 12px; color: var(--layout-color-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-pin-subject { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-pin-card.unread .mc-pin-subject, .mc-pin-card.unread .mc-pin-sender { font-weight: 600; color: var(--layout-color-0); }
+.mc-pin-date { font-size: 11.5px; color: var(--layout-color-3); white-space: nowrap; }
+.mc-pin-remove {
+  appearance: none; border: 0; background: transparent; color: var(--layout-color-3);
+  font-size: 15px; line-height: 1; inline-size: 22px; block-size: 22px; border-radius: 6px;
+  opacity: 0; margin: 0; padding: 0;
+}
+.mc-pin-card:hover .mc-pin-remove { opacity: 1; }
+.mc-pin-remove:hover { background: var(--layout-background-2); color: var(--layout-color-0); }
+
+/* Pinned rows in the list get a small pin on the avatar */
+tr[data-mc-pinned] .mc-avatar { position: relative; overflow: visible; }
+tr[data-mc-pinned] .mc-avatar::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: -3px;
+  inset-block-end: -3px;
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  background-color: var(--bb-accent, var(--selected-item-color));
+  box-shadow: 0 0 0 2px var(--layout-background-0);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='black'/%3E%3Cpath d='M9.6 3.8l2.6 2.6-.9.9-.4-.4-1.6 1.6.3 1.7-.9.9L7.2 9.5 5.3 11.4l-.6-.6 1.9-1.9-1.6-1.5.9-.9 1.7.3 1.6-1.6-.4-.4z' fill='white'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='black'/%3E%3Cpath d='M9.6 3.8l2.6 2.6-.9.9-.4-.4-1.6 1.6.3 1.7-.9.9L7.2 9.5 5.3 11.4l-.6-.6 1.9-1.9-1.6-1.5.9-.9 1.7.3 1.6-1.6-.4-.4z' fill='white'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ---- muted account / folder: bell-off after the name in the folder pane ---- */
+#folderTree .mc-muted {
+  display: inline-block;
+  inline-size: 13px;
+  block-size: 13px;
+  margin-inline-start: 5px;
+  vertical-align: -2px;
+  background-color: var(--layout-color-3, #98989d);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l12 12M6.5 13.5a1.5 1.5 0 003 0M4 11h7.5L10.5 9.5V7.5M4 11l1-1.5V7a3 3 0 014.6-2.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l12 12M6.5 13.5a1.5 1.5 0 003 0M4 11h7.5L10.5 9.5V7.5M4 11l1-1.5V7a3 3 0 014.6-2.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}

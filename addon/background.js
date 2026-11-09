@@ -4,8 +4,10 @@
 //   domains  { "<domain>": { initials, hue, icon } }            user pins; merged over domains.json
 //   icons    { "<domain>": { data, t } }                        fetched service icons (data "" = miss)
 //   settings { favicons: bool, iconService: "duckduckgo"|"google" }
+//   muted    { servers: [serverKey], folders: [folderURI] }     no new-mail alert / sound for these
+//   pinned   { "<folderURI>": [ { id, subject, author, date } ] } messages pinned above the list
 
-const KEYS = ["avatars", "domains", "icons", "settings"];
+const KEYS = ["avatars", "domains", "icons", "settings", "muted", "pinned"];
 
 async function push() {
   const data = await browser.storage.local.get(KEYS);
@@ -29,6 +31,11 @@ browser.minimalCards.onEditRequested.addListener(async (email, name) => {
     if (tab) { await browser.tabs.update(tab.id, { url, active: true }); return; }
   } catch (e) {}
   await browser.tabs.create({ url });
+});
+
+// Mute / pin state is edited from the mail window and saved here.
+browser.minimalCards.onSave.addListener(async (key, value) => {
+  if (KEYS.includes(key)) await browser.storage.local.set({ [key]: value });
 });
 
 // Service icons: the experiment asks for a domain, this side fetches it (host permissions

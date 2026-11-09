@@ -9,7 +9,7 @@ A clean, quiet theme for [Betterbird](https://www.betterbird.eu/) (and Thunderbi
 - **Palette** follows the system scheme. Neutral greys, one blue accent, hairline dividers instead of borders.
 - **Folder pane**: account names become small uppercase section labels, folders get rounded rows, unread counts are plain numbers. The duplicate header bar is gone. Tags appear as a *Labels* section.
 - **Message list** (cards view): flat rows divided by hairlines, an accent bar marks the selection, threads always expanded.
-- **Cards add-on**: avatar circle per sender (picture, contact photo, service icon or initials), Outlook-style checkbox on hover, tag names as chips, and no auto-opening of the next message after Delete or Archive.
+- **Cards add-on**: avatar circle per sender (picture, contact photo, service icon or initials), Outlook-style checkbox on hover, tag names as chips, messages pinned above the list, per-account or per-folder notification muting, and no auto-opening of the next message after Delete or Archive.
 - **Toolbar**: Write, Get Messages, search, Archive, Delete, Quick Filter. Menu bar hidden until you press `Alt`. Toolbar merges into the title bar.
 - **Compose window**: rounded recipient pills and fields, quiet labels, Send as the single accent button.
 - **Settings, Address Book, Account Settings**: same palette, rounded sidebar items and section cards (`theme/in-content.css`).
@@ -48,6 +48,14 @@ Open the Avatars page by right-clicking any avatar in the message list (the send
 - **Service icons** are **off by default**. When on, the first message from an unknown domain asks the icon service for that domain's favicon, once, falling back to the other service when the first has none (DuckDuckGo then Google by default; Google's grey placeholder counts as a miss). The answer is cached for 30 days, a miss for 7, so nothing is fetched at startup or on scrolling. The service learns which domains mail you; that is why it is opt-in. Personal mail providers (gmail, outlook, …) are never looked up. To switch it on from the installer, put `user_pref("extensions.minimalcards.favicons", true);` in `local/user.local.js` before the add-on's first run.
 - **Domain pins** give a whole domain letters and a colour for when there is no icon, can point at a picture URL instead of the favicon (the bundled pins use the sites' own high-resolution icons where they publish one), or set *none* to never look a domain up. Pins that ship with the add-on can be edited in place; *Reset* returns to the bundled version. The repo hosts no artwork, only links; the opt-in switch governs pin URLs too.
 - **Export JSON / Import JSON** back up people, pins and settings, pictures included. The icon cache is left out; it rebuilds itself. A JSON file can also seed a fresh profile: `user_pref("extensions.minimalcards.seedFile", "/absolute/path/avatars.json");`.
+
+## Pinned messages
+
+Right-click a message and choose **Pin to top**. Pinned messages appear in a *Pinned* section above the list of that folder, newest pin first, with the same avatar, sender and subject as a card. Click one to jump to it in the list; the × on hover unpins it, as does **Unpin from top** in the context menu. Pinned rows in the list carry a small pin on their avatar. Pins are per folder and survive restarts; a pinned message that is moved or deleted simply disappears from the section until it comes back.
+
+## Muting an account or folder
+
+Right-click an account or folder in the folder pane and choose **Mute notifications for this account** (or *folder*). New mail there still arrives and counts as unread, but produces no alert and no sound. A bell-off mark appears after the name of anything muted. Choose the item again to unmute.
 
 ## Hiding folders
 
@@ -111,6 +119,8 @@ What a `userChrome.css` theme can and cannot do, measured against a typical mode
 | sender avatars (initials, contact photo, service icon, custom picture) | add-on | done |
 | checkboxes in the list | add-on | done |
 | tag names as chips on the card | add-on | done |
+| pinned messages above the list | add-on | done |
+| mute notifications per account / folder | add-on | done |
 | preview snippet under the subject | no | not in this build's card markup |
 | reply composed inline in the right column | no | compose is always a separate window |
 | translucent, blurred window | no | GTK draws opaque windows |

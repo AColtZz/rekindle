@@ -16,6 +16,7 @@ var { ExtensionCommon } = ChromeUtils.importESModule("resource://gre/modules/Ext
 var { ExtensionSupport } = ChromeUtils.importESModule("resource:///modules/ExtensionSupport.sys.mjs");
 var { MailServices } = ChromeUtils.importESModule("resource:///modules/MailServices.sys.mjs");
 var { NetUtil } = ChromeUtils.importESModule("resource://gre/modules/NetUtil.sys.mjs");
+var { MailNotificationManager } = ChromeUtils.importESModule("resource:///modules/MailNotificationManager.sys.mjs");
 
 const LISTENER_ID = "cards@betterbird-minimal";
 const STYLE_ID = "mc-style";
@@ -80,6 +81,9 @@ const avatarStore = {
   bundledDomains: {},    // domains.json
   icons: {},             // domain -> { data, t }
   settings: { favicons: false, iconService: "duckduckgo" },
+  muted: { servers: [], folders: [] },
+  pinned: {},            // folderURI -> [ { id, subject, author, date } ]
+  saveListeners: new Set(),
   photos: new Map(),
   fetching: new Set(),
   sessionStart: Date.now(),
@@ -90,6 +94,19 @@ const avatarStore = {
   lookup(email) {
     if (!email) return null;
     return this.overrides[email.toLowerCase()] || null;
+  },
+
+  save(key, value) {
+    for (const fire of this.saveListeners) { try { fire.async(key, value); } catch (e) {} }
+  },
+
+  isMuted(folder) {
+    if (!folder) return false;
+    try { return this.muted.servers.includes(folder.server.key) || this.muted.folders.includes(folder.URI); } catch (e) { return false; }
+  },
+
+  pinnedIds(folderURI) {
+    return new Set((this.pinned[folderURI] || []).map(p => p.id));
   },
 
   /* Pin for a host: exact host first, then the registrable domain; user pins beat bundled ones */
@@ -141,6 +158,32 @@ const avatarStore = {
     return url;
   },
 };
+
+/* New-mail alerts: MailNotificationManager._notifyNewMail picks the first folder
+   with un-notified messages and shows the alert / plays the sound. Muted folders
+   are marked as notified and skipped, so the next folder (if any) still alerts. */
+function installMuteHook() {
+  const mgr = MailNotificationManager;
+  if (mgr.__mcOrigNotify) return;
+  const orig = mgr._notifyNewMail;
+  mgr.__mcOrigNotify = orig;
+  mgr._notifyNewMail = async function (changedFolder) {
+    try {
+      let folder = this._getFirstRealFolderWithNewMail(changedFolder);
+      while (folder && avatarStore.isMuted(folder)) {
+        this._saveNotificationTime(folder, this._getNewMsgKeysNotNotified(folder));
+        log("alert muted for " + folder.URI);
+        folder = this._getFirstRealFolderWithNewMail(changedFolder);
+      }
+      if (!folder) return undefined;
+    } catch (e) { log("mute hook failed: " + e); }
+    return orig.call(this, changedFolder);
+  };
+}
+function removeMuteHook() {
+  const mgr = MailNotificationManager;
+  if (mgr.__mcOrigNotify) { mgr._notifyNewMail = mgr.__mcOrigNotify; delete mgr.__mcOrigNotify; }
+}
 
 class PaneDecorator {
   constructor(win) {
@@ -210,6 +253,9 @@ class PaneDecorator {
     tbody.addEventListener("click", this.onClick, true);
     tbody.addEventListener("contextmenu", this.onContextMenu, true);
     this.tbody = tbody;
+    this.installMenus();
+    this.installPinned();
+    this.installMuteBadges();
     let sweeps = 0;
     this.sweep = this.win.setInterval(() => {
       this.decorateAll(tbody);
@@ -316,7 +362,7 @@ class PaneDecorator {
     win.__mcOnSelect = this.onSelect;
     win.threadTree.addEventListener("select", this.onSelect);
     log("select listener attached");
-    this.onFolderChange = () => this.expandAll();
+    this.onFolderChange = () => { this.expandAll(); this.win.setTimeout(() => this.renderPinned(), 50); };
     win.addEventListener("folderURIChanged", this.onFolderChange);
     this.expandAll();
     // Delete pressed while the message pane has focus goes through about:message
@@ -367,6 +413,19 @@ class PaneDecorator {
     avatar.dataset.gen = avatarStore.generation;
     const who = this.correspondent(row);
     const email = who?.email || (text.match(/<([^>]+)>/)?.[1] ?? (text.includes("@") ? text.trim() : ""));
+    const hdr = this.hdrFor(row);
+    if (hdr && this.win.gFolder && avatarStore.pinnedIds(this.win.gFolder.URI).has(hdr.messageId)) row.dataset.mcPinned = "1";
+    else delete row.dataset.mcPinned;
+    this.paintAvatar(avatar, text, email);
+  }
+
+  hdrFor(row) {
+    if (!row || typeof row.index !== "number") return null;
+    try { return (this.win.gDBView || this.win.gViewWrapper?.dbView)?.getMsgHdrAt(row.index) || null; } catch (e) { return null; }
+  }
+
+  /* Fill an avatar element for a sender (shared by list rows and pinned cards) */
+  paintAvatar(avatar, text, email) {
     const custom = avatarStore.lookup(email);
     const host = (email.split("@")[1] || "").toLowerCase();
     const pin = custom ? null : avatarStore.pin(host);
@@ -405,6 +464,191 @@ class PaneDecorator {
   refreshAvatars() {
     if (!this.tbody) return;
     for (const row of this.tbody.querySelectorAll("tr")) this.updateAvatar(row);
+    this.renderPinned();
+    this.paintMuteBadges();
+  }
+
+  /* ---- context menus: "Mute notifications" on folders/accounts, "Pin to top" on messages ---- */
+  installMenus() {
+    const { doc, win } = this;
+    const fpc = doc.getElementById("folderPaneContext");
+    if (fpc && !doc.getElementById("mc-mute")) {
+      const item = doc.createXULElement("menuitem");
+      item.id = "mc-mute";
+      item.setAttribute("type", "checkbox");
+      item.setAttribute("label", "Mute notifications");
+      const anchor = doc.getElementById("folderPaneContext-settings") || doc.getElementById("folderPaneContext-properties");
+      anchor ? anchor.before(item) : fpc.append(item);
+      this.onFolderMenuShowing = e => {
+        if (e.target !== fpc) return;
+        const f = win.folderPaneContextMenu?.activeFolder;
+        if (!f) { item.hidden = true; return; }
+        item.hidden = false;
+        item.setAttribute("label", f.isServer ? "Mute notifications for this account" : "Mute notifications for this folder");
+        const muted = f.isServer ? avatarStore.muted.servers.includes(f.server.key) : avatarStore.muted.folders.includes(f.URI);
+        item.setAttribute("checked", muted ? "true" : "false");
+      };
+      fpc.addEventListener("popupshowing", this.onFolderMenuShowing);
+      item.addEventListener("command", () => {
+        const f = win.folderPaneContextMenu?.activeFolder;
+        if (!f) return;
+        const m = { servers: [...avatarStore.muted.servers], folders: [...avatarStore.muted.folders] };
+        const list = f.isServer ? m.servers : m.folders, key = f.isServer ? f.server.key : f.URI;
+        list.includes(key) ? list.splice(list.indexOf(key), 1) : list.push(key);
+        avatarStore.muted = m;
+        avatarStore.save("muted", m);
+        this.paintMuteBadges();
+        log((list.includes(key) ? "muted " : "unmuted ") + key);
+      });
+    }
+    const mc = doc.getElementById("mailContext");
+    if (mc && !doc.getElementById("mc-pin")) {
+      const item = doc.createXULElement("menuitem");
+      item.id = "mc-pin";
+      item.setAttribute("label", "Pin to top");
+      const anchor = doc.getElementById("mailContext-archive");
+      anchor ? anchor.before(item) : mc.append(item);
+      this.onMailMenuShowing = e => {
+        if (e.target !== mc) return;
+        const hdr = win.gDBView?.hdrForFirstSelectedMessage;
+        const folder = win.gFolder;
+        if (!hdr || !folder || win.gDBView.numSelected !== 1) { item.hidden = true; return; }
+        item.hidden = false;
+        item.setAttribute("label", avatarStore.pinnedIds(folder.URI).has(hdr.messageId) ? "Unpin from top" : "Pin to top");
+      };
+      mc.addEventListener("popupshowing", this.onMailMenuShowing);
+      item.addEventListener("command", () => {
+        const hdr = win.gDBView?.hdrForFirstSelectedMessage;
+        if (hdr && win.gFolder) this.togglePin(hdr, win.gFolder.URI);
+      });
+    }
+  }
+
+  togglePin(hdr, folderURI) {
+    const all = { ...avatarStore.pinned };
+    const list = [...(all[folderURI] || [])];
+    const i = list.findIndex(p => p.id === hdr.messageId);
+    if (i >= 0) list.splice(i, 1);
+    else list.unshift({ id: hdr.messageId, subject: hdr.mime2DecodedSubject, author: hdr.mime2DecodedAuthor, date: hdr.date });
+    if (list.length) all[folderURI] = list; else delete all[folderURI];
+    avatarStore.pinned = all;
+    avatarStore.save("pinned", all);
+    avatarStore.generation = String(Date.now());
+    this.refreshAvatars();
+    log((i >= 0 ? "unpinned " : "pinned ") + hdr.messageId);
+  }
+
+  /* ---- pinned section above the message list ---- */
+  installPinned() {
+    const { doc, win } = this;
+    if (doc.getElementById("mc-pinned")) { this.pinnedBox = doc.getElementById("mc-pinned"); return; }
+    const box = doc.createElement("div");
+    box.id = "mc-pinned";
+    box.hidden = true;
+    const head = doc.createElement("div");
+    head.className = "mc-pinned-head";
+    head.textContent = "Pinned";
+    const list = doc.createElement("div");
+    list.className = "mc-pinned-list";
+    box.append(head, list);
+    doc.getElementById("threadTree").before(box);
+    this.pinnedBox = box;
+    this.onPinnedClick = e => {
+      const card = e.target.closest(".mc-pin-card");
+      if (!card) return;
+      if (e.target.closest(".mc-pin-remove")) {
+        const hdr = this.hdrForId(card.dataset.id);
+        if (hdr) this.togglePin(hdr, win.gFolder.URI);
+        return;
+      }
+      const hdr = this.hdrForId(card.dataset.id);
+      if (!hdr) return;
+      const idx = win.gDBView?.findIndexOfMsgHdr(hdr, true) ?? -1;
+      if (idx >= 0) { win.threadTree.selectedIndex = idx; win.threadTree.scrollToIndex(idx, true); }
+    };
+    box.addEventListener("click", this.onPinnedClick);
+    this.onSelectForPinned = () => this.renderPinned(true);
+    win.threadTree.addEventListener("select", this.onSelectForPinned);
+    this.renderPinned();
+  }
+
+  hdrForId(id) {
+    try { return this.win.gFolder?.msgDatabase?.getMsgHdrForMessageID(id) || null; } catch (e) { return null; }
+  }
+
+  renderPinned(stateOnly = false) {
+    const { doc, win } = this;
+    const box = this.pinnedBox;
+    if (!box) return;
+    const folder = win.gFolder;
+    const pins = folder ? avatarStore.pinned[folder.URI] || [] : [];
+    const list = box.querySelector(".mc-pinned-list");
+    if (stateOnly && list.children.length === pins.length) {
+      for (const card of list.children) {
+        const hdr = this.hdrForId(card.dataset.id);
+        card.classList.toggle("unread", !!hdr && !hdr.isRead);
+        card.classList.toggle("selected", !!hdr && win.gDBView?.hdrForFirstSelectedMessage === hdr);
+      }
+      return;
+    }
+    list.replaceChildren();
+    const fmt = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+    const fmtDate = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
+    for (const p of pins) {
+      const hdr = this.hdrForId(p.id);
+      if (!hdr) continue;   // moved or deleted: not shown (the pin stays until you unpin or it comes back)
+      const card = doc.createElement("div");
+      card.className = "mc-pin-card";
+      card.dataset.id = p.id;
+      card.classList.toggle("unread", !hdr.isRead);
+      const avatar = doc.createElement("div");
+      avatar.className = "mc-avatar";
+      const author = hdr.mime2DecodedAuthor || p.author || "";
+      let email = "";
+      try { email = MailServices.headerParser.parseDecodedHeader(author)[0]?.email || ""; } catch (e) {}
+      const shown = author.replace(/\s*<[^>]*>/, "").replace(/^"|"$/g, "") || email;
+      this.paintAvatar(avatar, shown, email);
+      const main = doc.createElement("div");
+      main.className = "mc-pin-main";
+      const sender = doc.createElement("div"); sender.className = "mc-pin-sender"; sender.textContent = shown;
+      const subject = doc.createElement("div"); subject.className = "mc-pin-subject"; subject.textContent = hdr.mime2DecodedSubject || p.subject || "(no subject)";
+      main.append(sender, subject);
+      const d = new Date(hdr.date / 1000);
+      const date = doc.createElement("div"); date.className = "mc-pin-date";
+      date.textContent = (Date.now() - d) < 86400e3 && d.getDate() === new Date().getDate() ? fmt.format(d) : fmtDate.format(d);
+      const remove = doc.createElement("button"); remove.className = "mc-pin-remove"; remove.title = "Unpin"; remove.textContent = "×";
+      card.append(avatar, main, date, remove);
+      list.append(card);
+    }
+    box.hidden = !list.children.length;
+  }
+
+  /* ---- bell-off badge on muted accounts / folders in the folder pane ---- */
+  installMuteBadges() {
+    const tree = this.doc.getElementById("folderTree");
+    if (!tree) return;
+    this.folderObserver = new this.win.MutationObserver(() => {
+      this.win.clearTimeout(this.muteTimer);
+      this.muteTimer = this.win.setTimeout(() => this.paintMuteBadges(), 150);
+    });
+    this.folderObserver.observe(tree, { childList: true, subtree: true });
+    this.paintMuteBadges();
+  }
+
+  paintMuteBadges() {
+    const tree = this.doc.getElementById("folderTree");
+    if (!tree) return;
+    for (const li of tree.querySelectorAll("li")) {
+      let muted = false;
+      try {
+        const f = li.uri ? MailServices.folderLookup.getFolderForURL(li.uri) : null;
+        muted = !!f && (f.isServer ? avatarStore.muted.servers.includes(f.server.key) : avatarStore.muted.folders.includes(f.URI));
+      } catch (e) {}
+      const name = li.querySelector(":scope > .container > .name");
+      let badge = name?.nextElementSibling?.classList.contains("mc-muted") ? name.nextElementSibling : null;
+      if (muted && name && !badge) { badge = this.doc.createElement("span"); badge.className = "mc-muted"; badge.title = "Notifications muted"; name.after(badge); }
+      else if (!muted && badge) badge.remove();
+    }
   }
 
   stop() {
@@ -415,8 +659,16 @@ class PaneDecorator {
     this.tbody?.removeEventListener("mousedown", this.onMouseDown, true);
     this.tbody?.removeEventListener("click", this.onClick, true);
     this.tbody?.removeEventListener("contextmenu", this.onContextMenu, true);
+    this.folderObserver?.disconnect();
+    if (this.onFolderMenuShowing) this.doc.getElementById("folderPaneContext")?.removeEventListener("popupshowing", this.onFolderMenuShowing);
+    if (this.onMailMenuShowing) this.doc.getElementById("mailContext")?.removeEventListener("popupshowing", this.onMailMenuShowing);
+    if (this.onSelectForPinned) this.win.threadTree?.removeEventListener("select", this.onSelectForPinned);
+    this.doc.getElementById("mc-mute")?.remove();
+    this.doc.getElementById("mc-pin")?.remove();
+    this.doc.getElementById("mc-pinned")?.remove();
     this.doc.getElementById(STYLE_ID)?.remove();
-    for (const el of this.doc.querySelectorAll(".mc-avatar, .mc-check, .mc-tags, .mc-thread")) el.remove();
+    for (const el of this.doc.querySelectorAll(".mc-avatar, .mc-check, .mc-tags, .mc-thread, .mc-muted")) el.remove();
+    for (const tr of this.doc.querySelectorAll("tr[data-mc-pinned]")) delete tr.dataset.mcPinned;
   }
 }
 
@@ -454,6 +706,7 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
               onUnloadWindow(win) { api.detachWindow(win); },
             });
             for (const t of AB_TOPICS) Services.obs.addObserver(api.abObserver, t);
+            installMuteHook();
             log("started, css " + css.length + " bytes");
           } catch (e) {
             log("start failed: " + e + "\n" + e.stack);
@@ -467,6 +720,8 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
           avatarStore.domains = lower(data.domains);
           avatarStore.icons = lower(data.icons);
           for (const d of Object.keys(avatarStore.icons)) avatarStore.fetching.delete(d);
+          avatarStore.muted = { servers: Array.isArray(data.muted?.servers) ? data.muted.servers : [], folders: Array.isArray(data.muted?.folders) ? data.muted.folders : [] };
+          avatarStore.pinned = Object.fromEntries(Object.entries(data.pinned || {}).filter(([, v]) => Array.isArray(v)));
           const s = data.settings || {};
           avatarStore.settings = { favicons: !!s.favicons, iconService: ICON_SERVICES[s.iconService] ? s.iconService : "duckduckgo" };
           const hits = Object.values(avatarStore.icons).filter(i => i.data).length;
@@ -492,6 +747,15 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
           register(fire) {
             avatarStore.editListeners.add(fire);
             return () => avatarStore.editListeners.delete(fire);
+          },
+        }).api(),
+
+        onSave: new ExtensionCommon.EventManager({
+          context,
+          name: "minimalCards.onSave",
+          register(fire) {
+            avatarStore.saveListeners.add(fire);
+            return () => avatarStore.saveListeners.delete(fire);
           },
         }).api(),
 
@@ -550,8 +814,10 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
     for (const [win] of this.monitors) this.detachWindow(win);
     for (const [, d] of this.decorators) d.stop();
     this.decorators.clear();
+    removeMuteHook();
     avatarStore.editListeners.clear();
     avatarStore.iconListeners.clear();
+    avatarStore.saveListeners.clear();
     avatarStore.fetching.clear();
     log("stopped");
   }
