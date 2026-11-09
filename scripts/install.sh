@@ -22,8 +22,13 @@ find_profile() {
   return 1
 }
 
+PRINT_ONLY=; [[ "${1:-}" == "--print-profile" ]] && { PRINT_ONLY=1; shift; }
 PROFILE="${1:-$(find_profile)}" || { echo "no profile found; pass the path as argument" >&2; exit 1; }
 [[ -f "$PROFILE/prefs.js" ]] || { echo "not a profile: $PROFILE" >&2; exit 1; }
+[[ -n "$PRINT_ONLY" ]] && { echo "$PROFILE"; exit 0; }
+
+# Record how the profile looked before the theme, once, so scripts/toggle.sh off can put it back
+python3 "$REPO/scripts/profile_state.py" snapshot "$PROFILE" "$REPO"
 
 stamp=$(date +%Y%m%d-%H%M%S)
 install -d "$PROFILE/chrome" "$REPO/backup"

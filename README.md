@@ -89,6 +89,7 @@ The accounts are POP3 with *check for new mail* off and the profile starts in of
 | `addon/` | the MailExtension: `api/implementation.js` (experiment, runs in the mail window), `background.js` (storage, icon fetches), `options.*` (Avatars page), `content/cards.css` (card layout), `domains.json` (bundled pins) |
 | `scripts/install.sh` | install into a profile (theme, prefs, window state, add-on) |
 | `scripts/restart.sh` | quit, install, relaunch |
+| `scripts/toggle.sh`, `scripts/profile_state.py` | switch the theme off and on; records and restores the original profile state |
 | `scripts/demo.sh`, `demo/` | demo profile |
 | `scripts/hide-folder.sh` | CSS rule for hiding one folder |
 | `examples/` | templates for `local/` |
@@ -125,9 +126,17 @@ What a `userChrome.css` theme can and cannot do, measured against a typical mode
 | reply composed inline in the right column | no | compose is always a separate window |
 | translucent, blurred window | no | GTK draws opaque windows |
 
-## Uninstall
+## Turning it off and on
 
-Delete `chrome/userChrome.css`, `chrome/userContent.css`, `user.js` and `extensions/cards@betterbird-minimal.xpi` from the profile, or restore the copies in `backup/`. Chat, layout and the other prefs set by `user.js` stay as they are until you change them in Settings.
+```sh
+scripts/toggle.sh off      # back to stock Betterbird
+scripts/toggle.sh on       # theme and add-on back
+scripts/toggle.sh status   # prints on / off
+```
+
+Both quit the client, apply, and start it again. The first install records how the profile looked before (prefs the theme changes, toolbar and window layout, any existing `userChrome.css`, `userContent.css` and `user.js`) in `betterbird-minimal-original.json` inside the profile. **Off** puts all of that back and removes the add-on. Two things deliberately survive: your personal prefs from `local/user.local.js` (account fixes such as the Exchange trash folder), and the add-on's data, so **on** brings back your avatars, pins and muted folders exactly as they were.
+
+To remove the project for good: run `scripts/toggle.sh off`, then delete the repo folder and `betterbird-minimal-original.json` from the profile.
 
 ## License
 

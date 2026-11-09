@@ -35,3 +35,6 @@ user_pref("gloda.show_as_list_by_default", true);               // search result
 // --- Add-on (Betterbird Minimal Cards): sideloaded from the profile's extensions/ folder ---
 user_pref("extensions.autoDisableScopes", 14);         // profile-scope sideloads start enabled
 user_pref("browser.dom.window.dump.enabled", true);    // add-on logs to stdout (backup/betterbird.log)
+// Keep the add-on's data (avatars, pins, muted folders) when scripts/toggle.sh off removes it
+user_pref("extensions.webextensions.keepStorageOnUninstall", true);
+user_pref("extensions.webextensions.keepUuidOnUninstall", true);
