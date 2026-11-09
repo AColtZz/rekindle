@@ -16,3 +16,6 @@ user_pref("mail.tabs.firstTab.startupURI", "imap://you%40example.com@imap.exampl
 // user_pref("extensions.minimalcards.iconService", "duckduckgo");   // or "google" (sharper icons)
 // Seed the avatar editor from an exported JSON on first run (absolute path):
 // user_pref("extensions.minimalcards.seedFile", "/home/you/betterbird-minimal/local/avatars.json");
+
+// Betterbird tray: start with the window visible (true = start hidden in the tray, only the tray icon shows)
+// user_pref("mail.startupMinimized", false);
