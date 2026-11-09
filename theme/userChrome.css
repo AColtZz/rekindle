@@ -99,36 +99,36 @@
 }
 
 /* ---------------------------------------------------------------------
-   3. Remove unused features: Chat, Calendar, Tasks, Today pane
+   3. Optional features: Chat, Calendar, Tasks, status bar, Local Folders.
+      Hidden only when switched off on the add-on's settings page, which sets
+      mc-hide-* attributes on the window. Without the add-on nothing is hidden.
    --------------------------------------------------------------------- */
-/* Spaces toolbar buttons + pinned-menu entries */
-#calendarButton,
-#tasksButton,
-#chatButton,
-#spacesPopupButtonCalendar,
-#spacesPopupButtonTasks,
-#spacesPopupButtonChat,
-/* Today pane and its toggles */
-#today-pane-panel,
-#today-splitter,
-#today-pane-splitter,
-#calendar-status-todaypane-button,
-#calendar-todaypane-button,
-/* Menu bar entries */
-#menu_Event_Task,
-#menu_goChat,
-#calendar-new-event-menuitem,
-#calendar-new-task-menuitem,
-#calendar-new-calendar-menuitem,
-#calendar-open-calendar-file-menuitem,
-/* Unified toolbar items from the calendar family, if ever placed */
-.unified-toolbar-button[item-id="new-event"],
-.unified-toolbar-button[item-id="new-task"],
-.unified-toolbar-button[item-id="add-as-event"],
-.unified-toolbar-button[item-id="add-as-task"],
-.unified-toolbar-button[item-id="chat"],
-.unified-toolbar-button[item-id="calendar"],
-.unified-toolbar-button[item-id="tasks"] {
+:root[mc-hide-chat] #chatButton,
+:root[mc-hide-chat] #spacesPopupButtonChat,
+:root[mc-hide-chat] #menu_goChat,
+:root[mc-hide-chat] .unified-toolbar-button[item-id="chat"],
+:root[mc-hide-calendar] #calendarButton,
+:root[mc-hide-calendar] #spacesPopupButtonCalendar,
+:root[mc-hide-calendar] #today-pane-panel,
+:root[mc-hide-calendar] #today-splitter,
+:root[mc-hide-calendar] #today-pane-splitter,
+:root[mc-hide-calendar] #calendar-status-todaypane-button,
+:root[mc-hide-calendar] #calendar-todaypane-button,
+:root[mc-hide-calendar] #calendar-new-event-menuitem,
+:root[mc-hide-calendar] #calendar-new-calendar-menuitem,
+:root[mc-hide-calendar] #calendar-open-calendar-file-menuitem,
+:root[mc-hide-calendar] .unified-toolbar-button[item-id="new-event"],
+:root[mc-hide-calendar] .unified-toolbar-button[item-id="add-as-event"],
+:root[mc-hide-calendar] .unified-toolbar-button[item-id="calendar"],
+:root[mc-hide-tasks] #tasksButton,
+:root[mc-hide-tasks] #spacesPopupButtonTasks,
+:root[mc-hide-tasks] #calendar-new-task-menuitem,
+:root[mc-hide-tasks] .unified-toolbar-button[item-id="new-task"],
+:root[mc-hide-tasks] .unified-toolbar-button[item-id="add-as-task"],
+:root[mc-hide-tasks] .unified-toolbar-button[item-id="tasks"],
+:root[mc-hide-calendar][mc-hide-tasks] #menu_Event_Task,
+:root[mc-hide-statusbar] #status-bar,
+:root[mc-hide-localfolders] #folderTree li[data-server-type="none"] {
   display: none !important;
 }
 
@@ -252,11 +252,6 @@
 #spacesPinnedButton {
   border-radius: 6px !important;
   opacity: 0.8 !important;
-}
-
-/* Status bar: gone. Delete this rule to bring it back. */
-#status-bar {
-  display: none !important;
 }
 
 /* Window buttons as macOS-style dots; glyph appears on hover */

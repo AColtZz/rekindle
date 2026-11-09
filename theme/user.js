@@ -6,7 +6,6 @@
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 
 // --- Remove unused features ---
-user_pref("mail.chat.enabled", false);                 // kills Chat space, menus and backend
 user_pref("mailnews.start_page.enabled", false);       // no start page in the message pane
 
 // --- Layout (vertical 3-pane, card list, like a macOS client) ---
@@ -35,6 +34,7 @@ user_pref("gloda.show_as_list_by_default", true);               // search result
 // --- Add-on (Betterbird Minimal Cards): sideloaded from the profile's extensions/ folder ---
 user_pref("extensions.autoDisableScopes", 14);         // profile-scope sideloads start enabled
 user_pref("browser.dom.window.dump.enabled", true);    // add-on logs to stdout (backup/betterbird.log)
+user_pref("extensions.minimalcards.enabled", true);    // scripts/toggle.sh off sets this to false (add-on stays installed, idle)
 // Keep the add-on's data (avatars, pins, muted folders) when scripts/toggle.sh off removes it
 user_pref("extensions.webextensions.keepStorageOnUninstall", true);
 user_pref("extensions.webextensions.keepUuidOnUninstall", true);

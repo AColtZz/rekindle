@@ -1,6 +1,6 @@
 # Betterbird Minimal
 
-A clean, quiet theme for [Betterbird](https://www.betterbird.eu/) (and Thunderbird 140+): three columns, hairline borders, rounded rows, system light/dark, no Chat, Calendar or Tasks in sight. A small add-on adds what CSS cannot: sender avatars, hover checkboxes, tag chips, and a Delete that does not open the next message.
+A clean, quiet theme for [Betterbird](https://www.betterbird.eu/) (and Thunderbird 140+): three columns, hairline borders, rounded rows, system light/dark, and switches to hide whatever you don't use (Chat, Calendar, Tasks, Local Folders, …). A small add-on adds what CSS cannot: sender avatars, hover checkboxes, tag chips, and a Delete that does not open the next message.
 
 > Screenshots: see [`screenshots/`](screenshots/) — *coming soon*. Recorded on the built-in [demo profile](#demo-mode), so no real mail is shown.
 
@@ -13,7 +13,7 @@ A clean, quiet theme for [Betterbird](https://www.betterbird.eu/) (and Thunderbi
 - **Toolbar**: Write, Get Messages, search, Archive, Delete, Quick Filter. Menu bar hidden until you press `Alt`. Toolbar merges into the title bar.
 - **Compose window**: rounded recipient pills and fields, quiet labels, Send as the single accent button.
 - **Settings, Address Book, Account Settings**: same palette, rounded sidebar items and section cards (`theme/in-content.css`).
-- **Removed**: Chat (disabled at pref level), Calendar, Tasks, Today pane, status bar, spaces strip, start page.
+- **Layout switches**: Chat, Calendar with the Today pane, Tasks, the Spaces bar, the status bar and Local Folders can each be hidden from the settings page. Everything is visible until you switch it off. The start page is always off.
 - **Prefs**: vertical layout, cards view, threaded by default, global search results as a list, auto-opened messages not marked read for 3 s.
 
 The theme is CSS (`userChrome.css`, `userContent.css`) plus a `user.js` and a few window-state entries written by the installer (toolbar layout, hidden menu bar and spaces strip, folder-pane modes, message-header layout). The parts CSS cannot reach live in a MailExtension with an Experiment API (`addon/`). No patched binaries. Selectors are verified against the Betterbird build listed below.
@@ -32,6 +32,18 @@ scripts/restart.sh          # quits the client, installs, relaunches
 
 The `local/` folder is git-ignored. Put anything that names your accounts there: hidden folders, Exchange trash folder name, server keys, the favicon opt-in.
 
+## Settings page
+
+Open it from the **≡ menu → Betterbird Minimal**, by right-clicking any avatar in the message list, or via *Add-ons* → *Betterbird Minimal Cards* → *Options*. Every change applies immediately.
+
+**Layout** hides features you don't use: Chat, Calendar and the Today pane, Tasks, the Spaces bar, the status bar, and Local Folders. A fresh install hides nothing. Hidden features stay installed and come back the moment you switch them on; only Chat needs a restart, because it is switched at the pref level. To preset the switches before the first start, add any of these to `local/user.local.js`:
+
+```js
+user_pref("extensions.minimalcards.hide.chat", true);   // also: calendar, tasks, spaces, statusbar, localfolders
+```
+
+They are read once, when the add-on has no saved layout yet. After that the settings page is the place to change them.
+
 ## Avatars
 
 The circle next to each sender shows the first of these that exists:
@@ -42,7 +54,7 @@ The circle next to each sender shows the first of these that exists:
 4. **Letters and colour from a domain pin** (`addon/domains.json`, plus your own pins).
 5. **Initials** derived from the sender name, coloured by a hash of the name.
 
-Open the Avatars page by right-clicking any avatar in the message list (the sender is pre-filled), or via *Add-ons* → *Betterbird Minimal Cards* → *Options*. Everything on that page applies live.
+Avatars are set on the settings page; right-clicking an avatar opens it with that sender pre-filled. Everything there applies live.
 
 - **People**: letters (up to three), a colour, or a picture. Pictures are centre-cropped to 512 × 512 and stored as WebP inside the add-on's own storage (under 512 KB each; uploads up to 10 MB).
 - **Service icons** are **off by default**. When on, the first message from an unknown domain asks the icon service for that domain's favicon, once, falling back to the other service when the first has none (DuckDuckGo then Google by default; Google's grey placeholder counts as a miss). The answer is cached for 30 days, a miss for 7, so nothing is fetched at startup or on scrolling. The service learns which domains mail you; that is why it is opt-in. Personal mail providers (gmail, outlook, …) are never looked up. To switch it on from the installer, put `user_pref("extensions.minimalcards.favicons", true);` in `local/user.local.js` before the add-on's first run.
@@ -132,11 +144,12 @@ What a `userChrome.css` theme can and cannot do, measured against a typical mode
 scripts/toggle.sh off      # back to stock Betterbird
 scripts/toggle.sh on       # theme and add-on back
 scripts/toggle.sh status   # prints on / off
+scripts/toggle.sh uninstall   # off, and remove the add-on too
 ```
 
-Both quit the client, apply, and start it again. The first install records how the profile looked before (prefs the theme changes, toolbar and window layout, any existing `userChrome.css`, `userContent.css` and `user.js`) in `betterbird-minimal-original.json` inside the profile. **Off** puts all of that back and removes the add-on. Two things deliberately survive: your personal prefs from `local/user.local.js` (account fixes such as the Exchange trash folder), and the add-on's data, so **on** brings back your avatars, pins and muted folders exactly as they were.
+Each one quits the client, applies, and starts it again once. The first install records how the profile looked before (prefs the theme changes, toolbar and window layout, any existing `userChrome.css`, `userContent.css` and `user.js`) in `betterbird-minimal-original.json` inside the profile. **Off** puts all of that back and leaves the add-on installed but idle, so **on** brings back your layout switches, avatars, pins and muted folders exactly as they were. Your personal prefs from `local/user.local.js` (account fixes such as the Exchange trash folder) stay active while off.
 
-To remove the project for good: run `scripts/toggle.sh off`, then delete the repo folder and `betterbird-minimal-original.json` from the profile.
+To remove the project for good, run `scripts/toggle.sh uninstall`, then delete the repo folder.
 
 ## License
 

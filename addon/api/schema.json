@@ -5,12 +5,12 @@
       { "name": "start", "type": "function", "async": true, "parameters": [] },
       {
         "name": "setData", "type": "function", "async": true,
-        "description": "Everything from storage: { avatars, domains, icons, settings, muted, pinned }",
+        "description": "Everything from storage: { avatars, domains, icons, settings, muted, pinned, layout }",
         "parameters": [{ "name": "data", "type": "object", "additionalProperties": { "type": "any" } }]
       },
       {
         "name": "getDefaults", "type": "function", "async": true,
-        "description": "Defaults from prefs: { favicons, iconService, seed } — seed is the parsed JSON of extensions.minimalcards.seedFile, or null",
+        "description": "Defaults from prefs: { favicons, iconService, seed, enabled, layout } — seed is the parsed JSON of extensions.minimalcards.seedFile, or null",
         "parameters": []
       }
     ],

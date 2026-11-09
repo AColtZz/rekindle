@@ -61,8 +61,6 @@ win = store.setdefault("chrome://messenger/content/messenger.xhtml", {})
 win.setdefault("unifiedToolbar", {})["state"] = json.dumps({"mail": [
     "write-message", "get-messages", "spacer", "search-bar", "spacer", "archive", "delete"]})
 win.setdefault("toolbar-menubar", {})["autohide"] = "true"
-# Spaces strip hidden (its pinned menu button appears in the toolbar)
-win.setdefault("spacesToolbar", {})["hidden"] = "true"
 # Folder pane: all folders + tags ("Labels" section)
 mode = win.setdefault("folderTree", {}).get("mode", "all")
 if "tags" not in mode.split(","): win["folderTree"]["mode"] = mode + ",tags"

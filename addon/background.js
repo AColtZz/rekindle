@@ -6,8 +6,9 @@
 //   settings { favicons: bool, iconService: "duckduckgo"|"google" }
 //   muted    { servers: [serverKey], folders: [folderURI] }     no new-mail alert / sound for these
 //   pinned   { "<folderURI>": [ { id, subject, author, date } ] } messages pinned above the list
+//   layout   { chat, calendar, tasks, spaces, statusbar, localfolders }  true = hidden
 
-const KEYS = ["avatars", "domains", "icons", "settings", "muted", "pinned"];
+const KEYS = ["avatars", "domains", "icons", "settings", "muted", "pinned", "layout"];
 
 async function push() {
   const data = await browser.storage.local.get(KEYS);
@@ -23,9 +24,10 @@ browser.storage.onChanged.addListener((changes, area) => {
 });
 
 // Right-click on an avatar opens the editor with that sender pre-filled.
+// The app-menu entry fires it with an empty address: just open the page.
 browser.minimalCards.onEditRequested.addListener(async (email, name) => {
   const url = browser.runtime.getURL("options.html") +
-    "?email=" + encodeURIComponent(email) + "&name=" + encodeURIComponent(name);
+    (email ? "?email=" + encodeURIComponent(email) + "&name=" + encodeURIComponent(name) : "");
   try {
     const [tab] = await browser.tabs.query({ url: browser.runtime.getURL("options.html") + "*" });
     if (tab) { await browser.tabs.update(tab.id, { url, active: true }); return; }
@@ -112,6 +114,7 @@ async function init() {
   const patch = {};
   // First run: settings from prefs (so an installer can switch favicons on), data from the seed file
   if (!stored.settings) patch.settings = { favicons: !!defaults.favicons, iconService: defaults.iconService || "duckduckgo" };
+  if (!stored.layout) patch.layout = defaults.layout || {};
   if (defaults.seed && !stored.avatars && !stored.domains) {
     if (defaults.seed.avatars) patch.avatars = defaults.seed.avatars;
     if (defaults.seed.domains) patch.domains = defaults.seed.domains;
@@ -119,6 +122,7 @@ async function init() {
     if (defaults.seed.settings && !stored.settings) patch.settings = { ...patch.settings, ...defaults.seed.settings };
   }
   if (Object.keys(patch).length) await browser.storage.local.set(patch);
+  if (defaults.enabled === false) return;   // switched off with scripts/toggle.sh: stay idle
   await browser.minimalCards.start();
   await push();
 }

@@ -25,6 +25,8 @@ const AB_TOPICS = ["addrbook-contact-created", "addrbook-contact-updated", "addr
 const PREF_FAVICONS = "extensions.minimalcards.favicons";
 const PREF_SERVICE = "extensions.minimalcards.iconService";
 const PREF_SEED = "extensions.minimalcards.seedFile";
+const PREF_ENABLED = "extensions.minimalcards.enabled";
+const LAYOUT_KEYS = ["chat", "calendar", "tasks", "spaces", "statusbar", "localfolders"];
 const ICON_TTL = 30 * 24 * 3600 * 1000;   // re-fetch a cached icon after 30 days
 const MISS_TTL = 7 * 24 * 3600 * 1000;    // retry a miss after 7 days
 // People's mail providers: a person on gmail should not get the Gmail logo
@@ -82,6 +84,7 @@ const avatarStore = {
   icons: {},             // domain -> { data, t }
   settings: { favicons: false, iconService: "duckduckgo" },
   muted: { servers: [], folders: [] },
+  layout: {},            // name -> true when that feature is hidden
   pinned: {},            // folderURI -> [ { id, subject, author, date } ]
   saveListeners: new Set(),
   photos: new Map(),
@@ -158,6 +161,33 @@ const avatarStore = {
     return url;
   },
 };
+
+/* Layout switches: mc-hide-* attributes on each document root (the theme's CSS
+   hides the matching features), the Spaces strip through its own API, and Chat
+   through its pref (takes effect on the next start). */
+function applyLayoutToDoc(doc) {
+  const root = doc?.documentElement;
+  if (!root) return;
+  for (const k of LAYOUT_KEYS) root.toggleAttribute("mc-hide-" + k, !!avatarStore.layout[k]);
+}
+
+function applyLayoutToWindow(win) {
+  applyLayoutToDoc(win.document);
+  const st = win.gSpacesToolbar;
+  try { if (st && st.isLoaded !== false && st.isHidden !== !!avatarStore.layout.spaces) st.toggleToolbar(!!avatarStore.layout.spaces); } catch (e) { log("spaces toggle failed: " + e); }
+  for (const tab of win.document.getElementById("tabmail")?.tabInfo || []) {
+    const cw = tab.chromeBrowser?.contentWindow;
+    if (cw?.document?.documentElement) applyLayoutToDoc(cw.document);
+  }
+}
+
+function applyChatPref() {
+  const want = !avatarStore.layout.chat;
+  if (Services.prefs.getBoolPref("mail.chat.enabled", true) !== want) {
+    if (want) Services.prefs.clearUserPref("mail.chat.enabled"); else Services.prefs.setBoolPref("mail.chat.enabled", false);
+    log("mail.chat.enabled -> " + want + " (applies after restart)");
+  }
+}
 
 /* New-mail alerts: MailNotificationManager._notifyNewMail picks the first folder
    with un-notified messages and shows the alert / plays the sound. Muted folders
@@ -253,6 +283,7 @@ class PaneDecorator {
     tbody.addEventListener("click", this.onClick, true);
     tbody.addEventListener("contextmenu", this.onContextMenu, true);
     this.tbody = tbody;
+    applyLayoutToDoc(doc);
     this.installMenus();
     this.installPinned();
     this.installMuteBadges();
@@ -693,6 +724,8 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
     return {
       minimalCards: {
         async start() {
+          if (!Services.prefs.getBoolPref(PREF_ENABLED, true)) { log("idle: Betterbird Minimal is switched off"); return; }
+          api.started = true;
           try {
             const css = await readText(context.extension.rootURI.resolve("content/cards.css"));
             try {
@@ -721,6 +754,13 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
           avatarStore.icons = lower(data.icons);
           for (const d of Object.keys(avatarStore.icons)) avatarStore.fetching.delete(d);
           avatarStore.muted = { servers: Array.isArray(data.muted?.servers) ? data.muted.servers : [], folders: Array.isArray(data.muted?.folders) ? data.muted.folders : [] };
+          avatarStore.layout = Object.fromEntries(LAYOUT_KEYS.map(k => [k, !!data.layout?.[k]]));
+          log("layout hidden: " + (LAYOUT_KEYS.filter(k => avatarStore.layout[k]).join(", ") || "nothing"));
+          if (api.started) {
+            for (const [win] of api.monitors) applyLayoutToWindow(win);
+            for (const [cw] of api.decorators) applyLayoutToDoc(cw.document);
+            applyChatPref();
+          }
           avatarStore.pinned = Object.fromEntries(Object.entries(data.pinned || {}).filter(([, v]) => Array.isArray(v)));
           const s = data.settings || {};
           avatarStore.settings = { favicons: !!s.favicons, iconService: ICON_SERVICES[s.iconService] ? s.iconService : "duckduckgo" };
@@ -731,7 +771,9 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
         },
 
         async getDefaults() {
-          const out = { favicons: false, iconService: "duckduckgo", seed: null };
+          const out = { favicons: false, iconService: "duckduckgo", seed: null, enabled: true, layout: {} };
+          try { out.enabled = Services.prefs.getBoolPref(PREF_ENABLED, true); } catch (e) {}
+          for (const k of LAYOUT_KEYS) { try { out.layout[k] = Services.prefs.getBoolPref("extensions.minimalcards.hide." + k, false); } catch (e) { out.layout[k] = false; } }
           try { out.favicons = Services.prefs.getBoolPref(PREF_FAVICONS, false); } catch (e) {}
           try { out.iconService = Services.prefs.getStringPref(PREF_SERVICE, "duckduckgo"); } catch (e) {}
           try {
@@ -774,6 +816,19 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
   attachWindow(win, css) {
     const tabmail = win.document.getElementById("tabmail");
     if (!tabmail) return;
+    applyLayoutToWindow(win);
+    // App menu (≡): entry for the settings page, after "Add-ons and Themes"
+    const addons = win.document.getElementById("appmenu_addons");
+    if (addons && !win.document.getElementById("mc-appmenu")) {
+      const b = win.document.createXULElement("toolbarbutton");
+      b.id = "mc-appmenu";
+      b.className = "subviewbutton subviewbutton-iconic";
+      b.setAttribute("label", "Betterbird Minimal");
+      b.addEventListener("command", () => {
+        for (const fire of avatarStore.editListeners) { try { fire.async("", ""); } catch (e) {} }
+      });
+      addons.after(b);
+    }
     const handle = tab => {
       if (tab.mode?.name !== "mail3PaneTab" || !tab.chromeBrowser) return;
       const browser = tab.chromeBrowser;
@@ -801,6 +856,8 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
   }
 
   detachWindow(win) {
+    win.document.getElementById("mc-appmenu")?.remove();
+    for (const k of LAYOUT_KEYS) win.document.documentElement?.removeAttribute("mc-hide-" + k);
     const tabmail = win.document.getElementById("tabmail");
     const monitor = this.monitors.get(win);
     if (tabmail && monitor) tabmail.unregisterTabMonitor(monitor);

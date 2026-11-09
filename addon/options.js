@@ -90,6 +90,19 @@ function button(cls, text, onClick) {
   return b;
 }
 
+/* ---- layout ---- */
+let layout = {};
+function renderLayout() {
+  for (const box of document.querySelectorAll("[data-layout]")) box.checked = !!layout[box.dataset.layout];
+}
+for (const box of document.querySelectorAll("[data-layout]")) {
+  box.addEventListener("change", async () => {
+    layout = { ...layout, [box.dataset.layout]: box.checked };
+    await browser.storage.local.set({ layout });
+    say(box.dataset.layout === "chat" ? "saved; Chat changes after a restart" : "saved");
+  });
+}
+
 /* ---- settings ---- */
 function renderSettings() {
   $("favicons").checked = !!settings.favicons;
@@ -348,7 +361,9 @@ browser.storage.onChanged.addListener((changes, area) => {
 /* ---- init ---- */
 (async () => {
   try { bundled = await (await fetch(browser.runtime.getURL("domains.json"))).json(); delete bundled._comment; } catch (e) { bundled = {}; }
-  const stored = await browser.storage.local.get(["avatars", "domains", "icons", "settings"]);
+  const stored = await browser.storage.local.get(["avatars", "domains", "icons", "settings", "layout"]);
+  layout = stored.layout || {};
+  renderLayout();
   avatars = stored.avatars || {}; domains = stored.domains || {}; icons = stored.icons || {};
   settings = { ...settings, ...(stored.settings || {}) };
   renderSettings(); renderIconGrid(); render(); renderDomains();

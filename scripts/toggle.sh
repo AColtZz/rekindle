@@ -3,8 +3,9 @@
 #   scripts/toggle.sh off      back to how the profile was before the first install
 #   scripts/toggle.sh on       install again (same as scripts/restart.sh)
 #   scripts/toggle.sh status   print on / off
-# "off" keeps your personal account prefs (local/user.local.js) and the add-on's data
-# (avatars, pins, muted folders), so "on" brings everything back as it was.
+#   scripts/toggle.sh uninstall   off, and remove the add-on too (before deleting the repo)
+# "off" keeps your personal account prefs (local/user.local.js) and leaves the add-on
+# installed but idle, so "on" brings everything back as it was in a single restart.
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP="${APP:-eu.betterbird.Betterbird}"
@@ -26,12 +27,9 @@ start_client() {
 }
 
 case "${1:-}" in
-  on)     was=$(python3 "$REPO/scripts/profile_state.py" status "$(profile)")
-          "$REPO/scripts/restart.sh" ${PROFILE_ARG:+"$PROFILE_ARG"}
-          # After "off" the add-on is reinstalled on this start and only runs from the next one
-          if [[ "$was" == off ]]; then echo "finishing add-on reinstall…"; sleep 15; "$REPO/scripts/restart.sh" ${PROFILE_ARG:+"$PROFILE_ARG"}; fi
-          echo "Betterbird Minimal is on" ;;
+  on)     "$REPO/scripts/restart.sh" ${PROFILE_ARG:+"$PROFILE_ARG"}; echo "Betterbird Minimal is on" ;;
+  uninstall) P="$(profile)"; quit_client; python3 "$REPO/scripts/profile_state.py" uninstall "$P" "$REPO"; start_client ;;
   off)    P="$(profile)"; quit_client; python3 "$REPO/scripts/profile_state.py" restore "$P" "$REPO"; start_client; echo "Betterbird Minimal is off" ;;
   status) python3 "$REPO/scripts/profile_state.py" status "$(profile)" ;;
-  *)      echo "usage: scripts/toggle.sh on|off|status [profile-path]" >&2; exit 2 ;;
+  *)      echo "usage: scripts/toggle.sh on|off|status|uninstall [profile-path]" >&2; exit 2 ;;
 esac

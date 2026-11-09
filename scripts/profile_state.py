@@ -2,7 +2,9 @@
 """Remember how a profile looked before Betterbird Minimal, and put it back.
 
   profile_state.py snapshot <profile> <repo>   record the original state, once (no-op if already recorded)
-  profile_state.py restore  <profile> <repo>   undo the theme: files, prefs and window state
+  profile_state.py restore  <profile> <repo>   undo the theme: files, prefs and window state; the add-on stays
+                                               installed but idle (no reinstall needed to switch back on)
+  profile_state.py uninstall <profile> <repo>  restore, then remove the add-on and this record
   profile_state.py status   <profile>          print "on" or "off"
 
 The record lives in the profile itself (betterbird-minimal-original.json), so it stays with the
@@ -14,6 +16,7 @@ WINDOW = "chrome://messenger/content/messenger.xhtml"
 XUL_KEYS = ["unifiedToolbar", "toolbar-menubar", "spacesToolbar", "folderTree", "messageHeader"]
 FILES = ["chrome/userChrome.css", "chrome/userContent.css", "user.js"]
 ADDON = "extensions/cards@betterbird-minimal.xpi"
+EXTRA_KEYS = ["mail.chat.enabled"]   # set by the add-on's Layout switches, not by theme/user.js
 PREF_RE = re.compile(r'^\s*user_pref\("([^"]+)",\s*(.*)\);\s*(?://.*)?$')
 
 def theme_pref_keys(repo):
@@ -21,7 +24,7 @@ def theme_pref_keys(repo):
     for line in open(os.path.join(repo, "theme", "user.js"), encoding="utf-8"):
         m = PREF_RE.match(line)
         if m: keys.append(m.group(1))
-    return keys
+    return keys + [k for k in EXTRA_KEYS if k not in keys]
 
 def read_prefs(path):
     out = {}
@@ -49,7 +52,7 @@ def snapshot(profile, repo):
     json.dump(state, open(path, "w"), indent=1)
     print("original state recorded in", path)
 
-def restore(profile, repo):
+def restore(profile, repo, remove_addon=False):
     path = os.path.join(profile, STATE)
     if not os.path.exists(path):
         sys.exit("no record of the original state in this profile; nothing to restore")
@@ -62,15 +65,20 @@ def restore(profile, repo):
         else:
             os.makedirs(os.path.dirname(p) or profile, exist_ok=True)
             open(p, "w", encoding="utf-8").write(content)
-    # Keep the account fixes from local/user.local.js active (Exchange folders etc.); they are not theme
+    # Keep the account fixes from local/user.local.js active (Exchange folders etc.); they are not theme.
+    # While off, the add-on stays installed but idle; the pref below tells it so.
     local = os.environ.get("LOCAL_DIR") or os.path.join(repo, "local")
-    local_js = read_text(os.path.join(local, "user.local.js"))
-    if local_js:
-        base = state["files"].get("user.js") or ""
-        open(os.path.join(profile, "user.js"), "w", encoding="utf-8").write(base + "\n// Betterbird Minimal is off; personal prefs kept:\n" + local_js)
-    # 2. add-on: removing the file uninstalls it; its data (avatars, pins, mutes) is kept by the prefs below
+    local_js = read_text(os.path.join(local, "user.local.js")) or ""
+    base = state["files"].get("user.js") or ""
+    if remove_addon:
+        if local_js: open(os.path.join(profile, "user.js"), "w", encoding="utf-8").write(base + "\n" + local_js)
+    else:
+        open(os.path.join(profile, "user.js"), "w", encoding="utf-8").write(
+            base + "\n// Betterbird Minimal is off (scripts/toggle.sh on to switch back):\n"
+            'user_pref("extensions.minimalcards.enabled", false);\n' + (("// personal prefs kept:\n" + local_js) if local_js else ""))
+    # 2. add-on: only removed for a full uninstall; its data is kept by the prefs below
     a = os.path.join(profile, ADDON)
-    if os.path.exists(a): os.remove(a)
+    if remove_addon and os.path.exists(a): os.remove(a)
     # 3. prefs the theme set: original value, or the default when it had none
     original = state["prefs"]
     keep = {"extensions.webextensions.keepStorageOnUninstall": "true", "extensions.webextensions.keepUuidOnUninstall": "true"}
@@ -97,12 +105,17 @@ def restore(profile, repo):
         if v is None: win.pop(k, None)
         else: win[k] = v
     json.dump(store, open(xp, "w"))
-    print("theme removed; original prefs, window layout and files restored")
+    if remove_addon:
+        os.remove(path)
+        print("Betterbird Minimal uninstalled; original prefs, window layout and files restored")
+    else:
+        print("theme switched off; original prefs, window layout and files restored")
 
 def status(profile):
-    on = os.path.exists(os.path.join(profile, ADDON)) or "Betterbird" in (read_text(os.path.join(profile, "chrome/userChrome.css")) or "")
+    on = "Betterbird" in (read_text(os.path.join(profile, "chrome/userChrome.css")) or "")
     print("on" if on else "off")
 
 cmd, profile = sys.argv[1], sys.argv[2]
 repo = sys.argv[3] if len(sys.argv) > 3 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-{"snapshot": lambda: snapshot(profile, repo), "restore": lambda: restore(profile, repo), "status": lambda: status(profile)}[cmd]()
+{"snapshot": lambda: snapshot(profile, repo), "restore": lambda: restore(profile, repo),
+ "uninstall": lambda: restore(profile, repo, remove_addon=True), "status": lambda: status(profile)}[cmd]()

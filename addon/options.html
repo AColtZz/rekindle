@@ -2,20 +2,33 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Avatars</title>
+  <title>Betterbird Minimal</title>
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
   <header>
-    <h1>Avatars</h1>
-    <p class="hint">
-      What shows in the circle next to each sender, in this order: your own picture or letters for that
-      address, the contact's address-book photo, a service icon, the letters of a domain pin, and finally
-      initials. Right-click any avatar in the message list to come here with that sender filled in.
-    </p>
+    <h1>Betterbird Minimal</h1>
+    <p class="hint">Settings apply right away. Open this page from the ≡ menu, or by right-clicking any avatar in the message list.</p>
   </header>
 
-  <h2>Service icons</h2>
+  <h2>Layout</h2>
+  <section class="card settings layout">
+    <p class="hint small">Hide what you don't use. Everything stays installed and comes back when you switch it on again.</p>
+    <label class="switch"><input type="checkbox" data-layout="chat"><span>Hide Chat</span><em class="note" data-note="chat">applies after a restart</em></label>
+    <label class="switch"><input type="checkbox" data-layout="calendar"><span>Hide Calendar and the Today pane</span></label>
+    <label class="switch"><input type="checkbox" data-layout="tasks"><span>Hide Tasks</span></label>
+    <label class="switch"><input type="checkbox" data-layout="spaces"><span>Hide the Spaces bar</span><em class="note">the strip of app icons on the far left</em></label>
+    <label class="switch"><input type="checkbox" data-layout="statusbar"><span>Hide the status bar</span></label>
+    <label class="switch"><input type="checkbox" data-layout="localfolders"><span>Hide Local Folders</span><em class="note">in the folder pane</em></label>
+  </section>
+
+  <h2>Avatars</h2>
+  <p class="hint">
+    What shows in the circle next to each sender, in this order: your own picture or letters for that
+    address, the contact's address-book photo, a service icon, the letters of a domain pin, and finally initials.
+  </p>
+
+  <h3 class="sub">Service icons</h3>
   <section class="card settings">
     <label class="switch">
       <input id="favicons" type="checkbox">
@@ -39,14 +52,14 @@
     </div>
   </section>
 
-  <h2>Cached icons</h2>
+  <h3 class="sub">Cached icons</h3>
   <p class="hint">Icons fetched so far. Click one to forget it (it is fetched again the next time that domain shows up).</p>
   <section id="iconGrid" class="icon-grid"></section>
   <h3 id="missHead" class="sub" hidden>Without an icon</h3>
   <p id="missHint" class="hint small" hidden>No icon was found for these domains, so they show initials. <em>Pin</em> adds them to the domain pins below, where you can set letters, a colour or your own icon URL. <em>Retry</em> looks them up again.</p>
   <ul id="missList" class="list miss-list"></ul>
 
-  <h2>People</h2>
+  <h3 class="sub">People</h3>
   <section class="card add" id="addForm">
     <div class="preview" id="addPreview">?</div>
     <div class="fields">
@@ -65,7 +78,7 @@
     <p id="empty" class="empty">No custom avatars yet.</p>
   </section>
 
-  <h2>Domain pins</h2>
+  <h3 class="sub">Domain pins</h3>
   <p class="hint">
     Letters and colour for a whole domain, used when there is no icon. <em>Icon</em> can be a picture URL,
     or <em>none</em> to never look that domain up. Bundled pins come with the add-on; editing one makes your
