@@ -252,8 +252,7 @@ function renderIconGrid() {
     const buttons = document.createElement("div"); buttons.className = "buttons";
     buttons.append(button("primary", "Pin", async () => {
       domains[domain] = { initials: derivedInitials(domain), hue: 210 };
-      await saveDomains(); renderIconGrid(); renderDomains(); say("pinned " + domain + " — edit it below");
-      document.querySelector(`#domList [data-domain="${CSS.escape(domain)}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      await saveDomains(); renderIconGrid(); renderDomains(); say("pinned " + domain);
     }));
     buttons.append(button("ghost", "Ignore", async () => {
       ignored = [...new Set([...ignored, domain])].sort();
