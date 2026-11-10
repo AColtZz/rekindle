@@ -94,7 +94,7 @@ function listMailboxes() {
       let depth = 0;
       for (let p = f.parent; p && !p.isServer; p = p.parent) depth++;
       entry.folders.push({
-        uri: f.URI, name: f.prettyName, depth,
+        uri: f.URI, name: (f.localizedName || f.name), depth,
         junk: !!(f.flags & Ci.nsMsgFolderFlags.Junk),
         inbox: !!(f.flags & Ci.nsMsgFolderFlags.Inbox),
       });
@@ -632,7 +632,7 @@ class PaneDecorator {
         const n = { servers: [...avatarStore.noicons.servers], folders: [...avatarStore.noicons.folders], names: { ...avatarStore.noicons.names } };
         const list = f.isServer ? n.servers : n.folders, key = f.isServer ? f.server.key : f.URI;
         if (list.includes(key)) { list.splice(list.indexOf(key), 1); delete n.names[key]; }
-        else { list.push(key); n.names[key] = f.isServer ? f.server.prettyName : `${f.prettyName} (${f.server.prettyName})`; }
+        else { list.push(key); n.names[key] = f.isServer ? f.server.prettyName : `${(f.localizedName || f.name)} (${f.server.prettyName})`; }
         avatarStore.noicons = n;
         avatarStore.save("noicons", n);
         minimalCards.instance?.purgeIcons("exclusion changed");
