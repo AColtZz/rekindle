@@ -37,6 +37,7 @@ browser.minimalCards.onEditRequested.addListener(async (email, name) => {
 
 // Mute / pin state is edited from the mail window and saved here.
 browser.minimalCards.onSave.addListener(async (key, value) => {
+  if (key === "icons") { iconsCache = value; clearTimeout(iconTimer); iconTimer = null; }
   if (KEYS.includes(key)) await browser.storage.local.set({ [key]: value });
 });
 
@@ -55,7 +56,7 @@ async function iconsLoaded() {
 function storeIcon(domain, data, url, from) {
   iconsCache[domain] = { data, t: Date.now(), url, from };
   clearTimeout(iconTimer);
-  iconTimer = setTimeout(() => browser.storage.local.set({ icons: iconsCache }), 250);
+  iconTimer = setTimeout(() => { iconTimer = null; browser.storage.local.set({ icons: iconsCache }); }, 250);
 }
 
 async function toDataURL(blob) {

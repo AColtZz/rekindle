@@ -71,6 +71,39 @@ function hue(str) {
   return h % 360;
 }
 
+/* Junk/Spam folders never trigger network lookups, and are where the
+   delete guard applies (no jump to the next message after Delete). */
+function isJunkFolder(folder) {
+  try { return !!folder && !!(folder.flags & Ci.nsMsgFolderFlags.Junk); } catch (e) { return false; }
+}
+
+function senderDomain(hdr) {
+  try {
+    const email = MailServices.headerParser.parseDecodedHeader(hdr.mime2DecodedAuthor)[0]?.email || "";
+    const host = (email.split("@")[1] || "").toLowerCase();
+    return host ? baseDomain(host) : "";
+  } catch (e) { return ""; }
+}
+
+/* Domains that only ever mailed you in Junk: their cached icons (and misses) are
+   dropped. A domain that also appears in an Inbox keeps its icon. */
+function junkOnlyDomains() {
+  const junk = new Set(), legit = new Set();
+  for (const server of MailServices.accounts.allServers) {
+    let folders = [];
+    try { folders = server.rootFolder.descendants; } catch (e) { continue; }
+    for (const f of folders) {
+      const isJunk = isJunkFolder(f), isInbox = !!(f.flags & Ci.nsMsgFolderFlags.Inbox);
+      if (!isJunk && !isInbox) continue;
+      let db;
+      try { db = f.msgDatabase; } catch (e) { continue; }
+      if (!db) continue;
+      try { for (const hdr of db.enumerateMessages()) { const d = senderDomain(hdr); if (d) (isJunk ? junk : legit).add(d); } } catch (e) {}
+    }
+  }
+  return [...junk].filter(d => !legit.has(d));
+}
+
 function baseDomain(host) {
   try { return Services.eTLD.getBaseDomainFromHost(host); } catch (e) { return host; }
 }
@@ -123,10 +156,11 @@ const avatarStore = {
   },
 
   /* Cached icon data URL for a host, or "" ; kicks off a fetch when allowed and not cached */
-  icon(host, pin, fetcher) {
+  icon(host, pin, fetcher, noFetch = false) {
     if (!host) return "";
     const key = baseDomain(host);
     if (!this.settings.favicons) return "";   // the opt-in switch governs every remote icon load, pins included
+    if (noFetch) return this.icons[key]?.data || "";   // Junk: show what is cached, never look anything up
     if (pin && pin.icon === false) return "";
     const primary = ICON_SERVICES[this.settings.iconService] || ICON_SERVICES.duckduckgo;
     const others = Object.values(ICON_SERVICES).filter(f => f !== primary);
@@ -368,15 +402,15 @@ class PaneDecorator {
   }
 
   /* After delete / archive, Betterbird selects the next message and opens it.
-     Wrap the command controller: when one of those commands runs, the next
-     selection change is cancelled so nothing opens. */
+     In Junk/Spam folders that would open the next spam message, so there the
+     next selection change is cancelled. Everywhere else the stock behaviour stays. */
   installDeleteGuard() {
     const win = this.win;
     const cc = win.commandController;
     if (cc && !cc.__mcWrapped) {
       const orig = cc.doCommand;
       cc.doCommand = function (command, ...args) {
-        if (SUPPRESS_AFTER.includes(command)) { win.__mcSuppressUntil = Date.now() + 1500; log("3pane command " + command + " selected=" + win.threadTree.selectedIndex); }
+        if (SUPPRESS_AFTER.includes(command) && isJunkFolder(win.gDBView?.hdrForFirstSelectedMessage?.folder || win.gFolder)) { win.__mcSuppressUntil = Date.now() + 1500; log("junk: " + command + ", next message not opened"); }
         return orig.call(this, command, ...args);
       };
       cc.__mcWrapped = true;
@@ -404,7 +438,7 @@ class PaneDecorator {
       if (!mcc || mcc.__mcWrapped) return;
       const o = mcc.doCommand;
       mcc.doCommand = function (command, ...args) {
-        if (SUPPRESS_AFTER.includes(command)) { win.__mcSuppressUntil = Date.now() + 1500; log("message-pane command " + command); }
+        if (SUPPRESS_AFTER.includes(command) && isJunkFolder(win.gDBView?.hdrForFirstSelectedMessage?.folder || win.gFolder)) { win.__mcSuppressUntil = Date.now() + 1500; log("junk (message pane): " + command + ", next message not opened"); }
         return o.call(this, command, ...args);
       };
       mcc.__mcWrapped = true;
@@ -447,7 +481,7 @@ class PaneDecorator {
     const hdr = this.hdrFor(row);
     if (hdr && this.win.gFolder && avatarStore.pinnedIds(this.win.gFolder.URI).has(hdr.messageId)) row.dataset.mcPinned = "1";
     else delete row.dataset.mcPinned;
-    this.paintAvatar(avatar, text, email);
+    this.paintAvatar(avatar, text, email, isJunkFolder(hdr?.folder || this.win.gFolder));
   }
 
   hdrFor(row) {
@@ -456,14 +490,14 @@ class PaneDecorator {
   }
 
   /* Fill an avatar element for a sender (shared by list rows and pinned cards) */
-  paintAvatar(avatar, text, email) {
+  paintAvatar(avatar, text, email, noFetch = false) {
     const custom = avatarStore.lookup(email);
     const host = (email.split("@")[1] || "").toLowerCase();
     const pin = custom ? null : avatarStore.pin(host);
     let image = custom?.image || avatarStore.photo(email);
     let kind = "img";
     if (!image && !custom) {
-      const icon = avatarStore.icon(host, pin, (d, u, f) => this.fetchIcon(d, u, f));
+      const icon = avatarStore.icon(host, pin, (d, u, f) => this.fetchIcon(d, u, f), noFetch);
       if (icon) { image = icon; kind = "icon"; }
     }
     delete avatar.dataset.img; delete avatar.dataset.icon;
@@ -638,7 +672,7 @@ class PaneDecorator {
       let email = "";
       try { email = MailServices.headerParser.parseDecodedHeader(author)[0]?.email || ""; } catch (e) {}
       const shown = author.replace(/\s*<[^>]*>/, "").replace(/^"|"$/g, "") || email;
-      this.paintAvatar(avatar, shown, email);
+      this.paintAvatar(avatar, shown, email, isJunkFolder(hdr.folder));
       const main = doc.createElement("div");
       main.className = "mc-pin-main";
       const sender = doc.createElement("div"); sender.className = "mc-pin-sender"; sender.textContent = shown;
@@ -755,6 +789,20 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
           for (const d of Object.keys(avatarStore.icons)) avatarStore.fetching.delete(d);
           avatarStore.muted = { servers: Array.isArray(data.muted?.servers) ? data.muted.servers : [], folders: Array.isArray(data.muted?.folders) ? data.muted.folders : [] };
           avatarStore.layout = Object.fromEntries(LAYOUT_KEYS.map(k => [k, !!data.layout?.[k]]));
+          if (api.started && !api.junkPurged) {
+            api.junkPurged = true;
+            Services.tm.dispatchToMainThread(() => {
+              try {
+                const drop = junkOnlyDomains().filter(d => d in avatarStore.icons);
+                if (!drop.length) { log("junk icon purge: nothing to drop"); return; }
+                const icons = { ...avatarStore.icons };
+                for (const d of drop) delete icons[d];
+                avatarStore.icons = icons;
+                avatarStore.save("icons", icons);
+                log(`junk icon purge: dropped ${drop.length} (${drop.slice(0, 8).join(", ")}${drop.length > 8 ? ", …" : ""})`);
+              } catch (e) { log("junk icon purge failed: " + e); }
+            });
+          }
           log("layout hidden: " + (LAYOUT_KEYS.filter(k => avatarStore.layout[k]).join(", ") || "nothing"));
           if (api.started) {
             for (const [win] of api.monitors) applyLayoutToWindow(win);
