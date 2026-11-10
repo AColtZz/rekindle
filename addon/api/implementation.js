@@ -28,7 +28,7 @@ const PREF_SEED = "extensions.minimalcards.seedFile";
 const PREF_ENABLED = "extensions.minimalcards.enabled";
 const LAYOUT_KEYS = ["chat", "calendar", "tasks", "spaces", "statusbar", "localfolders"];
 const ICON_TTL = 30 * 24 * 3600 * 1000;   // re-fetch a cached icon after 30 days
-const MISS_TTL = 7 * 24 * 3600 * 1000;    // retry a miss after 7 days
+const MISS_TTL = 48 * 3600 * 1000;        // retry a miss after 48 hours (ignored domains never)
 // People's mail providers: a person on gmail should not get the Gmail logo
 const NO_ICON = new Set(["gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "hotmail.nl", "live.com", "live.nl",
   "msn.com", "yahoo.com", "ymail.com", "icloud.com", "me.com", "mac.com", "proton.me", "protonmail.com", "pm.me",
@@ -159,6 +159,7 @@ const avatarStore = {
   muted: { servers: [], folders: [] },
   noicons: { servers: [], folders: [], names: {} },
   spam: { folders: [] },     // extra folders treated as Junk
+  ignored: new Set(),        // domains never looked up (settings page > Without an icon > Ignore)
   layout: {},            // name -> true when that feature is hidden
   pinned: {},            // folderURI -> [ { id, subject, author, date } ]
   saveListeners: new Set(),
@@ -206,6 +207,7 @@ const avatarStore = {
     if (!this.settings.favicons) return "";   // the opt-in switch governs every remote icon load, pins included
     if (noFetch) return this.icons[key]?.data || "";   // Junk: show what is cached, never look anything up
     if (pin && pin.icon === false) return "";
+    if (this.ignored.has(key)) return "";       // "Ignore" on the settings page: never looked up
     const primary = ICON_SERVICES[this.settings.iconService] || ICON_SERVICES.duckduckgo;
     const others = Object.values(ICON_SERVICES).filter(f => f !== primary);
     // candidates in order: the pin's own URL, the chosen service, then the other service(s)
@@ -881,6 +883,7 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
           avatarStore.layout = Object.fromEntries(LAYOUT_KEYS.map(k => [k, !!data.layout?.[k]]));
           const ni = data.noicons || {};
           avatarStore.noicons = { servers: Array.isArray(ni.servers) ? ni.servers : [], folders: Array.isArray(ni.folders) ? ni.folders : [], names: ni.names && typeof ni.names === "object" ? ni.names : {} };
+          avatarStore.ignored = new Set(Array.isArray(data.ignored) ? data.ignored : []);
           avatarStore.spam = { folders: Array.isArray(data.spam?.folders) ? data.spam.folders : [] };
           const exSig = JSON.stringify([avatarStore.noicons.servers, avatarStore.noicons.folders, avatarStore.spam.folders]);
           if (api.started && api.exSig !== exSig) {

@@ -225,7 +225,7 @@ function renderIconGrid() {
   grid.replaceChildren(); missList.replaceChildren();
   const hits = Object.keys(icons).filter(d => icons[d].data && !(typeof domains[d]?.icon === "string" && domains[d].icon.startsWith("data:"))).sort();
   $("pinAll").hidden = !hits.length;
-  const misses = Object.keys(icons).filter(d => !icons[d].data && !(d in domains)).sort();
+  const misses = Object.keys(icons).filter(d => !icons[d].data && !(d in domains) && !ignored.includes(d)).sort();
   for (const domain of hits) {
     const cell = document.createElement("div");
     cell.className = "cell";
@@ -255,9 +255,39 @@ function renderIconGrid() {
       await saveDomains(); renderIconGrid(); renderDomains(); say("pinned " + domain + " — edit it below");
       document.querySelector(`#domList [data-domain="${CSS.escape(domain)}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
     }));
-    buttons.append(button("ghost", "Retry", async () => { delete icons[domain]; await browser.storage.local.set({ icons }); renderSettings(); renderIconGrid(); }));
+    buttons.append(button("ghost", "Ignore", async () => {
+      ignored = [...new Set([...ignored, domain])].sort();
+      delete icons[domain];
+      await browser.storage.local.set({ ignored, icons });
+      renderSettings(); renderIconGrid(); say("ignored " + domain);
+    }));
     li.append(av, who, buttons);
     missList.append(li);
+  }
+}
+
+/* Ignored domains: collapsed list under "Without an icon" */
+let ignored = [];
+function renderIgnored() {
+  const box = $("ignoredBox"), list = $("ignoredList");
+  list.replaceChildren();
+  box.hidden = !ignored.length;
+  $("ignoredCount").textContent = `Ignored (${ignored.length})`;
+  for (const domain of ignored) {
+    const li = document.createElement("li");
+    li.className = "row miss";
+    const av = document.createElement("div"); av.className = "avatar"; av.textContent = derivedInitials(domain);
+    const who = document.createElement("div"); who.className = "who";
+    const name = document.createElement("div"); name.className = "name"; name.textContent = domain;
+    who.append(name);
+    const buttons = document.createElement("div"); buttons.className = "buttons";
+    buttons.append(button("ghost", "Restore", async () => {
+      ignored = ignored.filter(d => d !== domain);
+      await browser.storage.local.set({ ignored });
+      renderIgnored(); say(domain + " will be looked up again");
+    }));
+    li.append(av, who, buttons);
+    list.append(li);
   }
 }
 
@@ -476,6 +506,7 @@ $("import").addEventListener("click", async () => {
 /* ---- live updates from other tabs / the experiment ---- */
 browser.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
+  if (changes.ignored) { ignored = changes.ignored.newValue || []; renderIgnored(); renderIconGrid(); }
   if (changes.noicons) { noicons = changes.noicons.newValue || noicons; renderExcluded(); renderMailboxes(); }
   if (changes.muted) { muted = changes.muted.newValue || muted; renderMailboxes(); }
   if (changes.spam) { spam = changes.spam.newValue || spam; renderMailboxes(); }
@@ -488,7 +519,8 @@ browser.storage.onChanged.addListener((changes, area) => {
   const stored = await browser.storage.local.get(["avatars", "domains", "icons", "settings", "layout", "noicons"]);
   noicons = { servers: [], folders: [], names: {}, ...(stored.noicons || {}) };
   renderExcluded();
-  ({ muted = muted, spam = spam } = await browser.storage.local.get(["muted", "spam"]));
+  ({ muted = muted, spam = spam, ignored = ignored } = await browser.storage.local.get(["muted", "spam", "ignored"]));
+  renderIgnored(); renderIconGrid();
   try { mailboxes = await browser.minimalCards.listMailboxes(); } catch (e) { mailboxes = []; }
   renderMailboxes();
   layout = stored.layout || {};

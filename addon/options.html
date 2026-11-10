@@ -68,8 +68,13 @@
   <div class="grid-actions"><button id="pinAll" class="secondary" type="button" hidden>Pin all as domains</button></div>
   <section id="iconGrid" class="icon-grid"></section>
   <h3 id="missHead" class="sub" hidden>Without an icon</h3>
-  <p id="missHint" class="hint small" hidden>No icon was found for these domains, so they show initials. <em>Pin</em> adds them to the domain pins below, where you can set letters, a colour or your own icon URL. <em>Retry</em> looks them up again.</p>
+  <p id="missHint" class="hint small" hidden>No icon was found for these domains, so they show initials. They are looked up again every 48 hours. <em>Pin</em> adds one to the domain pins below, where you can set letters, a colour or your own icon URL. <em>Ignore</em> stops the lookups for good.</p>
   <ul id="missList" class="list miss-list"></ul>
+  <details id="ignoredBox" class="ignored-box" hidden>
+    <summary><span id="ignoredCount"></span></summary>
+    <p class="hint small">Never looked up again; they show initials. <em>Restore</em> puts a domain back in the normal lookup.</p>
+    <ul id="ignoredList" class="list"></ul>
+  </details>
 
   <h3 class="sub">People</h3>
   <section class="card add" id="addForm">

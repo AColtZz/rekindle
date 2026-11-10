@@ -11,7 +11,9 @@
 
 //   spam     { folders: [folderURI] }   extra folders treated as Junk (no lookups, no jump after delete)
 
-const KEYS = ["avatars", "domains", "icons", "settings", "muted", "pinned", "layout", "noicons", "spam"];
+//   ignored  [domain]                   never looked up, show initials
+
+const KEYS = ["avatars", "domains", "icons", "settings", "muted", "pinned", "layout", "noicons", "spam", "ignored"];
 
 async function push() {
   const data = await browser.storage.local.get(KEYS);

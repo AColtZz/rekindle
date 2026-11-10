@@ -5,7 +5,7 @@
       { "name": "start", "type": "function", "async": true, "parameters": [] },
       {
         "name": "setData", "type": "function", "async": true,
-        "description": "Everything from storage: { avatars, domains, icons, settings, muted, pinned, layout, noicons, spam }",
+        "description": "Everything from storage: { avatars, domains, icons, settings, muted, pinned, layout, noicons, spam, ignored }",
         "parameters": [{ "name": "data", "type": "object", "additionalProperties": { "type": "any" } }]
       },
       {

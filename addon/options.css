@@ -128,6 +128,9 @@ h3.sub { font-size: 13px; font-weight: 600; color: var(--fg-2); margin: 18px 0 4
 .miss-list { margin-top: 8px; }
 .miss-list:empty { display: none; }
 .row.miss { grid-template-columns: 48px minmax(0, 1fr) auto; }
+.ignored-box { margin-top: 10px; }
+.ignored-box summary { cursor: default; color: var(--fg-2); font-size: 13px; font-weight: 600; padding: 4px 0; }
+.ignored-box .list { margin-top: 6px; }
 .row.miss .avatar { background: var(--bg-2); color: var(--fg-3); }
 footer { display: flex; gap: 8px; align-items: center; }
 .status { color: var(--fg-3); font-size: 12px; margin-inline-start: auto; }
