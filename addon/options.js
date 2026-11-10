@@ -212,22 +212,32 @@ function renderSettings() {
 }
 $("favicons").addEventListener("change", async () => { settings.favicons = $("favicons").checked; await saveSettings(); say(settings.favicons ? "icon lookup on" : "icon lookup off"); });
 $("iconService").addEventListener("change", async () => { settings.iconService = $("iconService").value; await saveSettings(); });
+$("pinAll").addEventListener("click", async () => {
+  const list = Object.keys(icons).filter(d => icons[d].data && !(typeof domains[d]?.icon === "string" && domains[d].icon.startsWith("data:")));
+  if (!list.length) return;
+  await pinIcons(list);
+  say(`pinned ${list.length} domains`);
+});
 $("clearCache").addEventListener("click", async () => { icons = {}; await browser.storage.local.set({ icons }); renderSettings(); renderIconGrid(); renderDomains(); say("icon cache cleared"); });
 
 function renderIconGrid() {
   const grid = $("iconGrid"), missList = $("missList");
   grid.replaceChildren(); missList.replaceChildren();
-  const hits = Object.keys(icons).filter(d => icons[d].data).sort();
+  const hits = Object.keys(icons).filter(d => icons[d].data && !(typeof domains[d]?.icon === "string" && domains[d].icon.startsWith("data:"))).sort();
+  $("pinAll").hidden = !hits.length;
   const misses = Object.keys(icons).filter(d => !icons[d].data && !(d in domains)).sort();
   for (const domain of hits) {
     const cell = document.createElement("div");
     cell.className = "cell";
-    cell.title = `${domain}\nfrom ${icons[domain].from || icons[domain].url || "?"}\nclick to forget`;
+    cell.title = `${domain}\nfrom ${icons[domain].from || icons[domain].url || "?"}\nclick to pin as a domain`;
     const av = document.createElement("div");
     av.className = "avatar"; av.dataset.icon = "1"; av.style.backgroundImage = `url("${icons[domain].data}")`;
     const label = document.createElement("div"); label.className = "label"; label.textContent = domain;
-    cell.append(av, label);
-    cell.addEventListener("click", async () => { delete icons[domain]; await browser.storage.local.set({ icons }); renderSettings(); renderIconGrid(); renderDomains(); });
+    const forget = document.createElement("button");
+    forget.type = "button"; forget.className = "forget"; forget.textContent = "×"; forget.title = "Forget this icon (looked up again next time)";
+    forget.addEventListener("click", async e => { e.stopPropagation(); delete icons[domain]; await browser.storage.local.set({ icons }); renderSettings(); renderIconGrid(); renderDomains(); });
+    cell.append(av, label, forget);
+    cell.addEventListener("click", async () => { await pinIcons([domain]); say("pinned " + domain); });
     grid.append(cell);
   }
   $("missHead").hidden = $("missHint").hidden = !misses.length;
@@ -249,6 +259,17 @@ function renderIconGrid() {
     li.append(av, who, buttons);
     missList.append(li);
   }
+}
+
+/* Turn cached icons into domain pins with the picture saved inside: they then
+   travel with Export/Import and never need the network again. */
+async function pinIcons(list) {
+  for (const d of list) {
+    if (!icons[d]?.data) continue;
+    domains[d] = { ...(bundled[d] || {}), ...(domains[d] || {}), icon: icons[d].data };
+  }
+  await saveDomains();
+  renderIconGrid(); renderDomains();
 }
 
 /* ---- people ---- */
@@ -356,14 +377,15 @@ function renderDomains() {
 
     const av = document.createElement("div");
     av.className = "avatar";
-    paint(av, entry, domain, entry.icon === false ? "" : iconOf(domain));
+    const saved = typeof entry.icon === "string" && entry.icon.startsWith("data:") ? entry.icon : "";
+    paint(av, entry, domain, entry.icon === false ? "" : saved || iconOf(domain));
 
     const who = document.createElement("div");
     who.className = "who";
     const name = document.createElement("div"); name.className = "name"; name.textContent = domain;
     if (!isUser) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "bundled"; name.append(t); }
     const iconLine = document.createElement("div"); iconLine.className = "email icon";
-    iconLine.textContent = entry.icon === false ? "icon: none" : typeof entry.icon === "string" && entry.icon ? entry.icon : (iconOf(domain) ? "icon: cached favicon" : "icon: favicon lookup");
+    iconLine.textContent = entry.icon === false ? "icon: none" : saved ? "icon: saved picture" : typeof entry.icon === "string" && entry.icon ? entry.icon : (iconOf(domain) ? "icon: cached favicon" : "icon: favicon lookup");
     iconLine.title = "Click to change the icon URL (empty = favicon lookup, 'none' = never)";
     iconLine.style.cursor = "text";
     iconLine.addEventListener("click", async () => {
@@ -381,14 +403,14 @@ function renderDomains() {
     letters.value = entry.initials || "";
     letters.addEventListener("input", async () => {
       domains[domain] = { ...(domains[domain] || entry), initials: letters.value.toUpperCase() };
-      paint(av, domains[domain], domain, entry.icon === false ? "" : iconOf(domain));
+      paint(av, domains[domain], domain, entry.icon === false ? "" : saved || iconOf(domain));
       await saveDomains();
       if (!isUser) renderDomains();
     });
 
     const hueIn = document.createElement("input");
     hueIn.type = "range"; hueIn.min = 0; hueIn.max = 359; hueIn.value = Number.isFinite(entry.hue) ? entry.hue : 210;
-    hueIn.addEventListener("input", () => { domains[domain] = { ...(domains[domain] || entry), hue: Number(hueIn.value) }; paint(av, domains[domain], domain, entry.icon === false ? "" : iconOf(domain)); });
+    hueIn.addEventListener("input", () => { domains[domain] = { ...(domains[domain] || entry), hue: Number(hueIn.value) }; paint(av, domains[domain], domain, entry.icon === false ? "" : saved || iconOf(domain)); });
     hueIn.addEventListener("change", async () => { await saveDomains(); if (!isUser) renderDomains(); });
 
     const buttons = document.createElement("div");

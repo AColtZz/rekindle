@@ -200,6 +200,8 @@ const avatarStore = {
   /* Cached icon data URL for a host, or "" ; kicks off a fetch when allowed and not cached */
   icon(host, pin, fetcher, noFetch = false) {
     if (!host) return "";
+    // a pin with a saved picture needs no network: always shown, even with lookups off
+    if (pin && typeof pin.icon === "string" && pin.icon.startsWith("data:image/")) return pin.icon;
     const key = baseDomain(host);
     if (!this.settings.favicons) return "";   // the opt-in switch governs every remote icon load, pins included
     if (noFetch) return this.icons[key]?.data || "";   // Junk: show what is cached, never look anything up

@@ -115,6 +115,11 @@ button.ghost:hover { color: var(--fg); background: var(--bg-2); }
 .icon-grid:empty::after { content: "Nothing cached yet."; color: var(--fg-3); grid-column: 1 / -1; text-align: center; padding: 16px; }
 .icon-grid .cell { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: var(--radius); border: 1px solid var(--hairline); background: var(--bg-1); cursor: default; }
 .icon-grid .cell:hover { background: var(--bg-2); }
+.icon-grid .cell { position: relative; }
+.icon-grid .cell .forget { position: absolute; inset-block-start: 4px; inset-inline-end: 4px; inline-size: 18px; block-size: 18px; padding: 0; border-radius: 5px; font-weight: 400; line-height: 1; background: transparent; color: var(--fg-3); opacity: 0; display: grid; place-items: center; }
+.icon-grid .cell:hover .forget { opacity: 1; }
+.icon-grid .cell .forget:hover { background: var(--bg); color: var(--fg); }
+.grid-actions { display: flex; justify-content: flex-end; margin-block-end: 8px; }
 .icon-grid .cell .avatar { inline-size: 40px; block-size: 40px; font-size: 14px; }
 .icon-grid .cell .avatar[data-icon] { background-color: #fff; background-size: 62%; background-repeat: no-repeat; background-position: center; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); color: transparent; }
 .icon-grid .cell .avatar.miss { background: var(--bg-2); color: var(--fg-3); }
