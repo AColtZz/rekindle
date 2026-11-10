@@ -74,7 +74,34 @@ function hue(str) {
 /* Junk/Spam folders never trigger network lookups, and are where the
    delete guard applies (no jump to the next message after Delete). */
 function isJunkFolder(folder) {
-  try { return !!folder && !!(folder.flags & Ci.nsMsgFolderFlags.Junk); } catch (e) { return false; }
+  if (!folder) return false;
+  try { if (folder.flags & Ci.nsMsgFolderFlags.Junk) return true; } catch (e) {}
+  // folders marked as spam on the settings page (servers Betterbird doesn't flag)
+  return avatarStore.spam.folders.includes(folder.URI);
+}
+
+/* Accounts and their folders for the settings page */
+function listMailboxes() {
+  const out = [];
+  for (const account of MailServices.accounts.accounts) {
+    const server = account.incomingServer;
+    if (!server) continue;
+    try { if (server.getBoolValue("hidden")) continue; } catch (e) {}
+    const entry = { key: server.key, name: server.prettyName, type: server.type, folders: [] };
+    let folders = [];
+    try { folders = server.rootFolder.descendants; } catch (e) {}
+    for (const f of folders) {
+      let depth = 0;
+      for (let p = f.parent; p && !p.isServer; p = p.parent) depth++;
+      entry.folders.push({
+        uri: f.URI, name: f.prettyName, depth,
+        junk: !!(f.flags & Ci.nsMsgFolderFlags.Junk),
+        inbox: !!(f.flags & Ci.nsMsgFolderFlags.Inbox),
+      });
+    }
+    out.push(entry);
+  }
+  return out;
 }
 
 function senderDomain(hdr) {
@@ -85,15 +112,28 @@ function senderDomain(hdr) {
   } catch (e) { return ""; }
 }
 
-/* Domains that only ever mailed you in Junk: their cached icons (and misses) are
-   dropped. A domain that also appears in an Inbox keeps its icon. */
+/* No lookups for Junk, nor for accounts/folders excluded on the settings page
+   (right-click > "Don't look up icons here"); a folder exclusion covers its subfolders. */
+function isNoIconFolder(folder) {
+  if (!folder) return false;
+  if (isJunkFolder(folder)) return true;
+  const ex = avatarStore.noicons;
+  try {
+    if (ex.servers.includes(folder.server.key)) return true;
+    return ex.folders.some(u => folder.URI === u || folder.URI.startsWith(u + "/"));
+  } catch (e) { return false; }
+}
+
+/* Domains that only ever mailed you in Junk or excluded mailboxes: their cached
+   icons (and misses) are dropped. A domain that also appears in an Inbox of an
+   included account keeps its icon. */
 function junkOnlyDomains() {
   const junk = new Set(), legit = new Set();
   for (const server of MailServices.accounts.allServers) {
     let folders = [];
     try { folders = server.rootFolder.descendants; } catch (e) { continue; }
     for (const f of folders) {
-      const isJunk = isJunkFolder(f), isInbox = !!(f.flags & Ci.nsMsgFolderFlags.Inbox);
+      const isJunk = isNoIconFolder(f), isInbox = !isJunk && !!(f.flags & Ci.nsMsgFolderFlags.Inbox);
       if (!isJunk && !isInbox) continue;
       let db;
       try { db = f.msgDatabase; } catch (e) { continue; }
@@ -117,6 +157,8 @@ const avatarStore = {
   icons: {},             // domain -> { data, t }
   settings: { favicons: false, iconService: "duckduckgo" },
   muted: { servers: [], folders: [] },
+  noicons: { servers: [], folders: [], names: {} },
+  spam: { folders: [] },     // extra folders treated as Junk
   layout: {},            // name -> true when that feature is hidden
   pinned: {},            // folderURI -> [ { id, subject, author, date } ]
   saveListeners: new Set(),
@@ -481,7 +523,7 @@ class PaneDecorator {
     const hdr = this.hdrFor(row);
     if (hdr && this.win.gFolder && avatarStore.pinnedIds(this.win.gFolder.URI).has(hdr.messageId)) row.dataset.mcPinned = "1";
     else delete row.dataset.mcPinned;
-    this.paintAvatar(avatar, text, email, isJunkFolder(hdr?.folder || this.win.gFolder));
+    this.paintAvatar(avatar, text, email, isNoIconFolder(hdr?.folder || this.win.gFolder));
   }
 
   hdrFor(row) {
@@ -564,6 +606,35 @@ class PaneDecorator {
         avatarStore.save("muted", m);
         this.paintMuteBadges();
         log((list.includes(key) ? "muted " : "unmuted ") + key);
+      });
+    }
+    if (fpc && !doc.getElementById("mc-noicons")) {
+      const item = doc.createXULElement("menuitem");
+      item.id = "mc-noicons";
+      item.setAttribute("type", "checkbox");
+      const mute = doc.getElementById("mc-mute");
+      mute ? mute.after(item) : fpc.append(item);
+      this.onNoIconsShowing = e => {
+        if (e.target !== fpc) return;
+        const f = win.folderPaneContextMenu?.activeFolder;
+        if (!f || !avatarStore.settings.favicons) { item.hidden = true; return; }
+        item.hidden = false;
+        item.setAttribute("label", f.isServer ? "Don't look up icons for this account" : "Don't look up icons for this folder");
+        const on = f.isServer ? avatarStore.noicons.servers.includes(f.server.key) : avatarStore.noicons.folders.includes(f.URI);
+        item.setAttribute("checked", on ? "true" : "false");
+      };
+      fpc.addEventListener("popupshowing", this.onNoIconsShowing);
+      item.addEventListener("command", () => {
+        const f = win.folderPaneContextMenu?.activeFolder;
+        if (!f) return;
+        const n = { servers: [...avatarStore.noicons.servers], folders: [...avatarStore.noicons.folders], names: { ...avatarStore.noicons.names } };
+        const list = f.isServer ? n.servers : n.folders, key = f.isServer ? f.server.key : f.URI;
+        if (list.includes(key)) { list.splice(list.indexOf(key), 1); delete n.names[key]; }
+        else { list.push(key); n.names[key] = f.isServer ? f.server.prettyName : `${f.prettyName} (${f.server.prettyName})`; }
+        avatarStore.noicons = n;
+        avatarStore.save("noicons", n);
+        minimalCards.instance?.purgeIcons("exclusion changed");
+        log((list.includes(key) ? "icon lookups off for " : "icon lookups on for ") + key);
       });
     }
     const mc = doc.getElementById("mailContext");
@@ -672,7 +743,7 @@ class PaneDecorator {
       let email = "";
       try { email = MailServices.headerParser.parseDecodedHeader(author)[0]?.email || ""; } catch (e) {}
       const shown = author.replace(/\s*<[^>]*>/, "").replace(/^"|"$/g, "") || email;
-      this.paintAvatar(avatar, shown, email, isJunkFolder(hdr.folder));
+      this.paintAvatar(avatar, shown, email, isNoIconFolder(hdr.folder));
       const main = doc.createElement("div");
       main.className = "mc-pin-main";
       const sender = doc.createElement("div"); sender.className = "mc-pin-sender"; sender.textContent = shown;
@@ -727,6 +798,8 @@ class PaneDecorator {
     this.folderObserver?.disconnect();
     if (this.onFolderMenuShowing) this.doc.getElementById("folderPaneContext")?.removeEventListener("popupshowing", this.onFolderMenuShowing);
     if (this.onMailMenuShowing) this.doc.getElementById("mailContext")?.removeEventListener("popupshowing", this.onMailMenuShowing);
+    if (this.onNoIconsShowing) this.doc.getElementById("folderPaneContext")?.removeEventListener("popupshowing", this.onNoIconsShowing);
+    this.doc.getElementById("mc-noicons")?.remove();
     if (this.onSelectForPinned) this.win.threadTree?.removeEventListener("select", this.onSelectForPinned);
     this.doc.getElementById("mc-mute")?.remove();
     this.doc.getElementById("mc-pin")?.remove();
@@ -744,6 +817,21 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
     this.decorators = new Map(); // about:3pane window -> PaneDecorator
     this.monitors = new Map();   // messenger window -> tab monitor
     this.abObserver = { observe: () => this.invalidate("address book changed") };
+  }
+
+  /* Drop cached icons of domains seen only in Junk / excluded mailboxes */
+  purgeIcons(reason) {
+    Services.tm.dispatchToMainThread(() => {
+      try {
+        const drop = junkOnlyDomains().filter(d => d in avatarStore.icons);
+        if (!drop.length) { log(`icon purge (${reason}): nothing to drop`); return; }
+        const icons = { ...avatarStore.icons };
+        for (const d of drop) delete icons[d];
+        avatarStore.icons = icons;
+        avatarStore.save("icons", icons);
+        log(`icon purge (${reason}): dropped ${drop.length} (${drop.slice(0, 8).join(", ")}${drop.length > 8 ? ", …" : ""})`);
+      } catch (e) { log("icon purge failed: " + e); }
+    });
   }
 
   invalidate(reason) {
@@ -789,19 +877,14 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
           for (const d of Object.keys(avatarStore.icons)) avatarStore.fetching.delete(d);
           avatarStore.muted = { servers: Array.isArray(data.muted?.servers) ? data.muted.servers : [], folders: Array.isArray(data.muted?.folders) ? data.muted.folders : [] };
           avatarStore.layout = Object.fromEntries(LAYOUT_KEYS.map(k => [k, !!data.layout?.[k]]));
-          if (api.started && !api.junkPurged) {
-            api.junkPurged = true;
-            Services.tm.dispatchToMainThread(() => {
-              try {
-                const drop = junkOnlyDomains().filter(d => d in avatarStore.icons);
-                if (!drop.length) { log("junk icon purge: nothing to drop"); return; }
-                const icons = { ...avatarStore.icons };
-                for (const d of drop) delete icons[d];
-                avatarStore.icons = icons;
-                avatarStore.save("icons", icons);
-                log(`junk icon purge: dropped ${drop.length} (${drop.slice(0, 8).join(", ")}${drop.length > 8 ? ", …" : ""})`);
-              } catch (e) { log("junk icon purge failed: " + e); }
-            });
+          const ni = data.noicons || {};
+          avatarStore.noicons = { servers: Array.isArray(ni.servers) ? ni.servers : [], folders: Array.isArray(ni.folders) ? ni.folders : [], names: ni.names && typeof ni.names === "object" ? ni.names : {} };
+          avatarStore.spam = { folders: Array.isArray(data.spam?.folders) ? data.spam.folders : [] };
+          const exSig = JSON.stringify([avatarStore.noicons.servers, avatarStore.noicons.folders, avatarStore.spam.folders]);
+          if (api.started && api.exSig !== exSig) {
+            const first = api.exSig === undefined;
+            api.exSig = exSig;
+            api.purgeIcons(first ? "startup" : "exclusion changed");
           }
           log("layout hidden: " + (LAYOUT_KEYS.filter(k => avatarStore.layout[k]).join(", ") || "nothing"));
           if (api.started) {
@@ -818,9 +901,19 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
           api.invalidate(`${Object.keys(avatarStore.overrides).length} avatars, ${Object.keys(avatarStore.domains).length} pins, ${hits} icons + ${Object.keys(avatarStore.icons).length - hits} misses, favicons ${avatarStore.settings.favicons ? "on" : "off"}`);
         },
 
+        async listMailboxes() {
+          return listMailboxes();
+        },
+
         async getDefaults() {
           const out = { favicons: false, iconService: "duckduckgo", seed: null, enabled: true, layout: {} };
           try { out.enabled = Services.prefs.getBoolPref(PREF_ENABLED, true); } catch (e) {}
+          try {
+            const servers = Services.prefs.getStringPref("extensions.minimalcards.noicons.servers", "").split(",").map(x => x.trim()).filter(Boolean);
+            const names = {};
+            for (const k of servers) { try { names[k] = MailServices.accounts.getIncomingServer(k).prettyName; } catch (e) { names[k] = k; } }
+            out.noicons = { servers, folders: [], names };
+          } catch (e) { out.noicons = { servers: [], folders: [], names: {} }; }
           for (const k of LAYOUT_KEYS) { try { out.layout[k] = Services.prefs.getBoolPref("extensions.minimalcards.hide." + k, false); } catch (e) { out.layout[k] = false; } }
           try { out.favicons = Services.prefs.getBoolPref(PREF_FAVICONS, false); } catch (e) {}
           try { out.iconService = Services.prefs.getStringPref(PREF_SERVICE, "duckduckgo"); } catch (e) {}

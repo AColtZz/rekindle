@@ -7,8 +7,11 @@
 //   muted    { servers: [serverKey], folders: [folderURI] }     no new-mail alert / sound for these
 //   pinned   { "<folderURI>": [ { id, subject, author, date } ] } messages pinned above the list
 //   layout   { chat, calendar, tasks, spaces, statusbar, localfolders }  true = hidden
+//   noicons  { servers: [serverKey], folders: [folderURI], names: { key: label } }  no icon lookups there
 
-const KEYS = ["avatars", "domains", "icons", "settings", "muted", "pinned", "layout"];
+//   spam     { folders: [folderURI] }   extra folders treated as Junk (no lookups, no jump after delete)
+
+const KEYS = ["avatars", "domains", "icons", "settings", "muted", "pinned", "layout", "noicons", "spam"];
 
 async function push() {
   const data = await browser.storage.local.get(KEYS);
@@ -116,6 +119,7 @@ async function init() {
   // First run: settings from prefs (so an installer can switch favicons on), data from the seed file
   if (!stored.settings) patch.settings = { favicons: !!defaults.favicons, iconService: defaults.iconService || "duckduckgo" };
   if (!stored.layout) patch.layout = defaults.layout || {};
+  if (!stored.noicons) patch.noicons = defaults.noicons || { servers: [], folders: [], names: {} };
   if (defaults.seed && !stored.avatars && !stored.domains) {
     if (defaults.seed.avatars) patch.avatars = defaults.seed.avatars;
     if (defaults.seed.domains) patch.domains = defaults.seed.domains;

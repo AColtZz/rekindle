@@ -5,8 +5,13 @@
       { "name": "start", "type": "function", "async": true, "parameters": [] },
       {
         "name": "setData", "type": "function", "async": true,
-        "description": "Everything from storage: { avatars, domains, icons, settings, muted, pinned, layout }",
+        "description": "Everything from storage: { avatars, domains, icons, settings, muted, pinned, layout, noicons, spam }",
         "parameters": [{ "name": "data", "type": "object", "additionalProperties": { "type": "any" } }]
+      },
+      {
+        "name": "listMailboxes", "type": "function", "async": true,
+        "description": "Accounts with their folders: [{ key, name, type, folders: [{ uri, name, depth, junk, inbox }] }]",
+        "parameters": []
       },
       {
         "name": "getDefaults", "type": "function", "async": true,

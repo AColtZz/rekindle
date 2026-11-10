@@ -22,6 +22,14 @@
     <label class="switch"><input type="checkbox" data-layout="localfolders"><span>Hide Local Folders</span><em class="note">in the folder pane</em></label>
   </section>
 
+  <h2>Mailboxes</h2>
+  <p class="hint">
+    Per account or folder. <b>Spam</b> treats a folder as Junk: no icon lookups, and Delete there doesn't open the
+    next message (folders Betterbird already knows as Junk are ticked and locked). <b>No icons</b> skips icon lookups,
+    handy for busy shared mailboxes. <b>Muted</b> means no alert or sound for new mail. A setting on an account covers all its folders.
+  </p>
+  <section id="mailboxes" class="mailboxes"></section>
+
   <h2>Avatars</h2>
   <p class="hint">
     What shows in the circle next to each sender, in this order: your own picture or letters for that
@@ -46,6 +54,9 @@
         <option value="google">Google first, then DuckDuckGo</option>
       </select>
     </label>
+    <div class="excluded">
+      <span class="hint small">Never looked up: Junk/Spam folders<span id="exList"></span>. Set this per mailbox under <em>Mailboxes</em> above, or by right-clicking it in the folder pane.</span>
+    </div>
     <div class="cache">
       <span id="cacheInfo" class="hint small"></span>
       <button id="clearCache" class="ghost" type="button">Clear icon cache</button>

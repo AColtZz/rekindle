@@ -103,6 +103,105 @@ for (const box of document.querySelectorAll("[data-layout]")) {
   });
 }
 
+/* ---- mailboxes excluded from lookups ---- */
+let noicons = { servers: [], folders: [], names: {} };
+function renderExcluded() {
+  const box = $("exList");
+  box.replaceChildren();
+  for (const [kind, list] of [["servers", noicons.servers], ["folders", noicons.folders]]) {
+    for (const key of list) {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.textContent = noicons.names?.[key] || key;
+      chip.append(button("", "×", async () => {
+        noicons = { ...noicons, [kind]: noicons[kind].filter(k => k !== key), names: { ...noicons.names } };
+        delete noicons.names[key];
+        await browser.storage.local.set({ noicons });
+        renderExcluded();
+      }));
+      chip.lastChild.title = "Look up icons here again";
+      box.append(chip);
+    }
+  }
+}
+
+/* ---- mailboxes: spam / no icons / muted per account or folder ---- */
+let muted = { servers: [], folders: [] }, spam = { folders: [] }, mailboxes = [];
+
+function toggleIn(obj, kind, key, on) {
+  const list = new Set(obj[kind] || []);
+  on ? list.add(key) : list.delete(key);
+  return { ...obj, [kind]: [...list] };
+}
+
+function mbCheckbox(checked, disabled, title, onChange) {
+  const label = document.createElement("label");
+  const box = document.createElement("input");
+  box.type = "checkbox"; box.checked = checked; box.disabled = disabled; box.title = title;
+  box.addEventListener("change", () => onChange(box.checked));
+  label.append(box);
+  return label;
+}
+
+function renderMailboxes() {
+  const root = $("mailboxes");
+  const open = new Set([...root.querySelectorAll("details[open]")].map(d => d.dataset.key));
+  root.replaceChildren();
+  if (!mailboxes.length) { root.textContent = "No accounts found."; return; }
+  const head = document.createElement("div");
+  head.className = "mb-row head";
+  for (const t of ["", "Spam", "No icons", "Muted"]) { const c = document.createElement("span"); c.className = "mb-col"; c.textContent = t; head.append(c); }
+  root.append(head);
+  for (const acc of mailboxes) {
+    const det = document.createElement("details");
+    det.dataset.key = acc.key;
+    det.open = open.has(acc.key);
+    const sum = document.createElement("summary");
+    const row = document.createElement("div");
+    row.className = "mb-row account";
+    const name = document.createElement("span"); name.className = "mb-name"; name.textContent = acc.name;
+    const accNoIcons = noicons.servers.includes(acc.key), accMuted = muted.servers.includes(acc.key);
+    const spacer = document.createElement("span");
+    row.append(name, spacer,
+      mbCheckbox(accNoIcons, false, "No icon lookups for this whole account", async on => {
+        noicons = toggleIn(noicons, "servers", acc.key, on);
+        noicons.names = { ...noicons.names }; on ? (noicons.names[acc.key] = acc.name) : delete noicons.names[acc.key];
+        await browser.storage.local.set({ noicons }); renderExcluded(); renderMailboxes();
+      }),
+      mbCheckbox(accMuted, false, "No alerts or sound for this whole account", async on => {
+        muted = toggleIn(muted, "servers", acc.key, on);
+        await browser.storage.local.set({ muted }); renderMailboxes();
+      }));
+    for (const el of row.querySelectorAll("label")) el.addEventListener("click", e => e.stopPropagation());
+    sum.append(row);
+    det.append(sum);
+    for (const f of acc.folders) {
+      const r = document.createElement("div");
+      r.className = "mb-row folder";
+      const n = document.createElement("span"); n.className = "mb-name";
+      n.style.paddingInlineStart = (14 + f.depth * 16) + "px";
+      n.textContent = f.name + (f.junk ? "  · Junk" : "");
+      const isSpam = f.junk || spam.folders.includes(f.uri);
+      r.append(n,
+        mbCheckbox(isSpam, f.junk, f.junk ? "Betterbird already treats this as Junk" : "Treat this folder as Junk", async on => {
+          spam = toggleIn(spam, "folders", f.uri, on);
+          await browser.storage.local.set({ spam }); renderMailboxes();
+        }),
+        mbCheckbox(accNoIcons || isSpam || noicons.folders.includes(f.uri), accNoIcons || isSpam, accNoIcons ? "Covered by the account setting" : "No icon lookups in this folder", async on => {
+          noicons = toggleIn(noicons, "folders", f.uri, on);
+          noicons.names = { ...noicons.names }; on ? (noicons.names[f.uri] = `${f.name} (${acc.name})`) : delete noicons.names[f.uri];
+          await browser.storage.local.set({ noicons }); renderExcluded(); renderMailboxes();
+        }),
+        mbCheckbox(accMuted || muted.folders.includes(f.uri), accMuted, accMuted ? "Covered by the account setting" : "No alerts or sound for this folder", async on => {
+          muted = toggleIn(muted, "folders", f.uri, on);
+          await browser.storage.local.set({ muted }); renderMailboxes();
+        }));
+      det.append(r);
+    }
+    root.append(det);
+  }
+}
+
 /* ---- settings ---- */
 function renderSettings() {
   $("favicons").checked = !!settings.favicons;
@@ -355,13 +454,21 @@ $("import").addEventListener("click", async () => {
 /* ---- live updates from other tabs / the experiment ---- */
 browser.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
+  if (changes.noicons) { noicons = changes.noicons.newValue || noicons; renderExcluded(); renderMailboxes(); }
+  if (changes.muted) { muted = changes.muted.newValue || muted; renderMailboxes(); }
+  if (changes.spam) { spam = changes.spam.newValue || spam; renderMailboxes(); }
   if (changes.icons) { icons = changes.icons.newValue || {}; renderSettings(); renderIconGrid(); renderDomains(); }
 });
 
 /* ---- init ---- */
 (async () => {
   try { bundled = await (await fetch(browser.runtime.getURL("domains.json"))).json(); delete bundled._comment; } catch (e) { bundled = {}; }
-  const stored = await browser.storage.local.get(["avatars", "domains", "icons", "settings", "layout"]);
+  const stored = await browser.storage.local.get(["avatars", "domains", "icons", "settings", "layout", "noicons"]);
+  noicons = { servers: [], folders: [], names: {}, ...(stored.noicons || {}) };
+  renderExcluded();
+  ({ muted = muted, spam = spam } = await browser.storage.local.get(["muted", "spam"]));
+  try { mailboxes = await browser.minimalCards.listMailboxes(); } catch (e) { mailboxes = []; }
+  renderMailboxes();
   layout = stored.layout || {};
   renderLayout();
   avatars = stored.avatars || {}; domains = stored.domains || {}; icons = stored.icons || {};

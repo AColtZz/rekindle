@@ -44,6 +44,8 @@ user_pref("extensions.minimalcards.hide.chat", true);   // also: calendar, tasks
 
 They are read once, when the add-on has no saved layout yet. After that the settings page is the place to change them.
 
+**Mailboxes** lists every account with its folders and three switches per row. *Spam* treats a folder as Junk (no icon lookups, and Delete there doesn't open the next message); folders Betterbird already flags as Junk are ticked and locked. *No icons* skips icon lookups, for example on a busy shared mailbox, and drops icons that only came from there. *Muted* silences new-mail alerts and sound. A switch on the account covers all its folders. *Muted* and *No icons* are also in the folder pane's right-click menu.
+
 ## Avatars
 
 The circle next to each sender shows the first of these that exists:

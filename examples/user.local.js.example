@@ -19,3 +19,5 @@ user_pref("mail.tabs.firstTab.startupURI", "imap://you%40example.com@imap.exampl
 
 // Betterbird tray: start with the window visible (true = start hidden in the tray, only the tray icon shows)
 // user_pref("mail.startupMinimized", false);
+// Accounts never used for icon lookups, by server key from prefs.js (e.g. a busy shared mailbox); read on first run only
+// user_pref("extensions.minimalcards.noicons.servers", "server4,server5");
