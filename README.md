@@ -32,6 +32,20 @@ scripts/restart.sh          # quits the client, installs, relaunches
 
 The `local/` folder is git-ignored. Put anything that names your accounts there: hidden folders, Exchange trash folder name, server keys, the favicon opt-in.
 
+### Windows
+
+Quit Betterbird first (*File → Exit*), then in PowerShell from the repo folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1
+```
+
+`scripts\install.ps1` does what `install.sh` does: theme, `user.js`, add-on, toolbar layout. It looks for the profile in `%APPDATA%\Betterbird`, then `%APPDATA%\Thunderbird`; pass `-ProfileDir "C:\path\to\profile"` to choose one, or `-PrintProfile` to see which it picks. It needs nothing beyond the built-in Windows PowerShell. With Python installed it also records the original profile state, like the Linux installer. `-ExecutionPolicy Bypass` applies to this one run only. Run it again after every `git pull`.
+
+`restart.sh`, `toggle.sh` and the demo are Linux-only. To undo on Windows, restore the files from `backup\` and remove `extensions\cards@betterbird-minimal.xpi` from the profile. The title-bar buttons are styled for GTK and look different on Windows.
+
+**Moving an existing setup from Linux.** Copy the profile once, with Betterbird closed on both machines, leaving out `ImapMail\` (the mail downloads again from the server). Then run the installer on Windows. Don't keep the two profiles in sync; Betterbird does not support two machines sharing one profile. OAuth2 accounts (Microsoft 365, Gmail) ask you to sign in again.
+
 ## Settings page
 
 Open it from the **≡ menu → Betterbird Minimal**, by right-clicking any avatar in the message list, or via *Add-ons* → *Betterbird Minimal Cards* → *Options*. Every change applies immediately.
@@ -102,7 +116,7 @@ The accounts are POP3 with *check for new mail* off and the profile starts in of
 | `theme/in-content.css` | Settings, Address Book, Account Settings, dialogs |
 | `theme/user.js` | prefs applied at every start |
 | `addon/` | the MailExtension: `api/implementation.js` (experiment, runs in the mail window), `background.js` (storage, icon fetches), `options.*` (Avatars page), `content/cards.css` (card layout), `domains.json` (bundled pins) |
-| `scripts/install.sh` | install into a profile (theme, prefs, window state, add-on) |
+| `scripts/install.sh`, `scripts/install.ps1` | install into a profile (theme, prefs, window state, add-on); `.ps1` is the Windows version |
 | `scripts/restart.sh` | quit, install, relaunch |
 | `scripts/toggle.sh`, `scripts/profile_state.py` | switch the theme off and on; records and restores the original profile state |
 | `scripts/demo.sh`, `demo/` | demo profile |
