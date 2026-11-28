@@ -78,6 +78,16 @@ Avatars are set on the settings page; right-clicking an avatar opens it with tha
 - **Cached icons → pins**: click a cached icon (or *Pin all as domains*) to turn it into a domain pin with the picture saved inside. Saved pictures show without any network, even with lookups off, and travel with Export/Import. The × on a cached icon forgets it instead.
 - **Export JSON / Import JSON** back up people, pins and settings, pictures included. The icon cache is left out; it rebuilds itself. A JSON file can also seed a fresh profile: `user_pref("extensions.minimalcards.seedFile", "/absolute/path/avatars.json");`.
 
+## Syncing remote-content allows
+
+Betterbird remembers *Allow remote content from <sender>* per machine. The add-on mirrors that list into an address book named **Remote content**: allowing a sender adds a contact there, deleting the contact revokes the allow. Make that book a CardDAV book on your own server (Radicale, Nextcloud, …) and add it on every machine, and they all share one list, in both directions.
+
+1. Create an address book called `Remote content` on your CardDAV server.
+2. In Betterbird: *Address Book → New Address Book → Add CardDAV Address Book*, pick that book. Repeat on each machine.
+3. Restart Betterbird. The first sync merges what each machine already allowed.
+
+Contacts there only need an email address. A different book name can be set with `user_pref("extensions.minimalcards.remoteBook", "My allows");`. Removing many entries at once (an emptied or re-added book, cleared permissions) is not passed on: the add-on keeps the union instead, so a mistake cannot wipe the other machines. Without a book of that name the sync stays idle. The last synced list is kept in `minimalcards-remote-sync.json` in the profile.
+
 ## Pinned messages
 
 Right-click a message and choose **Pin to top**. Pinned messages appear in a *Pinned* section above the list of that folder, newest pin first, with the same avatar, sender and subject as a card. Click one to jump to it in the list; the × on hover unpins it, as does **Unpin from top** in the context menu. Pinned rows in the list carry a small pin on their avatar. Pins are per folder and survive restarts; a pinned message that is moved or deleted simply disappears from the section until it comes back.
@@ -121,6 +131,7 @@ The accounts are POP3 with *check for new mail* off and the profile starts in of
 | `scripts/toggle.sh`, `scripts/profile_state.py` | switch the theme off and on; records and restores the original profile state |
 | `scripts/demo.sh`, `demo/` | demo profile |
 | `scripts/hide-folder.sh` | CSS rule for hiding one folder |
+| `scripts/release.sh` | publish the add-on to the update feed |
 | `examples/` | templates for `local/` |
 | `local/` | your overrides (git-ignored) |
 | `backup/` | copies of replaced profile files and the client log (git-ignored) |
@@ -151,9 +162,16 @@ What a `userChrome.css` theme can and cannot do, measured against a typical mode
 | tag names as chips on the card | add-on | done |
 | pinned messages above the list | add-on | done |
 | mute notifications per account / folder | add-on | done |
+| remote-content allows shared between machines | add-on + CardDAV | done |
 | preview snippet under the subject | no | not in this build's card markup |
 | reply composed inline in the right column | no | compose is always a separate window |
 | translucent, blurred window | no | GTK draws opaque windows |
+
+## Updates
+
+From 0.13.0 the add-on updates itself. Betterbird checks [`betterbird-minimal-updates`](https://github.com/AColtZz/betterbird-minimal-updates) about once a day and installs a newer version on its own; *Add-ons → gear → Check for Updates* does it at once. That repository holds only `updates.json` and the `.xpi` files.
+
+To publish a version: bump `version` in `addon/manifest.json`, commit, run `scripts/release.sh`. Theme CSS and `user.js` are not part of the add-on, so changes there still need `scripts/restart.sh` (Linux) or `scripts\install.ps1` (Windows).
 
 ## Turning it off and on
 

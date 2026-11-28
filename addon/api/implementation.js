@@ -17,6 +17,7 @@ var { ExtensionSupport } = ChromeUtils.importESModule("resource:///modules/Exten
 var { MailServices } = ChromeUtils.importESModule("resource:///modules/MailServices.sys.mjs");
 var { NetUtil } = ChromeUtils.importESModule("resource://gre/modules/NetUtil.sys.mjs");
 var { MailNotificationManager } = ChromeUtils.importESModule("resource:///modules/MailNotificationManager.sys.mjs");
+var { AddrBookCard } = ChromeUtils.importESModule("resource:///modules/AddrBookCard.sys.mjs");
 
 const LISTENER_ID = "cards@betterbird-minimal";
 const STYLE_ID = "mc-style";
@@ -814,6 +815,146 @@ class PaneDecorator {
   }
 }
 
+/* Remote-content sync. Betterbird keeps "allow remote content from <sender>" as a
+   permission per address. These are mirrored into an address book (default name
+   "Remote content", pref extensions.minimalcards.remoteBook); when that book is a
+   CardDAV book, every machine that subscribes to it shares the same allow list.
+   Three-way merge against the set seen at the last sync (a JSON file in the profile):
+   new on either side is added to the other, removed on either side is removed from
+   the other. A mass removal (book emptied or re-added, permissions cleared) is not
+   propagated; the union is kept instead.                                        */
+const REMOTE_PREFIX = "chrome://messenger/content/email=";
+const PREF_REMOTE_BOOK = "extensions.minimalcards.remoteBook";
+const REMOTE_TOPICS = ["perm-changed", "addrbook-contact-created", "addrbook-contact-updated", "addrbook-contact-deleted",
+  "addrbook-contacts-created", "addrbook-directory-created", "addrbook-reloaded"];
+
+const remoteSync = {
+  timer: null,
+  running: false,
+  again: false,
+  statePath: () => PathUtils.join(PathUtils.profileDir, "minimalcards-remote-sync.json"),
+
+  bookName() {
+    try { return Services.prefs.getStringPref(PREF_REMOTE_BOOK, "Remote content").trim(); } catch (e) { return "Remote content"; }
+  },
+  book() {
+    const name = this.bookName().toLowerCase();
+    if (!name) return null;
+    return MailServices.ab.directories.find(d => d.dirName.trim().toLowerCase() === name) || null;
+  },
+  // { lowercased address: address as written }
+  permitted() {
+    const out = new Map();
+    for (const p of Services.perms.getAllByTypes(["image"])) {
+      if (p.capability !== Services.perms.ALLOW_ACTION) continue;
+      const o = p.principal.origin;
+      if (!o.startsWith(REMOTE_PREFIX)) continue;
+      const addr = o.slice(REMOTE_PREFIX.length);
+      if (addr.includes("@")) out.set(addr.toLowerCase(), addr);
+    }
+    return out;
+  },
+  listed(book) {
+    const out = new Map();   // lowercased address -> [cards]
+    for (const card of book.childCards) {
+      if (card.isMailList) continue;
+      const addrs = card.emailAddresses?.length ? card.emailAddresses : [card.primaryEmail];
+      for (const a of addrs) {
+        if (!a || !a.includes("@")) continue;
+        const k = a.toLowerCase();
+        if (!out.has(k)) out.set(k, { addr: a, cards: [] });
+        out.get(k).cards.push(card);
+      }
+    }
+    return out;
+  },
+  principal(addr) {
+    return Services.scriptSecurityManager.createContentPrincipal(Services.io.newURI(REMOTE_PREFIX + addr), {});
+  },
+
+  schedule(delay = 2000) {
+    if (this.timer) this.timer.cancel();
+    this.timer = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
+    this.timer.initWithCallback(() => { this.timer = null; this.kick(); }, delay, Ci.nsITimer.TYPE_ONE_SHOT);
+  },
+  // One run at a time; changes that arrive meanwhile (including our own writes) cause one more run,
+  // which finds nothing to do
+  async kick() {
+    if (this.running) { this.again = true; return; }
+    this.running = true;
+    try { await this.run(); } catch (e) { log("remote sync failed: " + e + "\n" + e.stack); }
+    this.running = false;
+    if (this.again) { this.again = false; this.schedule(); }
+  },
+
+  async run() {
+    const book = this.book();
+    if (!book) { if (!this.missingLogged) log(`remote sync: no address book named "${this.bookName()}", idle`); this.missingLogged = true; return; }
+    this.missingLogged = false;
+    if (book.readOnly) { log(`remote sync: book "${book.dirName}" is read-only`); return; }
+    let last = null;
+    try {
+      const state = await IOUtils.readJSON(this.statePath());
+      if (state.uid === book.UID) last = new Set(state.synced || []);   // a re-added book starts fresh (union)
+    } catch (e) {}
+    const perms = this.permitted();
+    const cards = this.listed(book);
+    const toBook = [], toPerms = [], fromBook = [], fromPerms = [];
+    for (const [k, addr] of perms) if (!cards.has(k) && !last?.has(k)) toBook.push(addr);
+    for (const [k, c] of cards) if (!perms.has(k) && !last?.has(k)) toPerms.push(c.addr);
+    if (last) {
+      for (const k of last) {
+        const inPerms = perms.has(k), inBook = cards.has(k);
+        if (inPerms && !inBook) fromPerms.push(perms.get(k));   // removed from the book (here or elsewhere)
+        else if (!inPerms && inBook) fromBook.push(k);         // allow revoked on this machine
+      }
+      // A book that was emptied or permissions that were cleared must not wipe the other side
+      const massive = n => n > 10 && n > last.size / 2;
+      if (massive(fromPerms.length)) { log(`remote sync: ${fromPerms.length} senders missing from the book, keeping them`); toBook.push(...fromPerms.splice(0)); }
+      if (massive(fromBook.length)) { log(`remote sync: ${fromBook.length} allows missing here, keeping them`); toPerms.push(...fromBook.splice(0).map(k => cards.get(k).addr)); }
+    }
+    for (const addr of toPerms) Services.perms.addFromPrincipal(this.principal(addr), "image", Services.perms.ALLOW_ACTION);
+    for (const addr of fromPerms) Services.perms.removeFromPrincipal(this.principal(addr), "image");
+    for (const addr of toBook) {
+      const card = new AddrBookCard();
+      card.primaryEmail = addr;
+      card.displayName = addr;
+      book.addCard(card);
+    }
+    const gone = new Set(fromBook);
+    const drop = [...new Set(fromBook.flatMap(k => cards.get(k).cards))];
+    if (drop.length) book.deleteCards(drop);
+    for (const a of fromPerms) gone.add(a.toLowerCase());
+    const synced = [...new Set([...perms.keys(), ...cards.keys(), ...toBook.map(a => a.toLowerCase())])].filter(k => !gone.has(k)).sort();
+    await IOUtils.writeJSON(this.statePath(), { uid: book.UID, book: book.dirName, synced });
+    const n = toBook.length + toPerms.length + fromBook.length + fromPerms.length;
+    if (n || !this.ranOnce) log(`remote sync with "${book.dirName}": ${synced.length} senders` + (n ? `, +${toPerms.length} allowed, -${fromPerms.length} revoked, +${toBook.length} / -${drop.length} cards` : ", in step"));
+    this.ranOnce = true;
+  },
+
+  observe(subject, topic, data) {
+    if (topic === "perm-changed") {
+      try {
+        const p = subject?.QueryInterface(Ci.nsIPermission);
+        if (p && (p.type !== "image" || !p.principal.origin.startsWith(REMOTE_PREFIX))) return;
+      } catch (e) {}   // "cleared" has no subject
+    } else if (topic.startsWith("addrbook-contact")) {
+      const book = this.book();
+      if (!book || data !== book.UID) return;
+    }
+    this.schedule();
+  },
+
+  start() {
+    for (const t of REMOTE_TOPICS) Services.obs.addObserver(this, t);
+    this.schedule(5000);   // after startup, once address books and CardDAV caches are loaded
+  },
+  stop() {
+    for (const t of REMOTE_TOPICS) { try { Services.obs.removeObserver(this, t); } catch (e) {} }
+    this.timer?.cancel(); this.timer = null;
+  },
+};
+
 var minimalCards = class extends ExtensionCommon.ExtensionAPI {
   constructor(extension) {
     super(extension);
@@ -866,6 +1007,7 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
             });
             for (const t of AB_TOPICS) Services.obs.addObserver(api.abObserver, t);
             installMuteHook();
+            remoteSync.start();
             log("started, css " + css.length + " bytes");
           } catch (e) {
             log("start failed: " + e + "\n" + e.stack);
@@ -1018,6 +1160,7 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
     for (const [, d] of this.decorators) d.stop();
     this.decorators.clear();
     removeMuteHook();
+    remoteSync.stop();
     avatarStore.editListeners.clear();
     avatarStore.iconListeners.clear();
     avatarStore.saveListeners.clear();
