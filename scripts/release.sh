@@ -36,3 +36,14 @@ SHA=$(gh api "repos/$FEED/contents/updates.json" -q .sha 2>/dev/null || true)
 gh api -X PUT "repos/$FEED/contents/updates.json" -f message="v$V" -f content="$(base64 -w0 "$FEED_JSON")" \
   ${SHA:+-f sha="$SHA"} >/dev/null
 echo "released v$V: https://github.com/$FEED/releases/tag/v$V"
+
+# Windows bundle in this (private) repo: everything install.ps1 needs, no git required on the PC
+if [[ -z "${SKIP_WINDOWS:-}" ]]; then
+  WIN="$REPO/dist/betterbird-minimal-windows.zip"
+  git -C "$REPO" archive --format=zip --prefix=betterbird-minimal/ -o "$WIN" HEAD \
+    theme addon examples scripts/install.ps1 scripts/profile_state.py README.md LICENSE
+  gh release create "v$V" "$WIN" "$XPI" --repo "$(git -C "$REPO" remote get-url origin | sed -E 's#.*github.com[:/](.*)\.git$#\1#; s#.*github.com[:/]##')" \
+    --target "$(git -C "$REPO" rev-parse HEAD)" --title "v$V" \
+    --notes "Windows: download betterbird-minimal-windows.zip, unzip, put your local folder next to scripts, quit Betterbird, run powershell -ExecutionPolicy Bypass -File scripts\\install.ps1 in the unzipped folder." >/dev/null
+  echo "windows bundle: v$V in the private repo"
+fi
