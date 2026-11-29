@@ -30,6 +30,17 @@
   </p>
   <section id="mailboxes" class="mailboxes"></section>
 
+  <h2>Contacts</h2>
+  <section class="card settings">
+    <label class="switch"><input id="moveContacts" type="checkbox"><span>Move new contacts into a synced address book</span></label>
+    <p class="hint small">
+      The star next to a sender always saves to the local <em>Personal Address Book</em>, which stays on this machine.
+      With this on, everything there moves into the book below within a few seconds, so it syncs (for example a CardDAV
+      book on your own server). Mailing lists stay where they are; a contact the book already has is left alone.
+    </p>
+    <label class="inline">Address book <input id="contactsBook" type="text" placeholder="Contacts" spellcheck="false"></label>
+  </section>
+
   <h2>Avatars</h2>
   <p class="hint">
     What shows in the circle next to each sender, in this order: your own picture or letters for that

@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Betterbird Minimal Cards",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "Avatars (initials, contact photos or your own pictures), selection checkboxes and tag chips in the message list, for the Betterbird Minimal theme.",
   "author": "AColtZz",
   "browser_specific_settings": {

@@ -206,12 +206,16 @@ function renderMailboxes() {
 function renderSettings() {
   $("favicons").checked = !!settings.favicons;
   $("iconService").value = settings.iconService || "duckduckgo";
+  $("moveContacts").checked = !!settings.moveContacts;
+  $("contactsBook").value = settings.contactsBook || "";
   const n = Object.keys(icons).length, hits = Object.values(icons).filter(i => i.data).length;
   const bytes = Object.values(icons).reduce((a, i) => a + (i.data ? i.data.length : 0), 0);
   $("cacheInfo").textContent = n ? `${hits} icons cached (${Math.round(bytes / 1024)} KB), ${n - hits} domains without one` : "Nothing cached yet.";
 }
 $("favicons").addEventListener("change", async () => { settings.favicons = $("favicons").checked; await saveSettings(); say(settings.favicons ? "icon lookup on" : "icon lookup off"); });
 $("iconService").addEventListener("change", async () => { settings.iconService = $("iconService").value; await saveSettings(); });
+$("moveContacts").addEventListener("change", async () => { settings.moveContacts = $("moveContacts").checked; await saveSettings(); say(settings.moveContacts ? "new contacts move to " + (settings.contactsBook || "Contacts") : "contacts stay where they are"); });
+$("contactsBook").addEventListener("change", async () => { settings.contactsBook = $("contactsBook").value.trim(); await saveSettings(); });
 $("pinAll").addEventListener("click", async () => {
   const list = Object.keys(icons).filter(d => icons[d].data && !(typeof domains[d]?.icon === "string" && domains[d].icon.startsWith("data:")));
   if (!list.length) return;

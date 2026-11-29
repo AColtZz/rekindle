@@ -88,6 +88,10 @@ Betterbird remembers *Allow remote content from <sender>* per machine. The add-o
 
 Contacts there only need an email address. A different book name can be set with `user_pref("extensions.minimalcards.remoteBook", "My allows");`. Removing many entries at once (an emptied or re-added book, cleared permissions) is not passed on: the add-on keeps the union instead, so a mistake cannot wipe the other machines. Without a book of that name the sync stays idle. The last synced list is kept in `minimalcards-remote-sync.json` in the profile.
 
+## Moving contacts into a synced book
+
+The star next to a sender in the message header always saves to the local *Personal Address Book*, which never leaves the machine. On the settings page, under **Contacts**, switch on *Move new contacts into a synced address book* and name the book (default `Contacts`). Everything in Personal Address Book, existing contacts included, then moves there within a few seconds, and every new one follows. Mailing lists and their members stay put; a contact whose addresses the target already has is left where it is. Before the settings page is used, `extensions.minimalcards.moveContacts` and `extensions.minimalcards.contactsBook` in `local/user.local.js` set the same.
+
 ## Pinned messages
 
 Right-click a message and choose **Pin to top**. Pinned messages appear in a *Pinned* section above the list of that folder, newest pin first, with the same avatar, sender and subject as a card. Click one to jump to it in the list; the × on hover unpins it, as does **Unpin from top** in the context menu. Pinned rows in the list carry a small pin on their avatar. Pins are per folder and survive restarts; a pinned message that is moved or deleted simply disappears from the section until it comes back.

@@ -955,6 +955,75 @@ const remoteSync = {
   },
 };
 
+/* Contact mover. Betterbird's "Add to Address Book" (the star in the message header) always
+   writes to the local Personal Address Book, which never syncs. With the setting on, every
+   contact there is moved into a chosen address book (a CardDAV book shared between machines).
+   Mailing lists and their members stay put; a contact whose addresses all exist in the
+   target already is left alone rather than merged.
+   Setting: settings.moveContacts / settings.contactsBook, or before the settings page is
+   used: prefs extensions.minimalcards.moveContacts / extensions.minimalcards.contactsBook. */
+const PAB_URI = "jsaddrbook://abook.sqlite";
+const contactMover = {
+  timer: null,
+  missing: "",
+  config() {
+    const s = avatarStore.settings || {};
+    let on = s.moveContacts, book = s.contactsBook;
+    if (on === undefined) { try { on = Services.prefs.getBoolPref("extensions.minimalcards.moveContacts", false); } catch (e) { on = false; } }
+    if (!book) { try { book = Services.prefs.getStringPref("extensions.minimalcards.contactsBook", ""); } catch (e) {} }
+    return { on: !!on, book: (book || "Contacts").trim() };
+  },
+  source() { try { return MailServices.ab.getDirectory(PAB_URI); } catch (e) { return null; } },
+  target(name, src) {
+    const n = name.toLowerCase();
+    return MailServices.ab.directories.find(d => d !== src && d.URI !== PAB_URI && d.dirName.trim().toLowerCase() === n) || null;
+  },
+  schedule(delay = 1500) {
+    if (this.timer) this.timer.cancel();
+    this.timer = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
+    this.timer.initWithCallback(() => { this.timer = null; try { this.run(); } catch (e) { log("contact move failed: " + e + "\n" + e.stack); } },
+      delay, Ci.nsITimer.TYPE_ONE_SHOT);
+  },
+  run() {
+    const { on, book } = this.config();
+    if (!on) return;
+    const src = this.source();
+    if (!src) return;
+    const dst = this.target(book, src);
+    if (!dst) { if (this.missing !== book) log(`contact move: no address book named "${book}"`); this.missing = book; return; }
+    this.missing = "";
+    if (dst.readOnly) { log(`contact move: "${dst.dirName}" is read-only`); return; }
+    const inList = new Set();
+    for (const list of src.childNodes) for (const c of list.childCards) inList.add(c.UID);
+    const have = new Set();
+    for (const c of dst.childCards) if (!c.isMailList) for (const e of c.emailAddresses) have.add(e.toLowerCase());
+    const moved = [];
+    let kept = 0;
+    for (const card of src.childCards) {
+      if (card.isMailList || inList.has(card.UID)) continue;
+      const emails = card.emailAddresses.map(e => e.toLowerCase());
+      if (emails.length && emails.every(e => have.has(e))) { kept++; continue; }
+      dst.addCard(card);
+      moved.push(card);
+      for (const e of emails) have.add(e);
+    }
+    if (moved.length) src.deleteCards(moved);
+    if (moved.length || kept) log(`contact move: ${moved.length} moved to "${dst.dirName}"` + (kept ? `, ${kept} left (already there)` : ""));
+  },
+  observe(subject, topic, data) {
+    const src = this.source();
+    if (src && data === src.UID && this.config().on) this.schedule();
+  },
+  start() {
+    for (const t of ["addrbook-contact-created", "addrbook-contacts-created"]) Services.obs.addObserver(this, t);
+    this.schedule(6000);
+  },
+  stop() {
+    for (const t of ["addrbook-contact-created", "addrbook-contacts-created"]) { try { Services.obs.removeObserver(this, t); } catch (e) {} }
+    this.timer?.cancel(); this.timer = null;
+  },
+};
+
 var minimalCards = class extends ExtensionCommon.ExtensionAPI {
   constructor(extension) {
     super(extension);
@@ -1008,6 +1077,7 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
             for (const t of AB_TOPICS) Services.obs.addObserver(api.abObserver, t);
             installMuteHook();
             remoteSync.start();
+            contactMover.start();
             log("started, css " + css.length + " bytes");
           } catch (e) {
             log("start failed: " + e + "\n" + e.stack);
@@ -1041,7 +1111,10 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
           }
           avatarStore.pinned = Object.fromEntries(Object.entries(data.pinned || {}).filter(([, v]) => Array.isArray(v)));
           const s = data.settings || {};
-          avatarStore.settings = { favicons: !!s.favicons, iconService: ICON_SERVICES[s.iconService] ? s.iconService : "duckduckgo" };
+          avatarStore.settings = { favicons: !!s.favicons, iconService: ICON_SERVICES[s.iconService] ? s.iconService : "duckduckgo",
+            moveContacts: typeof s.moveContacts === "boolean" ? s.moveContacts : undefined,
+            contactsBook: typeof s.contactsBook === "string" ? s.contactsBook : "" };
+          if (api.started) contactMover.schedule(500);
           const hits = Object.values(avatarStore.icons).filter(i => i.data).length;
           const misses = Object.entries(avatarStore.icons).filter(([, i]) => !i.data).map(([d, i]) => d + " (" + (i.url || "?") + ")");
           if (misses.length) log("icon misses: " + misses.join(", "));
@@ -1161,6 +1234,7 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
     this.decorators.clear();
     removeMuteHook();
     remoteSync.stop();
+    contactMover.stop();
     avatarStore.editListeners.clear();
     avatarStore.iconListeners.clear();
     avatarStore.saveListeners.clear();
