@@ -959,7 +959,7 @@ const remoteSync = {
    writes to the local Personal Address Book, which never syncs. With the setting on, every
    contact there is moved into a chosen address book (a CardDAV book shared between machines).
    Mailing lists and their members stay put; a contact whose addresses all exist in the
-   target already is left alone rather than merged.
+   target already, or whose UID the target already has, is left alone rather than merged.
    Setting: settings.moveContacts / settings.contactsBook, or before the settings page is
    used: prefs extensions.minimalcards.moveContacts / extensions.minimalcards.contactsBook. */
 const PAB_URI = "jsaddrbook://abook.sqlite";
@@ -995,14 +995,19 @@ const contactMover = {
     if (dst.readOnly) { log(`contact move: "${dst.dirName}" is read-only`); return; }
     const inList = new Set();
     for (const list of src.childNodes) for (const c of list.childCards) inList.add(c.UID);
-    const have = new Set();
-    for (const c of dst.childCards) if (!c.isMailList) for (const e of c.emailAddresses) have.add(e.toLowerCase());
+    // A card whose UID the target already holds came from another machine's copy of this profile:
+    // adding it would overwrite that (possibly newer) contact on the server, so it stays here
+    const have = new Set(), uids = new Set();
+    for (const c of dst.childCards) {
+      uids.add(c.UID);
+      if (!c.isMailList) for (const e of c.emailAddresses) have.add(e.toLowerCase());
+    }
     const moved = [];
     let kept = 0;
     for (const card of src.childCards) {
       if (card.isMailList || inList.has(card.UID)) continue;
       const emails = card.emailAddresses.map(e => e.toLowerCase());
-      if (emails.length && emails.every(e => have.has(e))) { kept++; continue; }
+      if (uids.has(card.UID) || (emails.length && emails.every(e => have.has(e)))) { kept++; continue; }
       dst.addCard(card);
       moved.push(card);
       for (const e of emails) have.add(e);
