@@ -31,7 +31,7 @@ browser.storage.onChanged.addListener((changes, area) => {
 
 // Right-click on an avatar opens the editor with that sender pre-filled.
 // The app-menu entry fires it with an empty address: just open the page.
-browser.minimalCards.onEditRequested.addListener(async (email, name) => {
+async function openSettings(email, name) {
   const url = browser.runtime.getURL("options.html") +
     (email ? "?email=" + encodeURIComponent(email) + "&name=" + encodeURIComponent(name) : "");
   try {
@@ -39,7 +39,10 @@ browser.minimalCards.onEditRequested.addListener(async (email, name) => {
     if (tab) { await browser.tabs.update(tab.id, { url, active: true }); return; }
   } catch (e) {}
   await browser.tabs.create({ url });
-});
+}
+browser.minimalCards.onEditRequested.addListener(openSettings);
+// Toolbar button (Customize toolbar: "Rekindle"): opens the settings page
+browser.browserAction.onClicked.addListener(() => openSettings());
 
 // Mute / pin state is edited from the mail window and saved here.
 browser.minimalCards.onSave.addListener(async (key, value) => {

@@ -37,6 +37,11 @@
     "browser_style": false,
     "open_in_tab": true
   },
+  "browser_action": {
+    "default_title": "Rekindle settings",
+    "default_label": "Rekindle",
+    "default_icon": "icons/rekindle-button.svg"
+  },
   "experiment_apis": {
     "minimalCards": {
       "schema": "api/schema.json",
@@ -162,5 +167,10 @@
       },
       "description": "Open the quick compose window"
     }
+  },
+  "icons": {
+    "32": "icons/rekindle.svg",
+    "48": "icons/rekindle.svg",
+    "96": "icons/rekindle.svg"
   }
 }

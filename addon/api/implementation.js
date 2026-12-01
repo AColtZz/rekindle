@@ -1615,6 +1615,7 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
           api.started = true;
           try {
             const css = await readText(context.extension.rootURI.resolve("content/cards.css"));
+            api.iconURL = context.extension.rootURI.resolve("icons/rekindle-line.svg");
             try {
               const bundled = JSON.parse(await readText(context.extension.rootURI.resolve("domains.json")));
               delete bundled._comment;
@@ -1814,6 +1815,14 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
         for (const fire of avatarStore.editListeners) { try { fire.async("", ""); } catch (e) {} }
       });
       addons.after(b);
+      // line icon in the menu's text colour, like the other entries: the SVG is used as a mask
+      // (context-fill does not reach add-on images). A sheet, because the panel builds the icon late.
+      if (this.iconURL) {
+        this.menuSheet = "data:text/css," + encodeURIComponent(
+          `#mc-appmenu > .toolbarbutton-icon{list-style-image:none;background-color:currentColor;` +
+          `mask:url("${this.iconURL}") center/16px 16px no-repeat}`);
+        try { win.windowUtils.loadSheetUsingURIString(this.menuSheet, win.windowUtils.AUTHOR_SHEET); } catch (e) {}
+      }
     }
     const handle = tab => {
       if (tab.mode?.name !== "mail3PaneTab" || !tab.chromeBrowser) return;
@@ -1843,6 +1852,7 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
 
   detachWindow(win) {
     win.document.getElementById("mc-appmenu")?.remove();
+    if (this.menuSheet) { try { win.windowUtils.removeSheetUsingURIString(this.menuSheet, win.windowUtils.AUTHOR_SHEET); } catch (e) {} }
     for (const k of LAYOUT_KEYS) win.document.documentElement?.removeAttribute("mc-hide-" + k);
     const tabmail = win.document.getElementById("tabmail");
     const monitor = this.monitors.get(win);
