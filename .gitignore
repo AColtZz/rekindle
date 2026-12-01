@@ -6,3 +6,8 @@ dist/
 demo/profile/
 demo/betterbird-demo.log
 demo/demo.pid
+
+# Conversations build (vendored source in conversations/)
+conversations/node_modules/
+conversations/dist/
+conversations/conversations.xpi

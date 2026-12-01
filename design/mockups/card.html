@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card — Betterbird Minimal mockup</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="cards.css">
+<style>
+  main { max-width: 1100px; margin: 0 auto; padding: 28px 24px 60px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .lede { color: var(--fg-3); margin: 0 0 28px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+  h2 { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); margin: 0 0 10px; }
+  .pane { background: var(--bg-0); border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden; inline-size: 440px; max-inline-size: 100%; }
+  .anatomy { margin-top: 36px; }
+  .anatomy ol { color: var(--fg-2); padding-inline-start: 20px; line-height: 1.7; }
+  .anatomy b { color: var(--fg-0); }
+  @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-sliders="card-gap:0:20:6,card-pad:2:20:10,card-radius:0:20:10,avatar:24:48:34">
+<main>
+  <h1>Card</h1>
+  <p class="lede">One mail in the list. Every state side by side; drag the sliders above to try gap, padding, radius and avatar size. Hover a card for the star.</p>
+
+  <div class="grid">
+    <section>
+      <h2>Gapped cards</h2>
+      <div class="pane"><div class="cardlist">
+        <div class="card unread">
+          <div class="lead"><span class="dot"></span></div>
+          <div class="av" style="--h:212">LV</div>
+          <div class="from"><span>Lena Visser</span></div><div class="date">10:42</div>
+          <div class="subj"><span>Planning for the spring campaign</span></div>
+          <div class="meta"><span class="i i-star ghost"></span></div>
+        </div>
+        <div class="card selected">
+          <div class="lead"></div>
+          <div class="av icon">▲</div>
+          <div class="from"><span>Northwind Hosting</span></div><div class="date">09:15</div>
+          <div class="subj"><span>Your invoice for November</span><span class="chip" style="--c:#30d158">Paid</span></div>
+          <div class="meta"><span class="i i-clip"></span><span class="i i-star-f"></span></div>
+        </div>
+        <div class="card">
+          <div class="lead"><button class="toggle collapsed" title="Show 4 mails"><span class="i i-chev"></span></button></div>
+          <div class="av" style="--h:32">MB</div>
+          <div class="from"><span>Mark Bakker, Sara de Wit</span></div><div class="date">Yesterday</div>
+          <div class="subj"><span>Re: Website feedback round 2</span></div>
+          <div class="meta"><span class="i i-star ghost"></span></div>
+        </div>
+        <div class="card">
+          <div class="lead"></div>
+          <div class="av" style="--h:280">OS</div>
+          <div class="from"><span>Office Supplies Co.</span></div><div class="date">Mon</div>
+          <div class="subj"><span>Your order has shipped</span><span class="chip" style="--c:#ff9f0a">Orders</span></div>
+          <div class="meta"><span class="i i-pin"></span></div>
+        </div>
+      </div></div>
+    </section>
+
+    <section>
+      <h2>Flat rows (current look)</h2>
+      <div class="pane"><div class="cardlist flat">
+        <div class="card unread">
+          <div class="lead"><span class="dot"></span></div>
+          <div class="av" style="--h:212">LV</div>
+          <div class="from"><span>Lena Visser</span></div><div class="date">10:42</div>
+          <div class="subj"><span>Planning for the spring campaign</span></div>
+          <div class="meta"><span class="i i-star ghost"></span></div>
+        </div>
+        <div class="card selected">
+          <div class="lead"></div>
+          <div class="av icon">▲</div>
+          <div class="from"><span>Northwind Hosting</span></div><div class="date">09:15</div>
+          <div class="subj"><span>Your invoice for November</span><span class="chip" style="--c:#30d158">Paid</span></div>
+          <div class="meta"><span class="i i-clip"></span><span class="i i-star-f"></span></div>
+        </div>
+        <div class="card">
+          <div class="lead"><button class="toggle collapsed" title="Show 4 mails"><span class="i i-chev"></span></button></div>
+          <div class="av" style="--h:32">MB</div>
+          <div class="from"><span>Mark Bakker, Sara de Wit</span></div><div class="date">Yesterday</div>
+          <div class="subj"><span>Re: Website feedback round 2</span></div>
+          <div class="meta"><span class="i i-star ghost"></span></div>
+        </div>
+        <div class="card">
+          <div class="lead"></div>
+          <div class="av" style="--h:280">OS</div>
+          <div class="from"><span>Office Supplies Co.</span></div><div class="date">Mon</div>
+          <div class="subj"><span>Your order has shipped</span><span class="chip" style="--c:#ff9f0a">Orders</span></div>
+          <div class="meta"><span class="i i-pin"></span></div>
+        </div>
+      </div></div>
+    </section>
+  </div>
+
+  <section class="anatomy">
+    <h2>Anatomy, left to right</h2>
+    <ol>
+      <li><b>Lead column</b> (22 px): the thread toggle with reply count on the first card of a thread, otherwise the blue unread dot. Same column for both, so text always lines up.</li>
+      <li><b>Avatar</b>: your picture or letters, contact photo, service icon, domain pin, initials.</li>
+      <li><b>Sender + date</b> on line 1; date always right-aligned.</li>
+      <li><b>Subject + tag chips</b> on line 2; attachment, pin and star icons right-aligned under the date.</li>
+      <li><b>Unread</b>: bold sender, subject and date in the accent colour. <b>Selected</b>: accent wash, accent border, half-height bar on the left.</li>
+    </ol>
+  </section>
+</main>
+<script src="mock.js"></script>
+<script>
+  document.querySelectorAll(".toggle").forEach(t => t.addEventListener("click", () => t.classList.toggle("collapsed")));
+</script>
+</body>
+</html>

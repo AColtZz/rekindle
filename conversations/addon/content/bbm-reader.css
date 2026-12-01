@@ -1,0 +1,302 @@
+/* Betterbird Minimal: the conversation view in the look of the approved Reader mockup
+   (design/mockups/reader-view.html). Loaded after Conversations' own CSS by stub.html, so
+   Conversations' files stay as upstream wrote them. MIT, part of Betterbird Minimal. */
+
+:root {
+  --bbm-font: "Adwaita Sans", "Inter", "SF Pro Text", system-ui, sans-serif;
+  --bbm-backdrop: light-dark(#ececef, #141416);
+  --bbm-card: light-dark(#ffffff, #232325);
+  --bbm-card-hover: light-dark(#f6f6f8, #29292b);
+  --bbm-field: light-dark(#ececef, #2c2c2e);
+  --bbm-fg-0: light-dark(#1d1d1f, #f2f2f7);
+  --bbm-fg-1: light-dark(#2c2c2e, #e5e5ea);
+  --bbm-fg-2: light-dark(#4a4a4f, #c7c7cc);
+  --bbm-fg-3: light-dark(#86868b, #98989d);
+  --bbm-hairline: light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.09));
+  --bbm-accent: var(--bb-accent, light-dark(#0a7aff, #3d9bff));
+  --bbm-accent-soft: color-mix(in srgb, var(--bbm-accent) 14%, transparent);
+  --bbm-gap: var(--bb-reader-gap, 8px);
+  --bbm-avatar: 34px;
+  --bbm-lines: 2;               /* preview lines of a closed mail (Customize) */
+  --application-background-color: var(--bbm-backdrop);
+  --application-foreground-color: var(--bbm-fg-0);
+  --dull-foreground-color: var(--bbm-fg-3);
+  --email-address-dull-color: var(--bbm-fg-3);
+  --border-color: var(--bbm-hairline);
+}
+
+html, body { background: var(--bbm-backdrop) !important; color: var(--bbm-fg-0); }
+body { font-family: var(--bbm-font) !important; }
+
+/* the conversation: blocks on a darker backdrop, --bbm-gap apart */
+#conversationWrapper { padding: var(--bbm-gap) !important; }
+#messageList { display: flex !important; flex-direction: column; gap: var(--bbm-gap); padding: 0 !important; margin: var(--bbm-gap) 0 0 !important; list-style: none; }
+
+/* title bar: subject large, summary line under it, action icons on the right */
+.conversationHeaderWrapper {
+  background: var(--bbm-card) !important; border: 1px solid var(--bbm-hairline) !important;
+  border-radius: 12px !important; box-shadow: none !important; margin: 0 !important;
+}
+.conversationHeader { display: flex !important; align-items: center !important; gap: 12px; padding: 12px 14px 12px 16px !important; }
+.bbm-title { flex: 1; min-inline-size: 0; display: grid; gap: 2px; }
+.bbm-title linkified-subject, .subject { font-weight: 650 !important; font-size: 1.35em !important; line-height: 1.3 !important; color: var(--bbm-fg-0) !important; }
+.bbm-sub { color: var(--bbm-fg-3); font-size: 0.92em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:host(conv-actions-buttons), conv-actions-buttons { display: flex; gap: 2px; }
+.actions-button {
+  inline-size: 30px !important; block-size: 30px !important; display: inline-grid !important; place-items: center;
+  border: 0 !important; border-radius: 8px !important; background: none !important; color: var(--bbm-fg-2) !important; padding: 0 !important;
+}
+.actions-button:hover { background: var(--bbm-field) !important; color: var(--bbm-fg-0) !important; }
+.actions-button svg-icon, .actions-button svg { inline-size: 18px; block-size: 18px; }
+
+/* one mail = one block */
+.message {
+  background: var(--bbm-card) !important; border: 1px solid var(--bbm-hairline) !important;
+  border-radius: 12px !important; margin: 0 !important; overflow: hidden;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.message:focus, .message:focus-visible { outline: none !important; border-color: color-mix(in srgb, var(--bbm-accent) 55%, transparent) !important; box-shadow: 0 0 0 3px var(--bbm-accent-soft) !important; }
+
+/* header: avatar | name, recipients or preview | date and buttons */
+.messageHeader { padding: 10px 14px !important; align-items: center !important; gap: 10px; cursor: pointer; background: none !important; }
+.messageHeader:hover { background: color-mix(in srgb, var(--bbm-fg-0) 3%, transparent) !important; }
+.messageHeader.expanded { padding-block: 12px !important; }
+.shrink-box { align-items: center; gap: 8px; min-inline-size: 0; }
+.contactInitials, .contactAvatar {
+  inline-size: var(--bbm-avatar) !important; block-size: var(--bbm-avatar) !important; min-inline-size: var(--bbm-avatar);
+  border-radius: 50% !important; display: inline-grid !important; place-items: center; line-height: 1 !important;
+  font-size: calc(var(--bbm-avatar) * 0.36) !important; font-weight: 600; color: #fff; text-decoration: none;
+}
+.contactAvatar { background-size: cover; background-position: center; }
+.author { font-weight: 600; color: var(--bbm-fg-0) !important; }
+.message .to, .shrink-box { color: var(--bbm-fg-3); }
+/* preview of a closed mail: as many lines as set in Customize */
+.snippet {
+  color: var(--bbm-fg-3) !important; white-space: normal !important;
+  display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: var(--bbm-lines); overflow: hidden;
+  line-height: 1.45; font-size: 0.95em;
+}
+.star { color: var(--bbm-fg-3); }
+/* closed mail: no star in front of the avatar, preview text starts under the name */
+.messageHeader:not(.expanded) .star { display: none !important; }
+/* closed mail header: avatar on the left over two lines, name on line 1, preview on line 2 */
+.messageHeader:not(.expanded) .shrink-box {
+  display: grid !important; grid-template-columns: var(--bbm-avatar) minmax(0, 1fr); grid-template-rows: auto auto;
+  column-gap: 10px; row-gap: 1px; align-items: center; flex: 1; min-inline-size: 0;
+}
+.messageHeader:not(.expanded) .shrink-box > .contactInitials,
+.messageHeader:not(.expanded) .shrink-box > .contactAvatar { grid-row: 1 / 3; grid-column: 1; }
+.messageHeader:not(.expanded) .shrink-box > .author { grid-row: 1; grid-column: 2; }
+.messageHeader:not(.expanded) .shrink-box > .snippet { grid-row: 2; grid-column: 2; }
+.snippet .tags { display: inline-flex; gap: 4px; margin-inline-end: 6px; vertical-align: 1px; }
+.star.starred { color: #ffd60a !important; }
+
+/* closed mail: nothing below the header (no empty strip), the hover covers the whole card */
+.message:has(> .messageHeader:not(.expanded)) .messageBody { padding: 0 !important; }
+.message:has(> .messageHeader:not(.expanded)):hover { background: var(--bbm-card-hover) !important; }
+.message:has(> .messageHeader:not(.expanded)) .messageHeader:hover { background: none !important; }
+/* the mail's own frame: transparent, so plain-text mails sit on the card colour
+   (Conversations makes plain-text frames transparent too: messageIFrame.mjs, "Betterbird Minimal:") */
+.message iframe { background: transparent !important; color-scheme: light dark; }
+
+/* body: text sits under the name, not under the avatar */
+.message .messageBody { padding: 2px 18px 6px calc(14px + var(--bbm-avatar) + 12px) !important; }
+.messageBody .tags li, .message-tag, li.tag { border-radius: 999px !important; padding: 1px 9px !important; font-size: 0.82em !important; font-weight: 600; }
+
+/* footer buttons: Reply, Reply all, Forward as outlined buttons */
+.messageFooter, message-footer { display: block; }
+.footerActions { padding: 0 14px 14px calc(14px + var(--bbm-avatar) + 12px) !important; gap: 6px; display: flex; flex-wrap: wrap; }
+.footerActions button, .footerActions .button-flat {
+  display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--bbm-hairline) !important; border-radius: 8px !important;
+  background: var(--bbm-backdrop) !important; color: var(--bbm-fg-1) !important; padding: 5px 12px !important; font: inherit; font-size: 0.92em;
+}
+.footerActions button:hover { border-color: var(--bbm-accent) !important; color: var(--bbm-accent) !important; }
+
+/* no quick reply box: Reply / Reply all / Forward open the normal compose window */
+.quickReply { display: none !important; }
+conversation-footer { display: block; padding: var(--bbm-gap) 2px; color: var(--bbm-fg-3); font-size: 0.9em; }
+conversation-footer a, .bottom-links a { color: var(--bbm-accent) !important; }
+
+/* attachments (approved mockup): compact tiles, 3 per row (2 / 1 when narrow), one row until
+   "N attachments ⌄" opens the rest. These rules apply inside the attachment components' shadow
+   roots, which load this file too (attachments.mjs, "Betterbird Minimal:"). */
+:host(conv-attachment-list) { display: block; container-type: inline-size; margin: 2px 0 12px; }
+ul.attachments { display: grid !important; grid-template-columns: repeat(3, 250px); justify-content: start; gap: 8px;
+  padding: 0 !important; margin: 0 !important; list-style: none; }
+@container (max-width: 790px) { ul.attachments { grid-template-columns: repeat(2, 250px); } }
+@container (max-width: 520px) { ul.attachments { grid-template-columns: minmax(0, 250px); } }
+ul.attachments:not(.bbm-all) > [bbm-folded] { display: none !important; }
+.attachHeader { display: flex !important; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; font-size: 0.9em; color: var(--bbm-fg-2); }
+.bbm-fold { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--bbm-accent); font: inherit; padding: 3px 6px; border-radius: 6px; cursor: pointer; }
+.bbm-fold svg-icon { display: inline-grid; inline-size: 14px; block-size: 14px; transition: transform 200ms ease; }
+.bbm-fold.open svg-icon { transform: rotate(180deg); }
+.bbm-fold:hover:not([disabled]) { background: var(--bbm-accent-soft); }
+.bbm-fold[disabled] { color: var(--bbm-fg-3); cursor: default; }
+.bbm-fold[disabled] svg-icon { display: none; }
+.bbm-more { color: var(--bbm-fg-3); }
+.attachHeader .icon-link { display: inline-flex; align-items: center; gap: 5px; color: var(--bbm-fg-2); padding: 3px 6px; border-radius: 6px; text-decoration: none; cursor: pointer; }
+.attachHeader .icon-link:hover { background: var(--bbm-field); color: var(--bbm-fg-0); }
+.attachHeader .view-all { display: none !important; }   /* the gallery stays in each image's menu */
+
+/* one tile: type badge (or a small photo), name with "…", size, ▾ menu */
+:host(conv-attachment) { display: block; min-inline-size: 0; }
+:host([data-ext="PDF"]) { --ftc: #e5484d; }
+:host(:is([data-ext="PNG"], [data-ext="JPG"], [data-ext="JPEG"], [data-ext="GIF"], [data-ext="WEBP"], [data-ext="SVG"])) { --ftc: #8e4ec6; }
+:host(:is([data-ext="XLSX"], [data-ext="XLS"], [data-ext="CSV"], [data-ext="ODS"])) { --ftc: #30a46c; }
+:host(:is([data-ext="DOCX"], [data-ext="DOC"], [data-ext="ODT"])) { --ftc: #3e63dd; }
+:host(:is([data-ext="ZIP"], [data-ext="RAR"], [data-ext="7Z"], [data-ext="GZ"])) { --ftc: #ad7f58; }
+.attachmentWrapper {
+  display: flex !important; align-items: center; gap: 10px; inline-size: 100%; box-sizing: border-box;
+  padding: 8px 4px 8px 10px !important; margin: 0 !important; border: 1px solid var(--bbm-hairline) !important;
+  border-radius: 9px !important; background: var(--bbm-backdrop) !important; transition: border-color 120ms;
+}
+.attachmentWrapper:hover { border-color: color-mix(in srgb, var(--bbm-fg-3) 50%, transparent) !important; }
+.attachmentThumb {
+  inline-size: 32px !important; block-size: 32px !important; min-inline-size: 32px; flex: none; margin: 0 !important; padding: 0 !important;
+  border: 0 !important; border-radius: 7px !important; overflow: hidden; display: grid !important; place-items: center;
+  background: var(--ftc, #6f6e77) !important; cursor: pointer;
+}
+.bbm-ft { font: 700 8.5px var(--bbm-font); letter-spacing: .04em; color: #fff; }
+:host(:not([data-image])) .attachmentThumb img { display: none !important; }
+:host([data-image]) .bbm-ft { display: none; }
+:host([data-image]) .attachmentThumb img { inline-size: 100% !important; block-size: 100% !important; object-fit: cover; max-inline-size: none !important; }
+.attachmentInfo { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 2px;
+  flex: 1; min-inline-size: 0; margin: 0 !important; padding: 0 !important; }
+.filename { grid-column: 1; grid-row: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-inline-size: 0;
+  font-size: 0.95em; font-weight: 500 !important; color: var(--bbm-fg-1); cursor: pointer; }
+.filesize { grid-column: 1; grid-row: 2; color: var(--bbm-fg-3); font-size: 0.82em; }
+.attachActions { grid-column: 2; grid-row: 1 / 3; display: flex !important; align-items: center; margin: 0 !important; }
+.attachActions :is(.preview-attachment, .download-attachment, .open-attachment) { display: none !important; }
+.more-attachment { display: inline-grid !important; place-items: center; inline-size: 26px; block-size: 30px; border-radius: 6px; color: var(--bbm-fg-3) !important; }
+.more-attachment:hover { background: var(--bbm-field); color: var(--bbm-fg-0) !important; }
+/* the ▾ menu */
+.bbm-mi { display: block; inline-size: 100%; text-align: start; border: 0; background: none; color: var(--bbm-fg-1); font: inherit; padding: 6px 10px; border-radius: 7px; cursor: pointer; }
+.bbm-mi:hover { background: var(--bbm-accent-soft); color: var(--bbm-fg-0); }
+
+/* menus and tooltips */
+.dropDown ul, .tooltip, .tooltip-menu {
+  background: var(--bbm-card) !important; border: 1px solid var(--bbm-hairline) !important; border-radius: 11px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .35) !important; color: var(--bbm-fg-1) !important;
+}
+.dropDown li:hover, .dropDown li:nth-child(2n):focus { background: var(--bbm-accent-soft) !important; }
+
+@media (prefers-reduced-motion: reduce) { .message { transition: none; } }
+
+/* ---- open mail, approved Reader mockup ----
+   avatar | name <address> over "to …" | date · ☆ · ⋮ */
+.messageHeader.expanded .shrink-box { display: flex !important; align-items: center; gap: 12px; flex: 1; min-inline-size: 0; }
+.bbm-who { display: grid; min-inline-size: 0; gap: 1px; }
+.bbm-to { color: var(--bbm-fg-3); font-size: 0.92em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bbm-to contact-label, .bbm-to .to { color: var(--bbm-fg-3) !important; }
+.messageHeader:not(.expanded) .bbm-who { display: contents; }   /* closed mail keeps its two-line grid */
+/* inside message-header-options: date, star, ⋮ only */
+.options { display: flex !important; align-items: center; gap: 2px; color: var(--bbm-fg-3); font-size: 0.92em; }
+.options .mainActionButton, .options .details-hidden, .options .attachmentIcon { display: none !important; }
+:host(message-header-options:not([expanded])) .options { gap: 6px; }
+.messageHeader:not(.expanded) .star, :host(message-header-options:not([expanded])) ::slotted(.star) { display: none !important; }
+.star, ::slotted(.star) { inline-size: 28px; block-size: 28px; display: inline-grid !important; place-items: center; border: 0 !important;
+  border-radius: 7px; background: none !important; color: var(--bbm-fg-3) !important; padding: 0 !important; margin-inline-start: 6px; }
+.options-menu-button { inline-size: 28px; block-size: 28px; display: inline-grid !important; place-items: center; border-radius: 7px; color: var(--bbm-fg-3) !important; }
+.options-menu-button:hover, .star:hover { background: var(--bbm-field) !important; color: var(--bbm-fg-0) !important; }
+
+/* no tag chip inside an open mail (the list shows the tags) */
+.messageBody > ul.tags { display: none !important; }
+.snippet ul.tags:not(:has(li)) { display: none !important; }
+
+/* footer: Reply, Reply all, Forward as outlined buttons with labels */
+.footerActions { display: flex !important; gap: 6px; padding: 0 14px 14px calc(14px + var(--bbm-avatar) + 12px) !important; justify-content: flex-start !important; }
+:host(action-button) { display: inline-flex; }
+button.footerActions, .footerActions > button {
+  display: inline-flex !important; align-items: center; gap: 6px; border: 1px solid var(--bbm-hairline) !important; border-radius: 8px !important;
+  background: var(--bbm-backdrop) !important; color: var(--bbm-fg-1) !important; padding: 5px 12px !important; font: inherit; font-size: 0.92em !important;
+  inline-size: auto !important; block-size: auto !important; cursor: pointer;
+}
+button.footerActions:hover { border-color: var(--bbm-accent) !important; color: var(--bbm-accent) !important; }
+button.footerActions svg-icon { inline-size: 16px; block-size: 16px; }
+
+/* title bar: archive, delete and the open/close-all arrow; the rest of Conversations' icons go */
+.actions-button:is(.dark-mode-toggle, .open-in-new, .toggle-unread, .junk) { display: none !important; }
+.conversationHeaderWrapper { background: var(--bbm-card) !important; }
+conversation-footer { display: none !important; }   /* "Forward / Print this conversation": in the ⋮ menus */
+/* footer row: left-aligned under the text, labels capitalised ("Reply all", "Forward") */
+:host(message-footer) { display: block; }
+div.messageFooter { display: block !important; float: none !important; }
+div.footerActions { float: none !important; justify-content: flex-start !important; margin: 0 !important; inline-size: auto !important; }   /* upstream floats it to the right */
+button.footerActions span, button.footerActions { text-transform: capitalize; }
+.snippet ul.tags { display: none !important; }   /* tags show in the list, not in front of the preview */
+
+/* title bar: no inner "Menu"-coloured square, no bottom line; while scrolling it stays one gap below
+   the top and a backdrop-coloured frame hides the mails sliding under its rounded corners */
+.conversationHeader { background: none !important; border: 0 !important; color: var(--bbm-fg-0) !important; border-radius: 12px; }
+.conversationHeaderWrapper { top: var(--bbm-gap) !important; box-shadow: 0 0 0 var(--bbm-gap) var(--bbm-backdrop) !important; }
+.subject { height: auto !important; }
+
+/* attachments above the text of a mail (approved mockup; same as Betterbird's "attachments on top") */
+.message .messageBody { display: flex !important; flex-direction: column; }
+.message .messageBody > conv-attachment-list { order: -1; margin: 4px 0 12px; }
+/* name and "to …" close together, as in the mockup */
+.bbm-who { line-height: 1.35 !important; row-gap: 0 !important; }
+.bbm-who > contact-label, .bbm-to { line-height: 1.35 !important; display: block; }
+.messageHeader.expanded { padding-block: 10px !important; }
+
+
+/* stacking: an open contact card above everything in its mail, an attachment menu above the text */
+.messageHeader { position: relative; z-index: 3; }
+.message .messageBody > conv-attachment-list { position: relative; z-index: 2; }
+
+/* contact card: opens on a click on the name (not on hover); no photo, no pointer arrow */
+.contactName { cursor: pointer; border-radius: 4px; }
+.contactName:hover { text-decoration: underline; text-decoration-color: var(--bbm-fg-3); text-underline-offset: 3px; }
+.contactWrapper:hover > contact-detail, .contactWrapper > contact-detail {
+  visibility: hidden !important; opacity: 0 !important; transition: none !important;
+}
+:host([bbm-open]) .contactWrapper > contact-detail { visibility: visible !important; opacity: 1 !important; }
+.authorPicture, .arrow { display: none !important; }
+.tooltip {
+  background: var(--bbm-card) !important; color: var(--bbm-fg-0) !important; border: 1px solid var(--bbm-hairline) !important;
+  border-radius: 12px !important; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35) !important; min-width: 18rem !important;
+  overflow: hidden; margin-top: 6px; font-family: var(--bbm-font);
+}
+.authorInfoContainer { padding: 12px 14px 10px !important; }
+.authorInfo .name { font-weight: 600; font-size: 1.05em; }
+.authorEmail { color: var(--bbm-fg-3); display: flex; align-items: center; gap: 6px; }
+.tipFooter { display: flex !important; gap: 6px; padding: 8px 10px !important; background: var(--bbm-field) !important;
+  border-top: 1px solid var(--bbm-hairline) !important; }
+.tipFooter button, .copyEmail {
+  border: 0 !important; border-radius: 8px !important; background: transparent !important; color: var(--bbm-fg-1) !important;
+  min-height: 28px; padding: 0 8px !important; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+}
+.tipFooter button:hover, .copyEmail:hover { background: var(--bbm-accent-soft) !important; color: var(--bbm-accent) !important; }
+.tipFooter svg-icon, .copyEmail svg-icon { width: 18px; height: 18px; fill: currentColor; }
+/* popups (contact card, attachment menu) may stick out of a short mail; corners stay rounded on the header */
+.message { overflow: visible !important; }
+.message > .messageHeader { border-radius: 12px 12px 0 0; }
+.message:not(.expanded) > .messageHeader, .message > .messageHeader:only-child { border-radius: 12px; }
+/* contact card: no copy button (select the address and copy it), quick-add form */
+.copyEmail { display: none !important; }
+.authorEmailAddress, .authorInfo .name { user-select: text; -moz-user-select: text; cursor: text; }
+.bbm-add { display: grid; gap: 8px; padding: 10px 14px 12px; border-top: 1px solid var(--bbm-hairline); background: var(--bbm-card); }
+.bbm-add[hidden] { display: none; }
+.bbm-add label { display: grid; gap: 3px; font-size: 0.85em; color: var(--bbm-fg-3); }
+.bbm-add input, .bbm-add select {
+  font: inherit; font-size: 1.1em; color: var(--bbm-fg-0); background: var(--bbm-field); border: 1px solid transparent;
+  border-radius: 8px; padding: 5px 8px; min-height: 30px;
+}
+.bbm-add input:focus, .bbm-add select:focus { outline: none; border-color: var(--bbm-accent); box-shadow: 0 0 0 3px var(--bbm-accent-soft); }
+.bbm-add-actions { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.bbm-add-status { margin-inline-end: auto; font-size: 0.85em; color: var(--bbm-fg-3); }
+.bbm-add-actions button { border: 0; border-radius: 8px; padding: 5px 12px; font: inherit; cursor: pointer;
+  background: var(--bbm-field); color: var(--bbm-fg-1); }
+.bbm-add-actions .bbm-add-save { background: var(--bbm-accent); color: #fff; }
+/* Expand all / Collapse all: labelled, replace the single toggle */
+.actions-button.expand { display: none !important; }
+.actions-button:is(.bbm-expand-all, .bbm-collapse-all) { inline-size: auto !important; padding: 0 10px 0 6px !important; gap: 4px;
+  display: inline-flex !important; align-items: center; font: inherit; font-size: 0.9em; white-space: nowrap; }
+/* attachment ▾ menu: Open only for viewable files; icons on Open / Save as like on Detach / Delete */
+:host(attachment-more-menu:not([bbm-viewable])) .bbm-open { display: none !important; }
+.bbm-mi { display: flex !important; align-items: center; gap: 8px; }
+.bbm-mi svg-icon { inline-size: 18px; block-size: 18px; flex: none; fill: currentColor; }
+/* all four items of the ▾ menu the same size: Open, Save as, Detach, Delete */
+.bbm-mi, button.dropDown { font-size: 13px !important; padding: 6px 10px !important; min-height: 32px; }
+button.dropDown { display: flex !important; align-items: center; gap: 8px; inline-size: 100%; border-radius: 7px !important; }
+button.dropDown svg-icon, button.dropDown svg { inline-size: 18px !important; block-size: 18px !important; flex: none; }

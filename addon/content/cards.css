@@ -1,14 +1,126 @@
-/* Betterbird Minimal Cards — injected into about:3pane */
+/* Betterbird Minimal Cards — injected into about:3pane.
+   Card layout (approved mockup: design/mockups/card.html, list.html). Built on Betterbird's real
+   markup: tr.card-layout > td > .card-container, whose children are, in this order,
+   [.mc-toggle] [.mc-check] [.mc-avatar] [.thread-card-column (read-status dot)] [.thread-card-column (text)].
+   Row classes: .children = first card of a thread, .collapsed = closed thread;
+   data-properties: unread, flagged, tagged, thread-children (a reply). */
+
+/* ---- grid: lead column (thread toggle or unread dot) | checkbox | avatar | text ---- */
 #threadTree[rows="thread-card"] tr.card-layout > td > .card-container {
-  /* checkbox | avatar | unread dot | text */
-  grid-template-columns: auto auto auto minmax(0, 1fr) !important;
+  display: grid !important;
+  grid-template-columns: 24px auto auto minmax(0, 1fr) !important;
   grid-template-rows: auto !important;
   grid-template-areas: none !important;
   column-gap: 0 !important;
   align-items: center !important;
+  padding-block: var(--mc-card-pad, 10px) !important;
+  padding-inline: 4px 12px !important;
+}
+#threadTree[rows="thread-card"] .card-container > .mc-toggle { grid-area: 1 / 1 / 2 / 2 !important; justify-self: center; }
+#threadTree[rows="thread-card"] .card-container > .thread-card-column:has(> .read-status) {
+  grid-area: 1 / 1 / 2 / 2 !important; justify-content: center; align-items: center;
+}
+#threadTree[rows="thread-card"] .card-container > .mc-check { grid-area: 1 / 2 / 2 / 3 !important; margin-inline-end: 8px; }
+#threadTree[rows="thread-card"] .card-container > .mc-avatar { grid-area: 1 / 3 / 2 / 4 !important; margin-inline: 4px 10px; }
+#threadTree[rows="thread-card"] .card-container > .thread-card-column:not(:has(> .read-status)) {
+  grid-area: 1 / 4 / 2 / 5 !important; min-inline-size: 0;
+}
+/* the first card of a thread shows our toggle instead of the dot (when threads can collapse) */
+:root[mc-conv] #threadTree[rows="thread-card"] tr.children .card-container > .thread-card-column:has(> .read-status) { visibility: hidden; }
+
+/* ---- line 1: sender left, date right; line 2: subject left, chips/attachment/star right ---- */
+#threadTree[rows="thread-card"] .card-container .thread-card-row { gap: 6px; }
+#threadTree[rows="thread-card"] .card-container .sender { font-weight: 600 !important; color: var(--layout-color-1) !important; }
+#threadTree[rows="thread-card"] .card-container .date { margin-inline-start: auto !important; color: var(--layout-color-3) !important; font-size: 0.9em !important; }
+#threadTree[rows="thread-card"] .card-container .subject { color: var(--layout-color-2) !important; }
+#threadTree[rows="thread-card"] .card-container .thread-card-icon-info { color: var(--layout-color-3) !important; justify-content: flex-end; gap: 6px; }
+/* Betterbird's own small thread toggle in the subject line is replaced by .mc-toggle */
+#threadTree[rows="thread-card"] .card-container button.twisty.thread-card-button { display: none !important; }
+/* the "..." card menu only on hover or selection */
+#threadTree[rows="thread-card"] .card-container .tree-button-more { opacity: 0 !important; }
+#threadTree[rows="thread-card"] tr:is(:hover, .selected) .card-container .tree-button-more { opacity: .7 !important; }
+
+/* star: only when starred, or on hover */
+#threadTree[rows="thread-card"] tr:not([data-properties~="flagged"]):not(:hover) .card-container .tree-button-flag { opacity: 0 !important; }
+
+/* unread: bold sender, subject and date in the accent colour */
+#threadTree[rows="thread-card"] tr[data-properties~="unread"] .card-container .sender { font-weight: 700 !important; color: var(--layout-color-0) !important; }
+#threadTree[rows="thread-card"] tr[data-properties~="unread"] .card-container :is(.subject, .date) { font-weight: 600 !important; color: var(--bb-accent) !important; }
+
+/* ---- card style: gapped (default) or flat (Customize > Cards) ---- */
+:root[mc-cards="gapped"] #threadTree[rows="thread-card"] tr.card-layout > td > .card-container {
+  margin-block: calc(var(--mc-card-gap, 6px) / 2) !important;
+  margin-inline: 8px !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--mc-card-radius, 10px) !important;
+  background-color: var(--layout-background-1) !important;
+}
+:root[mc-cards="gapped"][mc-card-border] #threadTree[rows="thread-card"] tr.card-layout > td > .card-container { border-color: var(--bb-hairline) !important; }
+:root:not([mc-cards="gapped"]) #threadTree[rows="thread-card"] tr.card-layout > td > .card-container {
+  border: 0 !important; border-block-end: 1px solid var(--bb-hairline) !important; border-radius: 0 !important;
+}
+#threadTree[rows="thread-card"] tr.card-layout:hover > td > .card-container { background-color: var(--layout-background-2) !important; }
+#threadTree[rows="thread-card"] tr.card-layout.selected > td > .card-container {
+  background-color: var(--bb-accent-soft) !important;
+}
+:root[mc-cards="gapped"] #threadTree[rows="thread-card"] tr.card-layout.selected > td > .card-container {
+  border-color: color-mix(in srgb, var(--bb-accent) 45%, transparent) !important;
+}
+/* selection bar: on the card's left edge, half its height */
+#threadTree[rows="thread-card"] tr.card-layout.selected > td > .card-container::before {
+  content: "" !important; position: absolute !important; z-index: 1;
+  inset-inline-start: -1px !important; inset-block: 25% !important; inline-size: 3px !important;
+  border-radius: 0 3px 3px 0 !important; background-color: var(--bb-accent) !important;
 }
 
-/* Checkbox: shown on hover, when the row is selected, or while any selection exists */
+/* ---- replies of an open thread: one dotted line, a ringed circle per reply ---- */
+#threadTree[rows="thread-card"] .card-layout[data-properties~="thread-children"] > td::before {
+  --line-width: 2px !important;
+  border-inline-start: 2px dotted color-mix(in srgb, var(--layout-color-3) 60%, transparent) !important;
+}
+#threadTree[rows="thread-card"] .card-layout[data-properties~="thread-children"] > td::after {
+  content: "" !important; box-sizing: border-box !important;
+  --circle-size: 10px;
+  border: 2px solid color-mix(in srgb, var(--layout-color-3) 85%, transparent) !important; border-radius: 50% !important;
+  background-color: var(--layout-background-0) !important;
+  box-shadow: 0 0 0 3px var(--layout-background-0) !important; z-index: 1;
+}
+/* bridge from the thread's first card down to the first reply (the gap between cards) */
+:root[mc-cards="gapped"] #threadTree[rows="thread-card"] tr.children:not(.collapsed):has(+ tr[data-properties~="thread-children"]) > td::before {
+  content: ""; position: absolute; inset-block-end: 0; block-size: calc(var(--mc-card-gap, 6px) / 2 + 1px);
+  inset-inline-start: calc((var(--tree-card-inline) * 2) - 1px);
+  border-inline-start: 2px dotted color-mix(in srgb, var(--layout-color-3) 60%, transparent);
+}
+
+/* ---- our thread toggle (.mc-toggle): only on the first card of a thread, when threads collapse ---- */
+.mc-toggle { display: none; }
+:root[mc-conv] .mc-toggle {
+  display: grid; place-items: center; inline-size: 22px; block-size: 28px; border-radius: 7px;
+  color: var(--layout-color-2); visibility: hidden; cursor: default;
+}
+:root[mc-conv] tr.children .mc-toggle { visibility: visible; }
+:root[mc-conv] tr.children .mc-toggle:hover { background-color: var(--layout-background-3); color: var(--layout-color-0); }
+.mc-toggle svg { transition: transform 140ms ease; }
+tr.children.collapsed .mc-toggle svg { transform: rotate(-90deg); }
+.mc-toggle .mc-count { display: none; }
+
+/* "N more →" inside a closed thread's card (Replies in a thread: Link in card) */
+.mc-more { display: none; }
+:root[mc-conv][mc-replies="card"] tr.children.collapsed .mc-more {
+  display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px; border-radius: 999px;
+  background-color: var(--bb-accent-soft); color: var(--bb-accent); font-size: 0.82em; font-weight: 600; white-space: nowrap; cursor: default;
+}
+:root[mc-conv][mc-replies="card"] tr.children.collapsed .mc-more:hover { background-color: color-mix(in srgb, var(--bb-accent) 24%, transparent); }
+
+/* rows that just appeared because a thread opened: fade and slide in, one after another */
+@keyframes mc-reply-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+#threadTree tr.mc-appear > td > .card-container { animation: mc-reply-in 300ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--mc-i, 0) * 45ms); }
+@keyframes mc-reply-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-6px); } }
+#threadTree tr.mc-vanish > td > .card-container { animation: mc-reply-out 180ms ease-in both; animation-delay: calc(var(--mc-i, 0) * 35ms); }
+@media (prefers-reduced-motion: reduce) { #threadTree tr:is(.mc-appear, .mc-vanish) > td > .card-container { animation: none; } }
+
+/* Checkbox (setting "Selection checkboxes") */
+:root:not([mc-checks]) .mc-check { display: none !important; }
 .mc-check {
   inline-size: 16px;
   block-size: 16px;
@@ -21,34 +133,17 @@
   flex: none;
   cursor: default;
 }
-
-tr:hover .mc-check,
-tr.selected .mc-check,
-tbody:has(tr.selected) .mc-check {
-  opacity: 1;
-}
-
-tr.selected .mc-check {
-  background-color: var(--bb-accent, var(--selected-item-color));
-  border-color: transparent;
-}
-
+tr:hover .mc-check, tr.selected .mc-check, tbody:has(tr.selected) .mc-check { opacity: 1; }
+tr.selected .mc-check { background-color: var(--bb-accent, var(--selected-item-color)); border-color: transparent; }
 tr.selected .mc-check::after {
-  content: "";
-  position: absolute;
-  inset-inline-start: 4.5px;
-  inset-block-start: 1.5px;
-  inline-size: 4px;
-  block-size: 8px;
-  border: solid #fff;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
+  content: ""; position: absolute; inset-inline-start: 4.5px; inset-block-start: 1.5px;
+  inline-size: 4px; block-size: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
 
 /* Avatar with initials; colour from a hash of the sender */
 .mc-avatar {
-  inline-size: 32px;
-  block-size: 32px;
+  inline-size: var(--mc-avatar-size, 34px);
+  block-size: var(--mc-avatar-size, 34px);
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -64,20 +159,6 @@ tr.selected .mc-check::after {
 @media (prefers-color-scheme: light) {
   .mc-avatar { background-color: hsl(var(--mc-hue, 210) 50% 55%); }
 }
-
-/* Read-status dot: its own narrow column, centred */
-#threadTree[rows="thread-card"] .card-container > .thread-card-column:has(> .read-status) {
-  justify-content: center;
-}
-
-/* The stock thread toggle is replaced by the "show N more" line below */
-#threadTree[rows="thread-card"] .card-container button.twisty {
-  display: none !important;
-}
-
-#threadTree[rows="thread-card"] .card-container > .mc-check { grid-area: 1 / 1 / 2 / 2 !important; margin-inline-end: 8px; }
-#threadTree[rows="thread-card"] .card-container > .mc-avatar { grid-area: 1 / 2 / 2 / 3 !important; margin-inline-end: 8px; }
-#threadTree[rows="thread-card"] .card-container > .thread-card-column:has(> .read-status) { grid-area: 1 / 3 / 2 / 4 !important; margin-inline-end: 8px; }
 
 /* Tag chips with the tag name; the stock icon element is hidden */
 #threadTree[rows="thread-card"] .card-container thread-card-tags {
@@ -100,12 +181,6 @@ tr.selected .mc-check::after {
   color: var(--mc-tag-color);
   background-color: color-mix(in srgb, var(--mc-tag-color) 18%, transparent);
   white-space: nowrap;
-}
-
-/* The text column always takes the stretching last track */
-#threadTree[rows="thread-card"] .card-container > .thread-card-column:has(> .thread-card-row) {
-  grid-area: 1 / 4 / 2 / 5 !important;
-  min-inline-size: 0;
 }
 
 /* Avatar showing a picture (custom upload or address-book photo) */
@@ -211,3 +286,28 @@ tr[data-mc-pinned] .mc-avatar::after {
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l12 12M6.5 13.5a1.5 1.5 0 003 0M4 11h7.5L10.5 9.5V7.5M4 11l1-1.5V7a3 3 0 014.6-2.5'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l12 12M6.5 13.5a1.5 1.5 0 003 0M4 11h7.5L10.5 9.5V7.5M4 11l1-1.5V7a3 3 0 014.6-2.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
+
+/* ---- table view (Customize > Betterbird display > Message list: Table), approved preview ---- */
+#threadTree[rows="thread-row"] tr.table-layout > td { border-block-end: 1px solid var(--bb-hairline) !important; }
+#threadTree[rows="thread-row"] tr.table-layout:hover > td { background-color: var(--layout-background-1) !important; }
+#threadTree[rows="thread-row"] tr.table-layout.selected > td { background-color: var(--bb-accent-soft) !important; color: var(--layout-color-0) !important; }
+#threadTree[rows="thread-row"] tr.table-layout.selected > td:not([hidden]):first-of-type,
+#threadTree[rows="thread-row"] tr.table-layout.selected > td.threadcol-column {
+  background-image: linear-gradient(var(--bb-accent), var(--bb-accent)) !important;
+  background-repeat: no-repeat !important; background-size: 3px 50% !important; background-position: 0 center !important;
+}
+#threadTree[rows="thread-row"] tr[data-properties~="unread"] > td:is(.subjectcol-column, .datecol-column) { color: var(--bb-accent) !important; font-weight: 600 !important; }
+#threadTree[rows="thread-row"] tr[data-properties~="unread"] > td.correspondentcol-column { color: var(--layout-color-0) !important; font-weight: 700 !important; }
+#threadTree[rows="thread-row"] td.datecol-column { color: var(--layout-color-3); font-size: 0.92em; }
+#threadTree[rows="thread-row"] tr:not([data-properties~="flagged"]):not(:hover) .tree-button-flag { opacity: 0 !important; }
+/* unread column: the same accent dot as the cards */
+#threadTree[rows="thread-row"] tr[data-properties~="unread"] .tree-button-unread img { --read-status-fill: var(--bb-accent); fill: var(--bb-accent) !important; stroke: var(--bb-accent) !important; }
+#threadTree[rows="thread-row"] thead th { font-size: 11px !important; font-weight: 600 !important; letter-spacing: .04em; text-transform: uppercase; color: var(--layout-color-3) !important; }
+
+/* one line of the mail's text under the subject (setting "Preview line", on by default) */
+#threadTree[rows="thread-card"] .mc-preview { display: none; }
+:root[mc-preview] #threadTree[rows="thread-card"] .mc-preview {
+  display: block; min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: 0.88em; line-height: 17px; block-size: 17px; margin-top: 2px; padding-inline-start: 3px; color: var(--layout-color-3, GrayText);
+}
+:root[mc-preview] #threadTree[rows="thread-card"] tr.selected .mc-preview { color: var(--layout-color-2, inherit); }

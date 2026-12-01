@@ -126,7 +126,7 @@ function renderExcluded() {
 }
 
 /* ---- mailboxes: spam / no icons / muted per account or folder ---- */
-let muted = { servers: [], folders: [] }, spam = { folders: [] }, mailboxes = [];
+let muted = { servers: [], folders: [] }, spam = { folders: [] }, hidden = { servers: [], folders: [] }, mailboxes = [];
 
 function toggleIn(obj, kind, key, on) {
   const list = new Set(obj[kind] || []);
@@ -150,7 +150,7 @@ function renderMailboxes() {
   if (!mailboxes.length) { root.textContent = "No accounts found."; return; }
   const head = document.createElement("div");
   head.className = "mb-row head";
-  for (const t of ["", "Spam", "No icons", "Muted"]) { const c = document.createElement("span"); c.className = "mb-col"; c.textContent = t; head.append(c); }
+  for (const t of ["", "Spam", "No icons", "Muted", "Hidden"]) { const c = document.createElement("span"); c.className = "mb-col"; c.textContent = t; head.append(c); }
   root.append(head);
   for (const acc of mailboxes) {
     const det = document.createElement("details");
@@ -160,7 +160,7 @@ function renderMailboxes() {
     const row = document.createElement("div");
     row.className = "mb-row account";
     const name = document.createElement("span"); name.className = "mb-name"; name.textContent = acc.name;
-    const accNoIcons = noicons.servers.includes(acc.key), accMuted = muted.servers.includes(acc.key);
+    const accNoIcons = noicons.servers.includes(acc.key), accMuted = muted.servers.includes(acc.key), accHidden = hidden.servers.includes(acc.key);
     const spacer = document.createElement("span");
     row.append(name, spacer,
       mbCheckbox(accNoIcons, false, "No icon lookups for this whole account", async on => {
@@ -171,6 +171,10 @@ function renderMailboxes() {
       mbCheckbox(accMuted, false, "No alerts or sound for this whole account", async on => {
         muted = toggleIn(muted, "servers", acc.key, on);
         await browser.storage.local.set({ muted }); renderMailboxes();
+      }),
+      mbCheckbox(accHidden, false, "Hide this whole account in the folder pane", async on => {
+        hidden = toggleIn(hidden, "servers", acc.key, on);
+        await browser.storage.local.set({ hidden }); renderMailboxes();
       }));
     for (const el of row.querySelectorAll("label")) el.addEventListener("click", e => e.stopPropagation());
     sum.append(row);
@@ -195,6 +199,10 @@ function renderMailboxes() {
         mbCheckbox(accMuted || muted.folders.includes(f.uri), accMuted, accMuted ? "Covered by the account setting" : "No alerts or sound for this folder", async on => {
           muted = toggleIn(muted, "folders", f.uri, on);
           await browser.storage.local.set({ muted }); renderMailboxes();
+        }),
+        mbCheckbox(accHidden || hidden.folders.includes(f.uri), accHidden, accHidden ? "The whole account is hidden" : "Hide this folder (and its subfolders) in the folder pane", async on => {
+          hidden = toggleIn(hidden, "folders", f.uri, on);
+          await browser.storage.local.set({ hidden }); renderMailboxes();
         }));
       det.append(r);
     }
@@ -207,6 +215,11 @@ function renderSettings() {
   $("favicons").checked = !!settings.favicons;
   $("iconService").value = settings.iconService || "duckduckgo";
   $("moveContacts").checked = !!settings.moveContacts;
+  $("conversations").checked = !!settings.conversations;
+  $("checkboxes").checked = !!settings.checkboxes;
+  $("cardSpacing").value = settings.cardSpacing ?? 12;
+  $("cardSpacingOut").textContent = ($("cardSpacing").value) + " px";
+  renderCustom();
   $("contactsBook").value = settings.contactsBook || "";
   const n = Object.keys(icons).length, hits = Object.values(icons).filter(i => i.data).length;
   const bytes = Object.values(icons).reduce((a, i) => a + (i.data ? i.data.length : 0), 0);
@@ -215,6 +228,15 @@ function renderSettings() {
 $("favicons").addEventListener("change", async () => { settings.favicons = $("favicons").checked; await saveSettings(); say(settings.favicons ? "icon lookup on" : "icon lookup off"); });
 $("iconService").addEventListener("change", async () => { settings.iconService = $("iconService").value; await saveSettings(); });
 $("moveContacts").addEventListener("change", async () => { settings.moveContacts = $("moveContacts").checked; await saveSettings(); say(settings.moveContacts ? "new contacts move to " + (settings.contactsBook || "Contacts") : "contacts stay where they are"); });
+$("conversations").addEventListener("change", async () => { settings.conversations = $("conversations").checked; await saveSettings(); say(settings.conversations ? "threads collapsed" : "threads expanded"); });
+$("cardSpacing").addEventListener("input", () => { $("cardSpacingOut").textContent = $("cardSpacing").value + " px"; });
+$("cardSpacing").addEventListener("change", async () => { settings.cardSpacing = Number($("cardSpacing").value); await saveSettings(); });
+$("convOptions").addEventListener("click", e => { e.preventDefault(); browser.tabs.create({ url: browser.runtime.getURL("options/options.html") }); });
+$("restartApp").addEventListener("click", async () => {
+  try { const ok = await browser.minimalCards.restartApp(); if (!ok) say("restart cancelled"); }
+  catch (e) { say("restart failed: " + e.message); }
+});
+$("checkboxes").addEventListener("change", async () => { settings.checkboxes = $("checkboxes").checked; await saveSettings(); });
 $("contactsBook").addEventListener("change", async () => { settings.contactsBook = $("contactsBook").value.trim(); await saveSettings(); });
 $("pinAll").addEventListener("click", async () => {
   const list = Object.keys(icons).filter(d => icons[d].data && !(typeof domains[d]?.icon === "string" && domains[d].icon.startsWith("data:")));
@@ -513,6 +535,7 @@ browser.storage.onChanged.addListener((changes, area) => {
   if (changes.noicons) { noicons = changes.noicons.newValue || noicons; renderExcluded(); renderMailboxes(); }
   if (changes.muted) { muted = changes.muted.newValue || muted; renderMailboxes(); }
   if (changes.spam) { spam = changes.spam.newValue || spam; renderMailboxes(); }
+  if (changes.hidden) { hidden = changes.hidden.newValue || hidden; renderMailboxes(); }
   if (changes.icons) { icons = changes.icons.newValue || {}; renderSettings(); renderIconGrid(); renderDomains(); }
 });
 
@@ -522,7 +545,7 @@ browser.storage.onChanged.addListener((changes, area) => {
   const stored = await browser.storage.local.get(["avatars", "domains", "icons", "settings", "layout", "noicons"]);
   noicons = { servers: [], folders: [], names: {}, ...(stored.noicons || {}) };
   renderExcluded();
-  ({ muted = muted, spam = spam, ignored = ignored } = await browser.storage.local.get(["muted", "spam", "ignored"]));
+  ({ muted = muted, spam = spam, ignored = ignored, hidden = hidden } = await browser.storage.local.get(["muted", "spam", "ignored", "hidden"]));
   renderIgnored(); renderIconGrid();
   try { mailboxes = await browser.minimalCards.listMailboxes(); } catch (e) { mailboxes = []; }
   renderMailboxes();
@@ -544,3 +567,45 @@ browser.storage.onChanged.addListener((changes, area) => {
   }
   refreshAddPreview(); refreshDomPreview();
 })();
+
+
+/* ---- tabs ---- */
+function showTab(name) {
+  const known = [...document.querySelectorAll(".tab-panel")].map(p => p.dataset.tab);
+  if (!known.includes(name)) name = "general";
+  for (const p of document.querySelectorAll(".tab-panel")) p.classList.toggle("active", p.dataset.tab === name);
+  for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
+  if (location.hash !== "#" + name) history.replaceState(null, "", location.pathname + location.search + "#" + name);
+}
+for (const b of document.querySelectorAll("#tabs button")) b.addEventListener("click", () => showTab(b.dataset.tab));
+window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+// Right-clicking an avatar opens this page with ?email=: go straight to Avatars
+showTab(new URLSearchParams(location.search).get("email") ? "avatars" : (location.hash.slice(1) || "general"));
+
+/* ---- Customize: list and colour options (settings.custom) ---- */
+const CUSTOM_DEFAULTS = { cards: "gapped", gap: 6, radius: 10, border: true, accent: "", avatarSize: 34, readerGap: 8 };
+const customNow = () => ({ ...CUSTOM_DEFAULTS, ...(settings.custom || {}) });
+async function saveCustom(patch) {
+  settings.custom = { ...customNow(), ...patch };
+  await saveSettings();
+  renderCustom();
+}
+function renderCustom() {
+  const c = customNow();
+  for (const r of document.querySelectorAll('input[name="cards"]')) r.checked = r.value === c.cards;
+  $("cBorder").checked = c.border !== false;
+  for (const [id, key] of [["cGap", "gap"], ["cRadius", "radius"], ["cAvatar", "avatarSize"], ["cReaderGap", "readerGap"]]) {
+    $(id).value = c[key];
+    $(id + "Out").textContent = c[key] + " px";
+  }
+  $("cAccent").value = c.accent || "#3d9bff";
+}
+for (const r of document.querySelectorAll('input[name="cards"]')) r.addEventListener("change", () => saveCustom({ cards: r.value }));
+$("cBorder").addEventListener("change", () => saveCustom({ border: $("cBorder").checked }));
+for (const [id, key] of [["cGap", "gap"], ["cRadius", "radius"], ["cAvatar", "avatarSize"], ["cReaderGap", "readerGap"]]) {
+  $(id).addEventListener("input", () => { $(id + "Out").textContent = $(id).value + " px"; });
+  $(id).addEventListener("change", () => saveCustom({ [key]: Number($(id).value) }));
+}
+$("cAccent").addEventListener("change", () => saveCustom({ accent: $("cAccent").value }));
+$("cAccentReset").addEventListener("click", () => saveCustom({ accent: "" }));
+$("cReset").addEventListener("click", async () => { settings.custom = {}; settings.cardSpacing = 12; await saveSettings(); renderSettings(); say("styles reset"); });

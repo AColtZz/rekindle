@@ -1,5 +1,5 @@
 /* Betterbird Minimal Cards — experiment API.
-   Injects an avatar and a selection checkbox into every card of the message
+   Injects an avatar (and optionally a selection checkbox) into every card of the message
    list (about:3pane). Rows are recycled by the tree view, so the avatar
    follows the sender text through a MutationObserver.
 
@@ -11,6 +11,11 @@
      5. initials derived from the sender, coloured by a hash of the name      */
 
 "use strict";
+
+/* Every experiment script of this add-on (Cards and the built-in Conversations) runs in one
+   shared global. Everything here stays inside this function; only `minimalCards` is exported. */
+var minimalCards = (function () {
+
 
 var { ExtensionCommon } = ChromeUtils.importESModule("resource://gre/modules/ExtensionCommon.sys.mjs");
 var { ExtensionSupport } = ChromeUtils.importESModule("resource:///modules/ExtensionSupport.sys.mjs");
@@ -156,10 +161,11 @@ const avatarStore = {
   domains: {},           // user pins from storage
   bundledDomains: {},    // domains.json
   icons: {},             // domain -> { data, t }
-  settings: { favicons: false, iconService: "duckduckgo" },
+  settings: { favicons: false, iconService: "duckduckgo", checkboxes: false, conversations: false },
   muted: { servers: [], folders: [] },
   noicons: { servers: [], folders: [], names: {} },
   spam: { folders: [] },     // extra folders treated as Junk
+  hidden: { servers: [], folders: [] },   // not shown in the folder pane
   ignored: new Set(),        // domains never looked up (settings page > Without an icon > Ignore)
   layout: {},            // name -> true when that feature is hidden
   pinned: {},            // folderURI -> [ { id, subject, author, date } ]
@@ -246,14 +252,170 @@ const avatarStore = {
 /* Layout switches: mc-hide-* attributes on each document root (the theme's CSS
    hides the matching features), the Spaces strip through its own API, and Chat
    through its pref (takes effect on the next start). */
+/* Hidden folders and accounts: one style element per about:3pane. Folder-pane rows have the
+   id "<mode>-" + base64(folder URI); an account row is its root folder. Children hide with the row. */
+function hiddenRowRules() {
+  const uris = [...avatarStore.hidden.folders];
+  for (const key of avatarStore.hidden.servers) {
+    try { uris.push(MailServices.accounts.getIncomingServer(key).rootFolder.URI); } catch (e) {}
+  }
+  const b64 = u => { try { return btoa(String.fromCharCode(...new TextEncoder().encode(u))); } catch (e) { return ""; } };
+  const sel = uris.map(b64).filter(Boolean).map(b => `#folderTree li[id$="-${b}"]`);
+  return sel.length ? sel.join(",\n") + " { display: none !important; }" : "";
+}
+function applyHiddenToDoc(doc) {
+  if (!doc?.getElementById("folderTree")) return;
+  let st = doc.getElementById("mc-hidden");
+  if (!st) {
+    st = doc.createElementNS("http://www.w3.org/1999/xhtml", "style");
+    st.id = "mc-hidden";
+    (doc.head || doc.documentElement).append(st);
+  }
+  st.textContent = hiddenRowRules();
+}
+
+/* Layout defaults, applied ONCE on a profile that has not chosen them (fresh install), then
+   never again: whatever is set in Betterbird's own settings afterwards stays. */
+const ONCE_DEFAULTS = {
+  "mailnews.start_page.enabled": false,       // no start page in the message pane
+  "mail.pane_config.dynamic": 2,              // folders | list | message
+  "mail.threadpane.listview": 0,              // cards instead of table
+  "mail.threadpane.cardsview.rowcount": 2,
+  "mail.tabs.drawInTitlebar": true,
+  "mail.tabs.autoHide": true,
+  "mail.uidensity": 1,
+  "mail.showCondensedAddresses": true,
+  "mailnews.default_view_flags": 5,           // threaded, threads expanded
+  "mailnews.default_sort_type": 18,           // by date
+  "mailnews.default_sort_order": 2,           // newest first
+  "gloda.show_as_list_by_default": true,
+  "mail.addressDisplayFormat": 2,             // names only in the list (Settings > Reading & Display > Name only)
+  "mail.fixed_width_messages": false,         // plain-text mails in the normal font, not a typewriter font
+};
+function applyOnceDefaults() {
+  const FLAG = "extensions.minimalcards.defaultsApplied";
+  if (Services.prefs.getBoolPref(FLAG, false)) return;
+  const set = [];
+  for (const [k, v] of Object.entries(ONCE_DEFAULTS)) {
+    if (Services.prefs.prefHasUserValue(k)) continue;   // already chosen by the user (or by an older user.js)
+    try {
+      if (typeof v === "boolean") Services.prefs.setBoolPref(k, v);
+      else Services.prefs.setIntPref(k, v);
+      set.push(k);
+    } catch (e) {}
+  }
+  Services.prefs.setBoolPref(FLAG, true);
+  log("layout defaults applied once: " + (set.join(", ") || "none needed"));
+}
+
+/* Debug harness (demo profile only: pref extensions.minimalcards.debug). Polls the profile for
+   mc-cmd.json and answers in mc-out/: {"cmd":"shot","name":"x"} saves a PNG of the main window,
+   {"cmd":"eval","name":"x","code":"..."} runs code with (win, cw, doc) and saves the JSON result.
+   Lets scripts/devtest.py look at and drive the real UI. Never on in a normal profile. */
+const debugHarness = {
+  timer: null,
+  start() {
+    if (!Services.prefs.getBoolPref("extensions.minimalcards.debug", false)) return;
+    this.dir = PathUtils.join(PathUtils.profileDir, "mc-out");
+    this.cmdPath = PathUtils.join(PathUtils.profileDir, "mc-cmd.json");
+    this.timer = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
+    this.timer.initWithCallback(() => this.poll(), 500, Ci.nsITimer.TYPE_REPEATING_SLACK);
+    log("debug harness on");
+  },
+  stop() { this.timer?.cancel(); this.timer = null; },
+  async poll() {
+    if (this.busy || !(await IOUtils.exists(this.cmdPath))) return;
+    this.busy = true;
+    let cmd;
+    try { cmd = await IOUtils.readJSON(this.cmdPath); } catch (e) { this.busy = false; return; }
+    await IOUtils.remove(this.cmdPath);
+    await IOUtils.makeDirectory(this.dir, { ignoreExisting: true });
+    const name = String(cmd.name || "out").replace(/[^\w.-]/g, "_");
+    try {
+      const win = Services.wm.getMostRecentWindow("mail:3pane");
+      const cw = win?.gTabmail?.currentAbout3Pane || win?.document.getElementById("tabmail")?.currentAbout3Pane;
+      if (cmd.cmd === "shot") {
+        const wg = win.browsingContext.currentWindowGlobal;
+        const bmp = await wg.drawSnapshot(null, cmd.scale || 1, "rgb(0,0,0)");
+        const canvas = win.document.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
+        canvas.width = bmp.width; canvas.height = bmp.height;
+        canvas.getContext("2d").drawImage(bmp, 0, 0);
+        const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+        await IOUtils.write(PathUtils.join(this.dir, name + ".png"), new Uint8Array(await blob.arrayBuffer()));
+      } else if (cmd.cmd === "eval") {
+        const fn = new Function("win", "cw", "doc", "Services", "MailServices", "mc", `return (async () => { ${cmd.code} })();`);
+        // mc: the add-on's own state, to switch settings in the demo without the settings page
+        const mc = { store: avatarStore, decorators: minimalCards.instance?.decorators, applyLayoutToDoc, applyLayoutToWindow,
+          setSettings: patch => { Object.assign(avatarStore.settings, patch);
+            for (const [w] of minimalCards.instance.monitors) applyLayoutToWindow(w);
+            for (const [c, d] of minimalCards.instance.decorators) { applyLayoutToDoc(c.document); d.expandAll(); d.applyRowHeight(); } } };
+        const result = await fn(win, cw, cw?.document, Services, MailServices, mc);
+        await IOUtils.writeJSON(PathUtils.join(this.dir, name + ".json"), { ok: true, result: result ?? null });
+      }
+    } catch (e) {
+      await IOUtils.writeJSON(PathUtils.join(this.dir, name + ".json"), { ok: false, error: String(e), stack: e?.stack || "" });
+    }
+    this.busy = false;
+  },
+};
+
+/* extra card height on top of Betterbird's own: spacing plus the preview line */
+const PREVIEW_LINE = 19;
+function rowExtra() {
+  return cardSpacing() + (avatarStore.settings.listPreview !== false ? PREVIEW_LINE : 0);
+}
+
+function cardSpacing() {
+  const n = Number(avatarStore.settings.cardSpacing);
+  const pad = Number.isFinite(n) ? Math.max(0, Math.min(32, Math.round(n))) : 12;
+  return pad + (custom().cards === "gapped" ? custom().gap : 0);
+}
+
+/* Customize tab: style options, applied as CSS variables and root attributes */
+const CUSTOM_DEFAULTS = { cards: "gapped", gap: 6, radius: 10, border: true, accent: "", avatarSize: 34, readerGap: 8 };
+function custom() {
+  const c = { ...CUSTOM_DEFAULTS, ...(avatarStore.settings.custom || {}) };
+  const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, Math.round(n))) : d; };
+  return {
+    cards: c.cards === "flat" ? "flat" : "gapped",
+    gap: num(c.gap, 6, 0, 20), radius: num(c.radius, 10, 0, 20), border: c.border !== false,
+    accent: /^#[0-9a-f]{6}$/i.test(c.accent || "") ? c.accent : "",
+    avatarSize: num(c.avatarSize, 34, 24, 48), readerGap: num(c.readerGap, 8, 0, 24),
+  };
+}
+function applyCustomToDoc(doc) {
+  const root = doc?.documentElement;
+  if (!root) return;
+  const c = custom();
+  root.setAttribute("mc-cards", c.cards);
+  root.toggleAttribute("mc-card-border", c.border);
+  const set = (k, v) => v === "" ? root.style.removeProperty(k) : root.style.setProperty(k, v);
+  set("--mc-card-gap", c.gap + "px");
+  set("--mc-card-radius", c.radius + "px");
+  set("--mc-avatar-size", c.avatarSize + "px");
+  set("--bb-reader-gap", c.readerGap + "px");
+  set("--bb-accent", c.accent);
+  set("--bb-accent-soft", c.accent ? `color-mix(in srgb, ${c.accent} 13%, transparent)` : "");
+}
+
 function applyLayoutToDoc(doc) {
   const root = doc?.documentElement;
   if (!root) return;
   for (const k of LAYOUT_KEYS) root.toggleAttribute("mc-hide-" + k, !!avatarStore.layout[k]);
+  root.toggleAttribute("mc-checks", !!avatarStore.settings.checkboxes);
+  root.toggleAttribute("mc-conv", !!avatarStore.settings.conversations);
+  root.toggleAttribute("mc-preview", avatarStore.settings.listPreview !== false);
+  root.setAttribute("mc-replies", avatarStore.settings.repliesMode === "all" ? "all" : "card");
+  applyCustomToDoc(doc);
+  applyHiddenToDoc(doc);
 }
 
 function applyLayoutToWindow(win) {
   applyLayoutToDoc(win.document);
+  for (const tab of win.document.getElementById("tabmail")?.tabInfo || []) {
+    const mb = tab.chromeBrowser?.contentWindow?.messageBrowser;
+    if (mb?.contentDocument) applyCustomToDoc(mb.contentDocument);
+  }
   const st = win.gSpacesToolbar;
   try { if (st && st.isLoaded !== false && st.isHidden !== !!avatarStore.layout.spaces) st.toggleToolbar(!!avatarStore.layout.spaces); } catch (e) { log("spaces toggle failed: " + e); }
   for (const tab of win.document.getElementById("tabmail")?.tabInfo || []) {
@@ -332,6 +494,7 @@ class PaneDecorator {
         if (m.type === "attributes" && t.localName === "thread-card-tags") { this.updateTags(t.closest("tr")); continue; }
         if (m.type === "attributes" && m.attributeName === "class" && t.localName === "tr") { this.updateExpander(t); continue; }
         if (t.nodeType === 3 && t.parentNode?.classList?.contains("thread-replies")) { this.updateExpander(t.parentNode.closest("tr")); continue; }
+        if (t.nodeType === 1 && t.classList.contains("subject") || t.nodeType === 3 && t.parentNode?.classList?.contains("subject")) this.updatePreview((t.nodeType === 1 ? t : t.parentNode).closest("tr"));
         if (t.nodeType === 3 && t.parentNode?.classList?.contains("sender")) this.updateAvatar(t.parentNode.closest("tr"));
         else if (t.nodeType === 1 && t.classList.contains("sender")) this.updateAvatar(t.closest("tr"));
       }
@@ -340,6 +503,13 @@ class PaneDecorator {
     this.installDeleteGuard();
     this.onClick = e => {
       const t = this.win.threadTree;
+      const toggle = e.target.closest?.(".mc-toggle, .mc-more");
+      if (toggle) {
+        e.stopPropagation(); e.preventDefault();
+        const r = toggle.closest("tr");
+        if (r && typeof r.index === "number") { this.toggleThreadAt(r.index, toggle.classList.contains("mc-more") ? true : undefined); this.autoOpened = null; }
+        return;
+      }
       const check = e.target.closest?.(".mc-check");
       if (check) {
         e.stopPropagation(); e.preventDefault();
@@ -348,7 +518,7 @@ class PaneDecorator {
         return;
       }
     };
-    this.onMouseDown = e => { if (e.target.closest?.(".mc-check")) { e.stopPropagation(); e.preventDefault(); } };
+    this.onMouseDown = e => { if (e.target.closest?.(".mc-check, .mc-toggle, .mc-more")) { e.stopPropagation(); e.preventDefault(); } };
     // Right-click on an avatar: open the avatar editor for that sender
     this.onContextMenu = e => {
       const avatar = e.target.closest?.(".mc-avatar");
@@ -365,9 +535,11 @@ class PaneDecorator {
     tbody.addEventListener("contextmenu", this.onContextMenu, true);
     this.tbody = tbody;
     applyLayoutToDoc(doc);
+    this.installRowHeight();
     this.installMenus();
     this.installPinned();
     this.installMuteBadges();
+    this.installChipOverflow();
     let sweeps = 0;
     this.sweep = this.win.setInterval(() => {
       this.decorateAll(tbody);
@@ -392,40 +564,280 @@ class PaneDecorator {
     check.className = "mc-check";
     check.setAttribute("role", "checkbox");
     check.title = "Select";
+    const toggle = this.doc.createElement("div");
+    toggle.className = "mc-toggle";
+    toggle.setAttribute("role", "button");
+    toggle.title = "Show or hide the mails in this conversation";
+    // innerHTML would create the <svg> in the XHTML namespace here (invisible); build it as SVG
+    const SVG = "http://www.w3.org/2000/svg";
+    const svg = this.doc.createElementNS(SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 16 16"); svg.setAttribute("width", "16"); svg.setAttribute("height", "16");
+    const path = this.doc.createElementNS(SVG, "path");
+    path.setAttribute("d", "M4 6l4 4 4-4"); path.setAttribute("fill", "none"); path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "1.8"); path.setAttribute("stroke-linecap", "round"); path.setAttribute("stroke-linejoin", "round");
+    svg.append(path);
+    toggle.append(svg);
     const avatar = this.doc.createElement("div");
     avatar.className = "mc-avatar";
     avatar.title = "Right-click to change this avatar";
     card.prepend(avatar);
     card.prepend(check);
+    card.prepend(toggle);
+    const info = row.querySelector(".thread-card-icon-info");
+    if (info && !info.querySelector(".mc-more")) {
+      const more = this.doc.createElement("span");
+      more.className = "mc-more";
+      more.setAttribute("role", "button");
+      more.title = "Open this conversation";
+      info.prepend(more);
+    }
     const tagsEl = row.querySelector("thread-card-tags");
     if (tagsEl && !tagsEl.previousElementSibling?.classList?.contains("mc-tags")) {
       const chips = this.doc.createElement("span");
       chips.className = "mc-tags";
       tagsEl.before(chips);
     }
+    const textCol = row.querySelector(".card-container > .thread-card-column:not(:has(> .read-status))");
+    if (textCol && !textCol.querySelector(".mc-preview")) {
+      const preview = this.doc.createElement("div");
+      preview.className = "mc-preview";
+      textCol.append(preview);
+    }
     this.updateAvatar(row);
     this.updateTags(row);
     this.updateExpander(row);
   }
 
-  updateExpander() {}
+  /** One line of the mail's text under the subject; Betterbird keeps it in the header's "preview" property */
+  updatePreview(row) {
+    const el = row?.querySelector(".mc-preview");
+    if (!el) return;
+    if (avatarStore.settings.listPreview === false) { el.textContent = ""; return; }
+    const hdr = this.hdrFor(row);
+    if (!hdr) { el.textContent = ""; return; }
+    const text = (hdr.getStringProperty("preview") || "").replace(/\s+/g, " ").trim();
+    el.textContent = text;
+    el.dataset.key = hdr.messageKey;
+    if (!text) this.queuePreview(hdr);
+  }
 
-  /* Threads are always expanded: set the folder's kExpandAll view flag (persisted
-     per folder by Betterbird) and expand the current view. */
+  /** Ask the folder for missing previews (local folders answer at once, IMAP fetches), then refill those rows */
+  queuePreview(hdr) {
+    this.previewAsked ??= new Set();
+    const id = hdr.folder.URI + "#" + hdr.messageKey;
+    if (this.previewAsked.has(id)) return;
+    this.previewAsked.add(id);
+    this.previewQueue ??= new Map();
+    const list = this.previewQueue.get(hdr.folder) || [];
+    list.push(hdr.messageKey);
+    this.previewQueue.set(hdr.folder, list);
+    if (this.previewTimer) return;
+    this.previewTimer = this.win.setTimeout(() => {
+      this.previewTimer = 0;
+      const queue = this.previewQueue;
+      this.previewQueue = new Map();
+      const refill = () => { for (const r of this.tbody?.querySelectorAll("tr") || []) this.updatePreviewIfEmpty(r); };
+      for (const [folder, keys] of queue) {
+        try {
+          const listener = { OnStartRunningUrl() {}, OnStopRunningUrl: () => refill(), QueryInterface: ChromeUtils.generateQI(["nsIUrlListener"]) };
+          const async = folder.fetchMsgPreviewText(keys, listener);
+          if (!async) refill();
+        } catch (e) { log("preview fetch failed: " + e); }
+      }
+    }, 60);
+  }
+
+  updatePreviewIfEmpty(row) {
+    const el = row.querySelector(".mc-preview");
+    if (el && !el.textContent) this.updatePreview(row);
+  }
+
+  /* Reply count on our thread toggle, copied from Betterbird's own (hidden) toggle */
+  /* "N more →" pill: N comes from Betterbird's own reply count (data-l10n-args of .thread-replies) */
+  updateExpander(row) {
+    const more = row?.querySelector(".mc-more");
+    if (!more) return;
+    let n = 0;
+    try { n = JSON.parse(row.querySelector(".thread-replies")?.dataset.l10nArgs || "{}").count || 0; } catch (e) {}
+    more.textContent = n ? `${n} more →` : "";
+  }
+
+  /* Open or close the thread of a row, with the fade-in for the rows that appear */
+  toggleThreadAt(index, open) {
+    const tree = this.win.threadTree;
+    const row = tree.getRowAtIndex?.(index);
+    const isOpen = row ? !row.classList.contains("collapsed") : null;
+    if (open === undefined) open = !isOpen;
+    if (open && isOpen === false) {
+      const added = tree.expandRowAtIndex(index) || 0;
+      this.win.requestAnimationFrame(() => {
+        for (let i = 1; i <= added; i++) {
+          const r = tree.getRowAtIndex?.(index + i);
+          if (!r) continue;
+          r.style.setProperty("--mc-i", i - 1);
+          r.classList.add("mc-appear");
+          this.win.setTimeout(() => r.classList.remove("mc-appear"), 300 + i * 45 + 100);
+        }
+      });
+    } else if (!open && isOpen) {
+      this.closeThreadAt(index);
+    }
+  }
+
+  /* Close a thread the other way round: its replies fade and slide up (last one first), then
+     Betterbird removes the rows */
+  closeThreadAt(index, done) {
+    const tree = this.win.threadTree;
+    const rows = [];
+    for (let i = index + 1; ; i++) {
+      const r = tree.getRowAtIndex?.(i);
+      if (!r || !(r.dataset.properties || "").includes("thread-children")) break;
+      rows.push(r);
+    }
+    const reduce = this.win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!rows.length || reduce) { tree.collapseRowAtIndex(index); done?.(); return; }
+    rows.forEach((r, i) => { r.style.setProperty("--mc-i", rows.length - 1 - i); r.classList.add("mc-vanish"); });
+    this.win.setTimeout(() => {
+      rows.forEach(r => r.classList.remove("mc-vanish"));
+      // the index can have moved if the list changed meanwhile: find the thread's first card again
+      const row = tree.getRowAtIndex?.(index);
+      if (row && !row.classList.contains("collapsed")) tree.collapseRowAtIndex(index);
+      done?.();
+    }, 180 + rows.length * 35);
+  }
+
+  /* Setting "Open a thread when I click it": clicking a closed thread opens it; selecting a mail
+     outside that thread closes it again (only threads opened this way) */
+  autoThread() {
+    const s = avatarStore.settings;
+    if (!s.conversations || s.autoOpen === false) return;
+    const win = this.win, v = win.gDBView, tree = win.threadTree;
+    // one row selected (a closed thread counts all its mails in numSelected, so check the rows)
+    if (!v || tree.selectedIndices?.length !== 1) return;
+    let hdr, root;
+    try { hdr = v.getMsgHdrAt(tree.selectedIndex); root = v.getThreadContainingMsgHdr(hdr).getRootHdr(); } catch (e) { return; }
+    const same = (a, b) => a && b && a.messageKey === b.messageKey && a.folder === b.folder;
+    if (this.autoOpened && !same(this.autoOpened, root)) {
+      try {
+        const i = v.findIndexOfMsgHdr(this.autoOpened, false);
+        if (i >= 0 && tree.getRowAtIndex?.(i) && !tree.getRowAtIndex(i).classList.contains("collapsed")) this.closeThreadAt(i);
+      } catch (e) {}
+      this.autoOpened = null;
+    }
+    const idx = tree.selectedIndex;
+    const row = tree.getRowAtIndex?.(idx);
+    if (row?.classList.contains("children") && row.classList.contains("collapsed")) {
+      this.toggleThreadAt(idx, true);
+      this.autoOpened = root;
+    }
+  }
+
+  /* Thread mode. Default: threads always expanded (kExpandAll view flag, persisted per folder
+     by Betterbird). With "Collapse threads" (settings.conversations) on: threads collapsed,
+     one card per conversation, and the toggle gets its own column. */
   expandAll(attempt = 0) {
     const win = this.win;
     const w = win.gViewWrapper;
     const v = w?.dbView;
     if (!v) { if (attempt < 10) win.setTimeout(() => this.expandAll(attempt + 1), 300); return; }
+    const conv = !!avatarStore.settings.conversations;
     try {
       const flag = Ci.nsMsgViewFlagsType.kExpandAll;
-      if (!(v.viewFlags & flag)) {
+      if (!conv && !(v.viewFlags & flag)) {
         w._viewFlags = w._viewFlags | flag;
         v.doCommand(Ci.nsMsgViewCommandType.expandAll);
         log("expandAll applied to " + (win.gFolder?.URI || "?"));
+      } else if (conv && (v.viewFlags & flag)) {
+        w._viewFlags = w._viewFlags & ~flag;
+        v.doCommand(Ci.nsMsgViewCommandType.collapseAll);
+        log("threads collapsed in " + (win.gFolder?.URI || "?"));
       }
-      w._threadExpandAll = true;
-    } catch (e) { log("expandAll failed: " + e); }
+      w._threadExpandAll = !conv;
+    } catch (e) { log("thread mode failed: " + e); }
+  }
+
+  /* Card height: Betterbird fixes the row height in JS (threadPane.densityChange), so extra
+     padding needs extra height. Wrap densityChange to add settings.cardSpacing pixels. */
+  /**
+   * Quick Filter chips on one row: the ones that don't fit hide from right to left and show up
+   * at the top of the filter menu (the sliders button), still usable from there.
+   */
+  installChipOverflow() {
+    const { doc, win } = this;
+    const group = doc.querySelector("#quickFilterBarContainer .quickFilterButtons");
+    const menu = doc.getElementById("quickFilterButtonsContext");
+    if (!group || !menu) return;
+    const chips = () => [...group.querySelectorAll("button")];
+    const layout = () => {
+      for (const b of chips()) b.removeAttribute("mc-overflow");
+      const room = group.clientWidth;
+      if (!room) return;
+      const gap = parseFloat(win.getComputedStyle(group).columnGap) || 0;
+      let used = 0, out = false;
+      for (const b of chips()) {
+        if (b.hidden) continue;                    // switched off by the user in the menu
+        used += (used ? gap : 0) + b.getBoundingClientRect().width;
+        if (out || used > room + 0.5) { out = true; b.setAttribute("mc-overflow", "true"); }
+      }
+      const extra = chips().filter(b => b.hasAttribute("mc-overflow"));
+      const dd = doc.getElementById("qfd-dropdown");
+      dd?.toggleAttribute("mc-overflow-active", extra.some(b => b.pressed || b.getAttribute("aria-pressed") === "true"));
+    };
+    let pending = 0;
+    const schedule = () => { if (!pending) pending = win.requestAnimationFrame(() => { pending = 0; layout(); }); };
+    this.chipResize = new win.ResizeObserver(schedule);
+    this.chipResize.observe(group);
+    this.chipMutations = new win.MutationObserver(schedule);
+    this.chipMutations.observe(group, { subtree: true, attributes: true, attributeFilter: ["hidden", "aria-pressed"] });
+    this.onChipMenu = e => {
+      if (e.target !== menu) return;
+      for (const el of menu.querySelectorAll(".mc-qf-overflow")) el.remove();
+      const extra = chips().filter(b => b.hasAttribute("mc-overflow") && !b.hidden);
+      if (!extra.length) return;
+      const first = menu.firstElementChild;
+      for (const b of extra) {
+        const item = doc.createXULElement("menuitem");
+        item.className = "mc-qf-overflow";
+        item.setAttribute("type", "checkbox");
+        item.setAttribute("label", b.textContent.trim());
+        if (b.pressed || b.getAttribute("aria-pressed") === "true") item.setAttribute("checked", "true");
+        item.addEventListener("command", () => { b.click(); });
+        menu.insertBefore(item, first);
+      }
+      const sep = doc.createXULElement("menuseparator");
+      sep.className = "mc-qf-overflow";
+      menu.insertBefore(sep, first);
+      // the native items below choose which buttons the bar shows; say so, or the names appear twice unexplained
+      const caption = doc.createXULElement("menuitem");
+      caption.className = "mc-qf-overflow";
+      caption.setAttribute("label", "Buttons in the bar");
+      caption.setAttribute("disabled", "true");
+      menu.insertBefore(caption, first);
+    };
+    menu.addEventListener("popupshowing", this.onChipMenu);
+    schedule();
+  }
+
+  installRowHeight() {
+    const tp = this.win.threadPane;
+    if (!tp || tp._mcDensity) return;
+    const orig = tp.densityChange;
+    tp._mcDensity = orig;
+    tp.densityChange = async function (...args) {
+      await orig.apply(this, args);
+      try {
+        const cls = tp._mcWin.customElements.get("thread-card");
+        cls.ROW_HEIGHT += rowExtra();
+      } catch (e) {}
+    };
+    tp._mcWin = this.win;
+    this.applyRowHeight();
+  }
+
+  applyRowHeight() {
+    const tp = this.win.threadPane;
+    this.doc.documentElement.style.setProperty("--mc-card-pad", (4 + cardSpacing() / 2) + "px");
+    try { tp?.updateThreadItemSize?.(); } catch (e) { log("row height failed: " + e); }
   }
 
   updateTags(row) {
@@ -518,8 +930,15 @@ class PaneDecorator {
     const avatar = row.querySelector(".mc-avatar");
     const sender = row.querySelector(".sender");
     if (!avatar || !sender) return;
-    const text = sender.textContent || "";
+    const text = sender.title || sender.textContent || "";   // title keeps the full "Name <address>"
+    // Sender shown as the name only (Customize: "Sender: name"), full address in the tooltip.
+    // Betterbird writes "Name <address>" into the card; rewriting it is safe: it refills on recycle.
+    if (avatarStore.settings.senderFull !== true) {
+      const m = text.match(/^\s*"?([^"<]+?)"?\s*<[^>]+>\s*$/);
+      if (m && sender.textContent !== m[1]) sender.textContent = m[1];
+    }
     this.updateExpander(row);
+    this.updatePreview(row);
     if (avatar.dataset.for === text && avatar.dataset.gen === avatarStore.generation) return;
     avatar.dataset.for = text;
     avatar.dataset.gen = avatarStore.generation;
@@ -642,6 +1061,31 @@ class PaneDecorator {
         log((list.includes(key) ? "icon lookups off for " : "icon lookups on for ") + key);
       });
     }
+    if (fpc && !doc.getElementById("mc-hidefolder")) {
+      const item = doc.createXULElement("menuitem");
+      item.id = "mc-hidefolder";
+      const after = doc.getElementById("mc-noicons") || doc.getElementById("mc-mute");
+      after ? after.after(item) : fpc.append(item);
+      this.onHideShowing = e => {
+        if (e.target !== fpc) return;
+        const f = win.folderPaneContextMenu?.activeFolder;
+        if (!f) { item.hidden = true; return; }
+        item.hidden = false;
+        item.setAttribute("label", f.isServer ? "Hide this account" : "Hide this folder");
+      };
+      fpc.addEventListener("popupshowing", this.onHideShowing);
+      item.addEventListener("command", () => {
+        const f = win.folderPaneContextMenu?.activeFolder;
+        if (!f) return;
+        const h = { servers: [...avatarStore.hidden.servers], folders: [...avatarStore.hidden.folders] };
+        const list = f.isServer ? h.servers : h.folders, key = f.isServer ? f.server.key : f.URI;
+        if (!list.includes(key)) list.push(key);
+        avatarStore.hidden = h;
+        avatarStore.save("hidden", h);
+        minimalCards.instance?.applyHiddenEverywhere();
+        log("hidden " + key);
+      });
+    }
     const mc = doc.getElementById("mailContext");
     if (mc && !doc.getElementById("mc-pin")) {
       const item = doc.createXULElement("menuitem");
@@ -708,7 +1152,7 @@ class PaneDecorator {
       if (idx >= 0) { win.threadTree.selectedIndex = idx; win.threadTree.scrollToIndex(idx, true); }
     };
     box.addEventListener("click", this.onPinnedClick);
-    this.onSelectForPinned = () => this.renderPinned(true);
+    this.onSelectForPinned = () => { this.renderPinned(true); this.autoThread(); };
     win.threadTree.addEventListener("select", this.onSelectForPinned);
     this.renderPinned();
   }
@@ -794,6 +1238,10 @@ class PaneDecorator {
 
   stop() {
     this.observer?.disconnect();
+    this.chipResize?.disconnect();
+    this.chipMutations?.disconnect();
+    if (this.onChipMenu) this.doc.getElementById("quickFilterButtonsContext")?.removeEventListener("popupshowing", this.onChipMenu);
+    for (const b of this.doc.querySelectorAll("[mc-overflow]")) b.removeAttribute("mc-overflow");
     if (this.sweep) this.win.clearInterval(this.sweep);
     this.win.threadTree?.removeEventListener("select", this.onSelect);
     if (this.onFolderChange) this.win.removeEventListener("folderURIChanged", this.onFolderChange);
@@ -805,7 +1253,12 @@ class PaneDecorator {
     if (this.onMailMenuShowing) this.doc.getElementById("mailContext")?.removeEventListener("popupshowing", this.onMailMenuShowing);
     if (this.onNoIconsShowing) this.doc.getElementById("folderPaneContext")?.removeEventListener("popupshowing", this.onNoIconsShowing);
     this.doc.getElementById("mc-noicons")?.remove();
+    if (this.onHideShowing) this.doc.getElementById("folderPaneContext")?.removeEventListener("popupshowing", this.onHideShowing);
+    this.doc.getElementById("mc-hidefolder")?.remove();
+    this.doc.getElementById("mc-hidden")?.remove();
     if (this.onSelectForPinned) this.win.threadTree?.removeEventListener("select", this.onSelectForPinned);
+    const tp = this.win.threadPane;
+    if (tp?._mcDensity) { tp.densityChange = tp._mcDensity; delete tp._mcDensity; try { tp.updateThreadItemSize(); } catch (e) {} }
     this.doc.getElementById("mc-mute")?.remove();
     this.doc.getElementById("mc-pin")?.remove();
     this.doc.getElementById("mc-pinned")?.remove();
@@ -1053,6 +1506,10 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
     });
   }
 
+  applyHiddenEverywhere() {
+    for (const [cw] of this.decorators) applyHiddenToDoc(cw.document);
+  }
+
   invalidate(reason) {
     avatarStore.photos.clear();
     avatarStore.generation = String(Date.now());
@@ -1066,6 +1523,9 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
       minimalCards: {
         async start() {
           if (!Services.prefs.getBoolPref(PREF_ENABLED, true)) { log("idle: Betterbird Minimal is switched off"); return; }
+          // runs once: a second call registered a second window listener and decorator, and the two
+          // fought over the page (settings applied by one, undone by the other)
+          if (api.started) { log("start: already running"); return; }
           api.started = true;
           try {
             const css = await readText(context.extension.rootURI.resolve("content/cards.css"));
@@ -1081,6 +1541,8 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
             });
             for (const t of AB_TOPICS) Services.obs.addObserver(api.abObserver, t);
             installMuteHook();
+            applyOnceDefaults();
+            debugHarness.start();
             remoteSync.start();
             contactMover.start();
             log("started, css " + css.length + " bytes");
@@ -1102,6 +1564,8 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
           avatarStore.noicons = { servers: Array.isArray(ni.servers) ? ni.servers : [], folders: Array.isArray(ni.folders) ? ni.folders : [], names: ni.names && typeof ni.names === "object" ? ni.names : {} };
           avatarStore.ignored = new Set(Array.isArray(data.ignored) ? data.ignored : []);
           avatarStore.spam = { folders: Array.isArray(data.spam?.folders) ? data.spam.folders : [] };
+          avatarStore.hidden = { servers: Array.isArray(data.hidden?.servers) ? data.hidden.servers : [], folders: Array.isArray(data.hidden?.folders) ? data.hidden.folders : [] };
+          if (api.started) api.applyHiddenEverywhere();
           const exSig = JSON.stringify([avatarStore.noicons.servers, avatarStore.noicons.folders, avatarStore.spam.folders]);
           if (api.started && api.exSig !== exSig) {
             const first = api.exSig === undefined;
@@ -1118,12 +1582,34 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
           const s = data.settings || {};
           avatarStore.settings = { favicons: !!s.favicons, iconService: ICON_SERVICES[s.iconService] ? s.iconService : "duckduckgo",
             moveContacts: typeof s.moveContacts === "boolean" ? s.moveContacts : undefined,
-            contactsBook: typeof s.contactsBook === "string" ? s.contactsBook : "" };
+            contactsBook: typeof s.contactsBook === "string" ? s.contactsBook : "",
+            checkboxes: !!s.checkboxes, conversations: !!s.conversations,
+            repliesMode: s.repliesMode === "all" ? "all" : "card", autoOpen: s.autoOpen !== false,
+            senderFull: s.senderFull === true,
+            listPreview: s.listPreview !== false,   // one line of the mail's text under each card
+            custom: s.custom && typeof s.custom === "object" ? s.custom : {},
+            cardSpacing: Number.isFinite(Number(s.cardSpacing)) && s.cardSpacing !== "" && s.cardSpacing !== undefined ? Number(s.cardSpacing) : 12 };
           if (api.started) contactMover.schedule(500);
+          // The thread view is Conversations (built in); Betterbird's own experimental view stays off
+          try { if (Services.prefs.getBoolPref("mail.thread.conversation.enabled", false)) Services.prefs.setBoolPref("mail.thread.conversation.enabled", false); } catch (e) {}
+          if (api.started) for (const [cw, d] of api.decorators) {
+            applyLayoutToDoc(cw.document);
+            try { if (cw.messageBrowser?.contentDocument) applyCustomToDoc(cw.messageBrowser.contentDocument); } catch (e) {}
+            d.expandAll();
+            if (d.lastSpacing !== rowExtra()) { d.lastSpacing = rowExtra(); d.applyRowHeight(); }
+          }
           const hits = Object.values(avatarStore.icons).filter(i => i.data).length;
           const misses = Object.entries(avatarStore.icons).filter(([, i]) => !i.data).map(([d, i]) => d + " (" + (i.url || "?") + ")");
           if (misses.length) log("icon misses: " + misses.join(", "));
           api.invalidate(`${Object.keys(avatarStore.overrides).length} avatars, ${Object.keys(avatarStore.domains).length} pins, ${hits} icons + ${Object.keys(avatarStore.icons).length - hits} misses, favicons ${avatarStore.settings.favicons ? "on" : "off"}`);
+        },
+
+        async restartApp() {
+          const cancel = Cc["@mozilla.org/supports-PRBool;1"].createInstance(Ci.nsISupportsPRBool);
+          Services.obs.notifyObservers(cancel, "quit-application-requested", "restart");
+          if (cancel.data) return false;
+          Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart);
+          return true;
         },
 
         async listMailboxes() {
@@ -1139,6 +1625,10 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
             for (const k of servers) { try { names[k] = MailServices.accounts.getIncomingServer(k).prettyName; } catch (e) { names[k] = k; } }
             out.noicons = { servers, folders: [], names };
           } catch (e) { out.noicons = { servers: [], folders: [], names: {} }; }
+          try {
+            const split = name => Services.prefs.getStringPref(name, "").split("|").map(x => x.trim()).filter(Boolean);   // "|"-separated: folder URIs can contain spaces and commas
+            out.hidden = { servers: split("extensions.minimalcards.hidden.servers"), folders: split("extensions.minimalcards.hidden.folders") };
+          } catch (e) { out.hidden = { servers: [], folders: [] }; }
           for (const k of LAYOUT_KEYS) { try { out.layout[k] = Services.prefs.getBoolPref("extensions.minimalcards.hide." + k, false); } catch (e) { out.layout[k] = false; } }
           try { out.favicons = Services.prefs.getBoolPref(PREF_FAVICONS, false); } catch (e) {}
           try { out.iconService = Services.prefs.getStringPref(PREF_SERVICE, "duckduckgo"); } catch (e) {}
@@ -1239,6 +1729,7 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
     this.decorators.clear();
     removeMuteHook();
     remoteSync.stop();
+    debugHarness.stop();
     contactMover.stop();
     avatarStore.editListeners.clear();
     avatarStore.iconListeners.clear();
@@ -1247,3 +1738,6 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
     log("stopped");
   }
 };
+
+return minimalCards;
+})();

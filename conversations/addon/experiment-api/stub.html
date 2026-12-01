@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
+<html>
+  <head>
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="chrome://messenger/skin/tagColors.css"
+    />
+    <!-- Keep the order! -->
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="../content/conversation.css?v=1"
+    />
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="../content/components/message/iconLinks.css"
+    />
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="../content/components/compose/composeWidget.css"
+    />
+    <link rel="stylesheet" type="text/css" href="../content/quickreply.css" />
+    <link
+      rel="stylesheet"
+      type="text/css"
+      media="print"
+      href="../content/print.css"
+    />
+    <script type="text/javascript" src="stubGlobals.js"></script>
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome:; frame-src *; object-src 'none'; style-src chrome: 'unsafe-inline'; img-src chrome: blob:;"
+    />
+      <!-- Betterbird Minimal: our look, after Conversations' own styles -->
+    <link rel="stylesheet" type="text/css" href="../content/bbm-reader.css" />
+  </head>
+
+  <body>
+    <div id="messageNotFound" class="hidden"></div>
+    <div id="conversationWrapper">
+      <conversation-header></conversation-header>
+      <div id="messageList"></div>
+      <conversation-footer></conversation-footer>
+    </div>
+  </body>
+</html>

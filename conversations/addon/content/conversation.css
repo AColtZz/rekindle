@@ -1,0 +1,641 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+:root {
+  --application-background-color: light-dark(white, rgb(56, 56, 61));
+  --application-foreground-color: light-dark(black, rgb(249, 249, 250));
+  --dull-foreground-color: light-dark(#666, #999);
+  --email-address-dull-color: light-dark(#888a85, #b6b6b6);
+  --notification-bar-background-color: light-dark(
+    rgb(204, 255, 255),
+    rgb(6, 8, 145)
+  );
+  --notification-bar-foreground-color: light-dark(black, white);
+  color-scheme: light dark;
+  --border-color: light-dark(#d4d4d8, #3f3f46);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+@media screen and (prefers-color-scheme: light) {
+  body {
+    background-color: var(--application-background-color);
+    color: var(--application-foreground-color);
+  }
+}
+
+body {
+  font-family: sans-serif;
+  font-size: 1.2rem;
+  line-height: 1.8rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: scroll;
+}
+
+html {
+  font-size: 83.3%;
+}
+
+html[os="win"] {
+  font-size: 70%;
+}
+
+html[os="mac"] {
+  font-size: 66.6%;
+}
+
+html[os="linux"] {
+  font-size: 62.5%;
+}
+
+p {
+  margin-bottom: 1.8rem;
+}
+
+button {
+  appearance: button;
+}
+
+.hidden {
+  display: none;
+}
+
+.button-flat {
+  appearance: none;
+  background: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  color: inherit;
+}
+.button-flat:hover,
+.button-flat:focus {
+  border-color: var(--border-color);
+}
+
+a img {
+  border-color: transparent;
+}
+
+.link {
+  text-decoration: none;
+  color: LinkText;
+  cursor: pointer;
+}
+
+.link:hover,
+.link:focus {
+  text-decoration: underline;
+}
+
+#conversationWrapper {
+  position: relative;
+}
+
+.conversationHeaderWrapper {
+  position: sticky;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 150;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.25);
+}
+
+.conversationHeader {
+  padding: 5px 10px;
+  background-color: Menu;
+  border-bottom: 1px solid var(--border-color);
+  color: MenuText;
+  display: flex;
+  flex-direction: row;
+}
+
+.subject {
+  font-size: 1.2rem;
+  font-weight: bold;
+  line-height: 2.2rem;
+  height: 2.2rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+:host([wrap]) .subject {
+  height: auto;
+  -webkit-line-clamp: 5;
+  /* line-clamp is not yet supported in Thunderbird (bug 1540681) */
+  line-clamp: 5;
+  white-space: normal;
+}
+
+linkified-subject {
+  flex: 1;
+  overflow: hidden;
+}
+
+.actions-button {
+  min-width: 30px;
+  text-align: center;
+  height: 24px;
+  margin: 0 0 0 3px;
+  color: var(--dull-foreground-color);
+}
+
+.actions-button.unread {
+  color: #3079e0;
+}
+
+.expand-less,
+.expand-more {
+  /* relatively scale arrow to match with other icons */
+  transform: scale(1.6, 1.6);
+}
+
+.expand .expand-less,
+.expand.collapse .expand-more {
+  display: none;
+}
+
+.expand .expand-more,
+.expand.collapse .expand-less {
+  display: inline-block;
+}
+
+#messageList {
+  margin-top: 10px;
+}
+
+.message {
+  margin: 0 10px 3px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  list-style-type: none;
+}
+
+.message:focus {
+  border: 1px solid var(--border-color);
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.25);
+  /* force shadow to the front */
+  position: relative;
+}
+
+.message:focus:-moz-focusring {
+  outline: none;
+}
+
+.messageHeader {
+  margin: 0 0 5px;
+  padding: 0 10px;
+  line-height: 3;
+  cursor: pointer;
+  display: flex;
+  flex-direction: row;
+}
+
+.author {
+  font-weight: bold;
+  margin-inline-end: 0.3rem;
+}
+
+.to,
+.bzTo {
+  color: var(--email-address-dull-color);
+}
+
+/* That's what makes the ellipsis appear */
+.shrink-box {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  flex: 1;
+  margin-inline-end: 0.4em;
+}
+
+.tooltip {
+  position: absolute;
+  min-width: 30.2rem;
+  max-width: 45rem;
+  background-color: -moz-Field;
+  color: -moz-FieldText;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.25);
+  z-index: 1000;
+  line-height: 1.8;
+}
+
+html[dir="rtl"] .tooltip {
+  left: 0;
+  right: 16px;
+}
+
+.dropDown {
+  position: relative;
+}
+
+.dropDown > .tooltip-menu button {
+  width: 100%;
+  height: 100%;
+  text-align: start;
+  padding: 3px 5px;
+}
+
+.dropDown .tooltip {
+  min-width: 15.2em;
+  left: auto;
+  right: -0.2em;
+  line-height: 1.8;
+}
+
+html[dir="rtl"] .dropDown .tooltip {
+  left: -0.2em;
+  right: auto;
+}
+
+.dropDown ul {
+  margin-top: 0;
+  list-style-type: none;
+  font-size: 1.1rem;
+}
+
+.dropDown li {
+  white-space: nowrap;
+}
+
+.dropDown li:hover,
+.dropDown li:nth-child(2n):hover,
+.dropDown li:focus,
+.dropDown li:nth-child(2n):focus {
+  background-color: -moz-CellHighlight;
+  color: -moz-CellHighlightText;
+}
+
+.dropDown li:nth-child(2n) {
+  background-color: -moz-OddTreeRow;
+}
+
+.dropdown-sep {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.arrow {
+  border-color: transparent transparent var(--border-color) transparent;
+  border-style: solid;
+  border-width: 7px;
+  height: 0;
+  left: 10px;
+  top: -15px;
+  position: absolute;
+  width: 0;
+}
+
+html[dir="rtl"] .arrow {
+  right: 10px;
+  left: 0;
+}
+
+.dropDown .arrow {
+  left: auto;
+  right: 0.5em;
+}
+
+html[dir="rtl"] .dropDown .arrow {
+  right: auto;
+  left: 0.5em;
+}
+
+.arrow.inside {
+  border-color: transparent transparent -moz-Field transparent;
+  top: -13px;
+}
+
+.dropDown li:hover .arrow.inside {
+  border-color: transparent transparent -moz-CellHighlight transparent;
+}
+
+.contactInitials,
+.contactAvatar {
+  display: inline-block;
+  line-height: 2.4;
+  min-width: 2.4em;
+  border-radius: 1.2em;
+  text-align: center;
+  color: #fff;
+  background-size: cover;
+  background-position: center;
+}
+
+.authorInfoContainer {
+  display: flex;
+  justify-content: space-between;
+}
+
+.authorInfo {
+  font-weight: normal;
+  font-size: 1.2rem;
+  text-indent: 0;
+  min-width: 20rem;
+  padding: 10px;
+}
+
+.authorLinks {
+  clear: inline-start;
+}
+
+.name {
+  font-size: 1.4rem;
+  float: inline-start;
+  clear: inline-start;
+  max-width: calc(40rem - 100px);
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.authorEmail {
+  display: flex;
+  width: 100%;
+  color: var(--email-address-dull-color);
+  overflow: hidden;
+  padding-top: 3px;
+}
+
+.authorEmailAddress {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  margin-inline-end: 5px;
+}
+
+.authorPicture {
+  max-width: 100px;
+  padding: 10px;
+}
+
+.authorPicture img {
+  max-width: 80px;
+  max-height: 80px;
+}
+
+.tipFooter {
+  width: 100%;
+  padding: 5px 10px;
+  background-color: rgba(160, 160, 160, 0.1);
+  border-top: 1px solid var(--border-color);
+  float: inline-start;
+  border-radius: 0 0 5px 5px;
+}
+
+.tipFooter button {
+  padding: 0 5px;
+  float: inline-start;
+  margin: 0 3px 0 0;
+  border: 1px solid var(--border-color);
+  height: 1.86em;
+  border-radius: 7px;
+}
+
+.message:not(.bugzilla) .bzTo {
+  display: none;
+}
+
+.message.bugzilla .to {
+  display: none;
+}
+
+.snippet {
+  color: var(--email-address-dull-color);
+}
+
+.message .messageBody {
+  padding: 0 10px;
+}
+
+.message.with-details .messageBody {
+  padding-top: 10px;
+}
+
+.message iframe {
+  width: 100%;
+  vertical-align: bottom;
+}
+
+.tags {
+  padding: 0;
+  margin: 0;
+  display: inline;
+}
+
+.messageBody .tags li {
+  margin-bottom: 5px;
+}
+
+.tags li {
+  display: inline-block;
+  font-size: 1rem;
+  line-height: 1.8;
+  padding: 0 0.9em;
+  margin-inline-end: 0.4rem;
+  border-radius: 0.9em;
+  color: #fff;
+}
+
+.tag-x {
+  display: inline-block;
+  cursor: pointer;
+  text-align: center;
+  font-weight: bold;
+  width: 1.8em;
+  margin-inline-end: -0.9em;
+  border-radius: 0.9em;
+  margin-inline-start: 0.5em;
+  background-color: rgba(255, 255, 255, 0.4);
+}
+
+.messageHeader .tag-x {
+  display: none;
+}
+
+.tags li.light-tag {
+  color: rgb(10, 10, 10);
+}
+
+.tags li.light-tag .tag-x {
+  border: 1px solid black;
+}
+
+.special-tags .tooltip {
+  top: 1.8em;
+  line-height: 1.4rem;
+}
+
+.tags.special-tags li {
+  background-color: #3f5381;
+}
+
+.tags li.can-click {
+  cursor: pointer;
+}
+
+.extraDetails {
+  min-width: 50rem;
+}
+
+.extraDetails > div {
+  margin: 15px;
+}
+
+.extraDetails > div > p {
+  margin: 1rem;
+}
+
+.in-folder {
+  cursor: pointer;
+}
+
+.detailsLine {
+  font-size: 1.1rem;
+  padding: 0 10px;
+  color: var(--email-address-dull-color);
+}
+
+.footerActions {
+  float: inline-end;
+}
+
+.messageFooter.hide .footerActions {
+  display: none;
+}
+
+.messageFooter.hide {
+  padding: 0;
+}
+
+.messageFooter:after {
+  content: " ";
+  display: block;
+  height: 0;
+  clear: both;
+  visibility: hidden;
+}
+
+.star {
+  display: inline;
+  margin-inline-end: 3px;
+  color: var(--email-address-dull-color);
+  font-size: 80%;
+  border: none !important;
+  background: transparent;
+}
+
+.star svg-icon::part(svg) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.star.starred {
+  color: #fcb040;
+}
+.star.starred svg-icon::part(svg) {
+  fill: currentColor;
+  stroke: currentColor;
+}
+
+/* bottom links: forward this conversation, print this conversation */
+.bottom-links {
+  text-align: end;
+  padding: 5px 10px 10px 10px;
+}
+
+/* for printing */
+
+.body-container {
+  display: none;
+}
+
+/* General pills */
+.special-tag.success {
+  background-color: #68ab57 !important;
+}
+
+.special-tag.warning {
+  background-color: orange !important;
+}
+
+.special-tag.error {
+  background-color: red !important;
+}
+
+.special-tag-ext-icon {
+  margin-inline-end: 0.2em;
+}
+
+.special-tag {
+  position: relative;
+}
+
+.special-tag,
+.tag {
+  z-index: -1;
+}
+
+.special-tag span.special-tooltip {
+  display: none;
+}
+
+.special-tag:hover span.special-tooltip:not([empty]) {
+  display: block;
+  position: absolute;
+  top: 24px;
+  padding: 5px;
+  color: #111;
+  background-color: #fff;
+  border: 1px solid #aaa;
+  box-shadow: 0 0 0 6px rgba(0, 0, 0, 0.25);
+  border-radius: 5px;
+  width: -moz-max-content;
+  z-index: 1000;
+}
+
+.loader {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  background-image: url(icons/loader.gif);
+}
+
+.messageBody > div > iframe {
+  overflow-y: hidden;
+  border: none;
+}
+
+/* fading tool tip that appears directly below the container */
+.fade-parent {
+  position: relative;
+}
+.fade-popup {
+  opacity: 0;
+  visibility: hidden;
+  position: absolute;
+  top: 50px;
+  left: 0;
+  pointer-events: auto;
+  transition:
+    visibility 800ms,
+    opacity 800ms;
+  /* make sure the popup is in the foreground */
+  z-index: 100;
+  /* 7px for .arrow, plus 2px for borders */
+  margin-top: 9px;
+}
+.fade-parent:hover .fade-popup,
+.fade-popup.hover,
+.fade-popup:hover,
+.fade-parent:focus-within .fade-popup,
+.fade-popup:focus-within {
+  opacity: 1;
+  visibility: visible;
+}

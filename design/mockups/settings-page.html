@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings page — Betterbird Minimal mockup</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="cards.css">
+<style>
+  .shell { max-inline-size: 1240px; margin: 0 auto; padding: 28px 28px 60px; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 36px; align-items: start; }
+  .rail { position: sticky; top: 70px; display: flex; flex-direction: column; gap: 2px; }
+  .rail .brand { font-weight: 700; font-size: 16px; padding: 0 12px 14px; }
+  .rail button { text-align: start; border: 0; background: none; padding: 8px 12px; border-radius: 8px; color: var(--fg-2); font-weight: 500; cursor: pointer; display: flex; justify-content: space-between; }
+  .rail button:hover { background: var(--bg-1); color: var(--fg-0); }
+  .rail button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .rail button small { color: var(--fg-3); font-weight: 400; }
+  .panel { display: none; } .panel.active { display: block; }
+  .panel > header { margin-bottom: 18px; }
+  .panel > header h1 { font-size: 22px; margin: 0 0 4px; }
+  .panel > header p { margin: 0; color: var(--fg-3); }
+  .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+  .box { background: var(--bg-1); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px 18px; }
+  .box h2 { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); margin: 0 0 12px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--hairline); }
+  .row:first-of-type { border-top: 0; }
+  .row .txt { flex: 1; min-inline-size: 0; }
+  .row .txt small { display: block; color: var(--fg-3); font-size: 12px; }
+  .row output { color: var(--fg-3); min-inline-size: 38px; text-align: end; font-variant-numeric: tabular-nums; }
+  .row input[type="range"] { inline-size: 150px; accent-color: var(--accent); }
+  /* switch */
+  .sw { position: relative; inline-size: 36px; block-size: 21px; flex: none; }
+  .sw input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .sw span { position: absolute; inset: 0; border-radius: 999px; background: var(--bg-3); transition: background 120ms; pointer-events: none; }
+  .sw span::after { content: ""; position: absolute; inset-block-start: 2px; inset-inline-start: 2px; inline-size: 17px; block-size: 17px; border-radius: 50%; background: #fff; transition: transform 120ms; }
+  .sw input:checked + span { background: var(--accent); }
+  .sw input:checked + span::after { transform: translateX(15px); }
+  .seg2 { display: inline-flex; padding: 3px; gap: 3px; border-radius: 9px; background: var(--bg-2); }
+  .seg2 button { border: 0; background: none; padding: 5px 12px; border-radius: 7px; color: var(--fg-2); cursor: pointer; }
+  .seg2 button { white-space: nowrap; }
+  .seg2 button[aria-pressed="true"] { background: var(--bg-0); color: var(--fg-0); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  .btn { border: 1px solid var(--hairline); background: var(--bg-2); padding: 7px 14px; border-radius: 8px; cursor: pointer; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: transparent; font-weight: 600; }
+  .swatches { display: flex; gap: 8px; }
+  .swatches button { inline-size: 24px; block-size: 24px; border-radius: 50%; border: 2px solid transparent; background: var(--c); cursor: pointer; }
+  .swatches button[aria-pressed="true"] { border-color: var(--fg-0); }
+  /* 6th swatch: rainbow ring = pick your own; filled with your colour once chosen */
+  .custom-sw { position: relative; inline-size: 24px; block-size: 24px; border-radius: 50%; cursor: pointer;
+    background: conic-gradient(#ff375f, #ff9f0a, #ffd60a, #30d158, #3d9bff, #bf5af2, #ff375f); border: 2px solid transparent; }
+  .custom-sw span { position: absolute; inset: 4px; border-radius: 50%; background: var(--bg-1); display: grid; place-items: center; }
+  .custom-sw span::after { content: "+"; font-size: 13px; line-height: 1; color: var(--fg-1); }
+  .custom-sw.on { background: var(--c); border-color: var(--fg-0); }
+  .custom-sw.on span { display: none; }
+  .custom-sw input { position: absolute; inset: 0; opacity: 0; cursor: pointer; inline-size: 100%; block-size: 100%; border: 0; padding: 0; }
+  .hexbox { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 8px; background: var(--bg-2); border: 1px solid transparent; }
+  .hexbox:focus-within { border-color: var(--accent); }
+  .hexdot { inline-size: 14px; block-size: 14px; border-radius: 4px; }
+  .hexbox input { inline-size: 76px; border: 0; outline: 0; background: none; color: var(--fg-0); font: 13px ui-monospace, monospace; }
+  .hexbox input.bad { color: var(--danger); }
+  small.warn { color: #ff9f0a !important; }
+  .preview { position: sticky; top: 70px; }
+  .preview .pane { background: var(--bg-0); border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden; }
+  table.mb { inline-size: 100%; border-collapse: collapse; }
+  table.mb th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-3); font-weight: 600; text-align: center; padding: 6px; }
+  table.mb th:first-child, table.mb td:first-child { text-align: start; }
+  table.mb td { padding: 8px 6px; border-top: 1px solid var(--hairline); text-align: center; }
+  table.mb tr.acc td:first-child { font-weight: 600; }
+  table.mb tr.sub td:first-child { padding-inline-start: 22px; color: var(--fg-2); }
+  input[type="checkbox"] { accent-color: var(--accent); inline-size: 15px; block-size: 15px; }
+  .boxnote { margin: -4px 0 8px; color: var(--fg-3); font-size: 12px; }
+  .row[hidden], .box[hidden] { display: none; }
+  /* table view in our style: hairline rows, accent bar, same unread colours as the cards */
+  .tablepane { font-size: var(--fs, 14px); }
+  .thead, .trow { display: grid; grid-template-columns: 46px minmax(0, 1fr) 118px 66px; gap: 10px; align-items: center; padding: 0 12px; }
+  .thead { block-size: 30px; font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--fg-3); border-bottom: 1px solid var(--hairline); }
+  .trow { position: relative; block-size: var(--row-h, 34px); border-bottom: 1px solid var(--hairline); color: var(--fg-2); }
+  .trow > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; display: flex; align-items: center; gap: 6px; }
+  .trow .c-date { justify-content: flex-end; color: var(--fg-3); font-size: .9em; }
+  .trow.unread { color: var(--fg-0); font-weight: 600; } .trow.unread .c-subj, .trow.unread .c-date { color: var(--accent); }
+  .trow.selected { background: var(--accent-soft); }
+  .trow .i-star-f { color: var(--star); }
+  #prevnote { margin-top: 8px; }
+  .trow.selected::before { content: ""; position: absolute; inset-inline-start: 0; inset-block: 25%; inline-size: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
+  .trow.reply .c-subj { padding-inline-start: 18px; }
+  .trow .toggle { min-block-size: 22px; inline-size: 20px; }
+  .tablepane.full .trow.tagged { background: color-mix(in srgb, #30d158 14%, transparent); }
+  /* multi-line table: sender + date on line 1, subject on line 2 */
+  .tablepane.multi .thead { display: none; }
+  .tablepane.multi .trow { block-size: calc(var(--row-h, 34px) * 1.7); grid-template-columns: 52px minmax(0, 1fr) 80px; grid-template-rows: auto auto; row-gap: 2px; align-content: center; }
+  .tablepane.multi .c-icons { grid-row: 1 / 3; }
+  .tablepane.multi .c-from { grid-column: 2; grid-row: 1; color: var(--fg-1); font-weight: 600; }
+  .tablepane.multi .c-date { grid-column: 3; grid-row: 1; }
+  .tablepane.multi .c-subj { grid-column: 2 / 4; grid-row: 2; }
+  /* tag editor */
+  .taglist { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; }
+  .taglist li { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-top: 1px solid var(--hairline); background: var(--bg-1); }
+  .taglist li:first-child { border-top: 0; }
+  .taglist li.drag { opacity: .4; }
+  .taglist li.over { box-shadow: inset 0 2px 0 var(--accent); }
+  .grip { cursor: grab; color: var(--fg-3); letter-spacing: -2px; user-select: none; padding: 0 2px; }
+  .tagpick { inline-size: 20px; block-size: 20px; flex: none; }
+  .taglist .tagpick { background: var(--c); border-color: transparent; }
+  .taglist .tagpick span { display: none; }
+  .tagname { flex: 1; min-inline-size: 0; border: 1px solid transparent; background: none; color: var(--c); font: 600 13px var(--font); padding: 4px 6px; border-radius: 6px; }
+  .tagname:hover { border-color: var(--hairline); }
+  .tagname:focus { outline: 0; border-color: var(--accent); background: var(--bg-0); }
+  .key { min-inline-size: 22px; text-align: center; }
+  .del { border: 0; background: none; color: var(--fg-3); padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+  .del:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+  .newtag { display: flex; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--hairline); }
+  .newtag input:not([type]) , #newName { flex: 1; min-inline-size: 0; font: inherit; color: var(--fg-0); background: var(--bg-2); border: 1px solid transparent; border-radius: 8px; padding: 6px 10px; }
+  #newName:focus { outline: 0; border-color: var(--accent); }
+  .labels { margin-top: 14px; display: flex; flex-direction: column; gap: 2px; }
+  .labels .lh { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-3); font-weight: 600; padding: 4px 8px; }
+  .labels .lb { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border-radius: 7px; color: var(--fg-1); }
+  .labels .lb i { inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--c); }
+  /* "inside Betterbird Settings" preview: Betterbird's own sidebar on the left, our tabs as a strip */
+  .bbshell { display: none; }
+  body.embedded .bbshell { display: flex; flex-direction: column; position: fixed; top: 62px; bottom: 0; inset-inline-start: 0; inline-size: 260px; padding: 18px 10px; background: var(--bg-1); border-inline-end: 1px solid var(--hairline); z-index: 5; }
+  .bbshell button { display: flex; align-items: center; gap: 12px; border: 0; background: none; color: var(--fg-1); padding: 10px 12px; border-radius: 9px; font-size: 15px; text-align: start; }
+  .bbshell button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .bbshell .sep { flex: 1; }
+  .bbshell .small { font-size: 13.5px; color: var(--fg-2); }
+  body.embedded .shell { margin-inline-start: 260px; grid-template-columns: 1fr; max-inline-size: 1100px; }
+  body.embedded .rail { position: static; flex-direction: row; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--hairline); padding-bottom: 8px; }
+  body.embedded .rail .brand { display: none; }
+  body.embedded .rail button small { margin-inline-start: 6px; }
+  .embed-toggle { position: fixed; z-index: 60; top: 14px; inset-inline-start: 50%; transform: translateX(-50%); display: inline-flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--fg-2); }
+  .embed-toggle input { accent-color: var(--accent); }
+  /* restart chip on settings that only apply after a restart */
+  .rs { font-style: normal; font-size: 10.5px; font-weight: 600; letter-spacing: .02em; color: #ff9f0a;
+    background: color-mix(in srgb, #ff9f0a 14%, transparent); padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
+  /* bubble at the top: slides in when a restart setting changed, slides out when all are back */
+  .bubble { position: sticky; top: 62px; z-index: 40; display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+    padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--bg-1);
+    border: 1px solid color-mix(in srgb, #ff9f0a 45%, transparent); box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    transform: translateY(-12px); opacity: 0; pointer-events: none; transition: transform 260ms cubic-bezier(.2,.8,.2,1), opacity 200ms ease;
+    block-size: 0; padding-block: 0; margin-bottom: 0; overflow: hidden; }
+  .bubble.show { transform: none; opacity: 1; pointer-events: auto; block-size: auto; padding-block: 10px; margin-bottom: 16px; }
+  .bubble .dot { inline-size: 8px; block-size: 8px; border-radius: 50%; background: #ff9f0a; box-shadow: 0 0 0 4px color-mix(in srgb, #ff9f0a 20%, transparent); }
+  .bubble .msg { color: var(--fg-2); }
+  .bubble .msg b { color: var(--fg-0); }
+  .bubble .grow { flex: 1; }
+  .btn.ghost { background: none; }
+  .restarting { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: color-mix(in srgb, var(--bg-0) 85%, transparent); font-size: 15px; }
+  @media (max-width: 900px) { .shell { grid-template-columns: 1fr; } .rail { position: static; flex-direction: row; flex-wrap: wrap; } .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<label class="embed-toggle"><input type="checkbox" id="embed"> Preview: inside Betterbird Settings</label>
+<aside class="bbshell" aria-label="Betterbird Settings (mock)">
+  <button>⚙ General</button><button>🎨 Appearance</button><button>✎ Composition</button><button>🔒 Privacy &amp; Security</button><button>📱 Export for Mobile</button>
+  <button class="on">◐ Betterbird Minimal</button>
+  <span class="sep"></span>
+  <button class="small">Account Settings</button><button class="small">Add-ons and Themes</button>
+</aside>
+<div class="shell">
+  <nav class="rail" id="rail">
+    <div class="brand">Betterbird Minimal</div>
+    <button data-p="general" aria-selected="true">General</button>
+    <button data-p="customize">Customize</button>
+    <button data-p="mailboxes">Mailboxes <small>4</small></button>
+    <button data-p="contacts">Contacts &amp; sync</button>
+    <button data-p="tags">Tags <small>5</small></button>
+    <button data-p="avatars">Avatars</button>
+    <button data-p="backup">Backup</button>
+  </nav>
+
+  <main>
+    <div class="bubble" id="bubble" role="status" aria-live="polite">
+      <span class="dot"></span>
+      <span class="msg"><b>Restart needed</b> <span id="bubbleWhat"></span></span>
+      <span class="grow"></span>
+      <button class="btn ghost" id="later">Later</button>
+      <button class="btn primary" id="restartNow">Restart now</button>
+    </div>
+    <section class="panel active" data-p="general">
+      <header><h1>General</h1><p>Changes apply right away, except the ones marked <em class="rs">restart</em>. Betterbird's own settings are never overwritten.</p></header>
+      <div class="cols">
+        <div class="box">
+          <h2>Hide what you don't use</h2>
+          <label class="row"><span class="txt">Chat <em class="rs">restart</em></span><span class="sw"><input type="checkbox" checked data-restart="Chat"><span></span></span></label>
+          <label class="row"><span class="txt">Calendar and Today pane</span><span class="sw"><input type="checkbox" checked><span></span></span></label>
+          <label class="row"><span class="txt">Tasks</span><span class="sw"><input type="checkbox" checked><span></span></span></label>
+          <label class="row"><span class="txt">Spaces bar<small>the strip of app icons on the far left</small></span><span class="sw"><input type="checkbox" checked><span></span></span></label>
+          <label class="row"><span class="txt">Status bar</span><span class="sw"><input type="checkbox" checked><span></span></span></label>
+          <label class="row"><span class="txt">Local Folders</span><span class="sw"><input type="checkbox" checked><span></span></span></label>
+        </div>
+        <div class="box">
+          <h2>Reading</h2>
+          <label class="row"><span class="txt">Conversation view <em class="rs">restart</em><small>clicking a mail shows its whole thread</small></span><span class="sw"><input type="checkbox" checked data-restart="Conversation view"><span></span></span></label>
+          <label class="row"><span class="txt">Collapse threads in the list<small>one card per conversation</small></span><span class="sw"><input type="checkbox"><span></span></span></label>
+          <div class="row"><span class="txt">Replies in a thread<small>what shows under the first mail</small></span>
+            <span class="seg2"><button>All</button><button aria-pressed="true">Link in card</button><button title="Experimental">Link only</button></span></div>
+          <label class="row"><span class="txt">Open a thread when I click it<small>and close it again when you click another mail; off: only the arrow opens it</small></span><span class="sw"><input type="checkbox" checked><span></span></span></label>
+          <label class="row"><span class="txt">Quick Filter always open<small>the filter bar stays visible and its button in the list header goes away</small></span><span class="sw"><input type="checkbox"><span></span></span></label>
+          <label class="row"><span class="txt">Selection checkboxes</span><span class="sw"><input type="checkbox"><span></span></span></label>
+          <div class="row"><span class="txt">Conversation view settings<small>quoted text, signatures, quick reply</small></span><button class="btn">Open</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" data-p="customize">
+      <header><h1>Customize</h1><p>The look of the list and the reader. The preview on the right follows every change.</p></header>
+      <div class="cols">
+        <div style="display:grid;gap:18px">
+          <div class="box">
+            <h2>Betterbird display</h2>
+            <p class="boxnote">The same settings as in Betterbird's own menus: changing them here or there is the same thing.</p>
+            <div class="row"><span class="txt">Layout<small>where the reader sits</small></span><span class="seg2" data-bb="layout"><button data-v="classic">Classic</button><button data-v="wide">Wide</button><button data-v="vertical" aria-pressed="true">Vertical</button></span></div>
+            <div class="row"><span class="txt">Message list</span><span class="seg2" data-bb="view"><button data-v="cards" aria-pressed="true">Cards</button><button data-v="table">Table</button></span></div>
+            <div class="row" data-for="cards"><span class="txt">Lines per card</span><span class="seg2" data-bb="rows"><button data-v="2" aria-pressed="true">2</button><button data-v="3">3</button></span></div>
+            <label class="row" data-for="table"><span class="txt">Multi-line table<small>subject on its own line under sender and date</small></span><span class="sw"><input type="checkbox" id="multiline"><span></span></span></label>
+            <label class="row" data-for="table"><span class="txt">Horizontal scroll<small>for many columns in a narrow list</small></span><span class="sw"><input type="checkbox"><span></span></span></label>
+            <div class="row"><span class="txt">Density</span><span class="seg2" data-bb="density"><button data-v="compact">Compact</button><button data-v="normal" aria-pressed="true">Normal</button><button data-v="touch">Touch</button></span></div>
+            <label class="row"><span class="txt">Font size</span><input type="range" min="11" max="18" value="14" id="fontsize"><output>14px</output></label>
+            <label class="row"><span class="txt">Tag colour on the whole row</span><span class="sw"><input type="checkbox" id="fullrow"><span></span></span></label>
+            <label class="row"><span class="txt">Correspondents column<small>one column for sender or recipient instead of From and To</small></span><span class="sw"><input type="checkbox" checked><span></span></span></label>
+          </div>
+          <div class="box" data-for="cards">
+            <h2>Cards</h2>
+            <div class="row"><span class="txt">Card style</span><span class="seg2" id="style"><button aria-pressed="true" data-v="gapped">Gapped cards</button><button data-v="flat">Flat rows</button></span></div>
+            <label class="row"><span class="txt">Border around cards</span><span class="sw"><input type="checkbox" checked id="border"><span></span></span></label>
+            <label class="row"><span class="txt">Gap between cards</span><input type="range" min="0" max="20" value="6" data-var="card-gap"><output>6px</output></label>
+            <label class="row"><span class="txt">Padding inside a card</span><input type="range" min="2" max="20" value="10" data-var="card-pad"><output>10px</output></label>
+            <label class="row"><span class="txt">Corner radius</span><input type="range" min="0" max="20" value="10" data-var="card-radius"><output>10px</output></label>
+            <label class="row"><span class="txt">Avatar size</span><input type="range" min="24" max="48" value="34" data-var="avatar"><output>34px</output></label>
+          </div>
+          <div class="box">
+            <h2>Colour and reader</h2>
+            <div class="row"><span class="txt">Accent colour</span>
+              <span class="swatches" id="accent">
+                <button style="--c:#3d9bff" aria-pressed="true" title="Blue"></button><button style="--c:#bf5af2" title="Purple"></button>
+                <button style="--c:#30d158" title="Green"></button><button style="--c:#ff9f0a" title="Orange"></button><button style="--c:#ff375f" title="Pink"></button>
+                <label class="custom-sw" title="Pick your own colour"><input type="color" id="accentPick" value="#3d9bff"><span></span></label>
+              </span></div>
+            <div class="row"><span class="txt">Exact colour<small id="contrastNote">hex code, e.g. #0a7aff</small></span>
+              <span class="hexbox"><span class="hexdot" id="hexDot"></span><input id="accentHex" value="#3d9bff" maxlength="7" spellcheck="false"></span></div>
+            <label class="row"><span class="txt">Space around reader blocks</span><input type="range" min="0" max="24" value="8" data-var="reader-gap"><output>8px</output></label>
+            <div class="row"><span class="txt">Back to the defaults</span><button class="btn">Reset</button></div>
+          </div>
+        </div>
+        <div class="preview">
+          <div class="pane"><div class="cardlist" id="prev">
+            <div class="card unread"><div class="lead"><span class="dot"></span></div><div class="av" style="--h:212">LV</div>
+              <div class="from"><span>Lena Visser</span></div><div class="date">10:42</div><div class="subj"><span>Planning for the spring campaign</span></div><div class="meta"></div></div>
+            <div class="card selected"><div class="lead"><button class="toggle"><span class="i i-chev"></span></button></div><div class="av" style="--h:32">MB</div>
+              <div class="from"><span>Mark Bakker</span></div><div class="date">09:58</div><div class="subj"><span>Website feedback round 2</span></div><div class="meta"><span class="i i-star-f"></span></div></div>
+            <div class="card"><div class="lead"></div><div class="av icon">▲</div>
+              <div class="from"><span>Northwind Hosting</span></div><div class="date">07:30</div><div class="subj"><span>Your invoice for November</span><span class="chip" style="--c:#30d158">Paid</span></div><div class="meta"><span class="i i-clip"></span></div></div>
+          </div></div>
+          <div class="pane tablepane" id="tprev" hidden>
+            <div class="thead"><span class="c-icons"></span><span class="c-subj">Subject</span><span class="c-from">Correspondents</span><span class="c-date">Date</span></div>
+            <div class="trow unread"><span class="c-icons"><span class="dot"></span></span><span class="c-subj">Planning for the spring campaign</span><span class="c-from">Lena Visser</span><span class="c-date">10:42</span></div>
+            <div class="trow selected"><span class="c-icons"><button class="toggle"><span class="i i-chev"></span></button><span class="i i-star-f"></span></span><span class="c-subj">Website feedback round 2</span><span class="c-from">Mark Bakker</span><span class="c-date">09:58</span></div>
+            <div class="trow reply"><span class="c-icons"></span><span class="c-subj">Re: Website feedback round 2</span><span class="c-from">Sara de Wit</span><span class="c-date">09:20</span></div>
+            <div class="trow tagged"><span class="c-icons"><span class="i i-clip"></span></span><span class="c-subj">Your invoice for November <span class="chip" style="--c:#30d158">Paid</span></span><span class="c-from">Northwind Hosting</span><span class="c-date">07:30</span></div>
+            <div class="trow"><span class="c-icons"></span><span class="c-subj">Your order has shipped</span><span class="c-from">Office Supplies Co.</span><span class="c-date">Yesterday</span></div>
+          </div>
+          <p class="boxnote" id="prevnote">Preview: cards, normal density.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" data-p="mailboxes">
+      <header><h1>Mailboxes</h1><p>Per account or folder. A setting on an account covers all its folders.</p></header>
+      <div class="box">
+        <table class="mb">
+          <tr><th>Account / folder</th><th>Spam</th><th>No icons</th><th>Muted</th><th>Hidden</th></tr>
+          <tr class="acc"><td>you@example.com</td><td></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td></tr>
+          <tr class="sub"><td>Inbox</td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td></tr>
+          <tr class="sub"><td>Newsletters</td><td><input type="checkbox"></td><td><input type="checkbox" checked></td><td><input type="checkbox" checked></td><td><input type="checkbox"></td></tr>
+          <tr class="sub"><td>Notes</td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox" checked></td></tr>
+          <tr class="sub"><td>Junk</td><td><input type="checkbox" checked disabled></td><td><input type="checkbox" checked disabled></td><td><input type="checkbox"></td><td><input type="checkbox"></td></tr>
+          <tr class="acc"><td>shared@example.com</td><td></td><td><input type="checkbox" checked></td><td><input type="checkbox" checked></td><td><input type="checkbox"></td></tr>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" data-p="contacts">
+      <header><h1>Contacts &amp; sync</h1><p>Contacts and remote-content allows through your own CardDAV server.</p></header>
+      <div class="cols">
+        <div class="box"><h2>Contacts</h2>
+          <label class="row"><span class="txt">Move new contacts into a synced book<small>the ★ in a mail always saves locally first</small></span><span class="sw"><input type="checkbox" checked><span></span></span></label>
+          <div class="row"><span class="txt">Synced book</span><span class="chip" style="--c:var(--accent)">Contacts</span></div>
+        </div>
+        <div class="box"><h2>Remote content</h2>
+          <div class="row"><span class="txt">Shared allow list<small>book "Remote content", 112 senders, in step</small></span><span class="chip" style="--c:#30d158">Synced</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" data-p="tags">
+      <header><h1>Tags</h1><p>The same tags as in Betterbird. Drag to reorder: the first nine get the keys 1–9. Changes apply right away.</p></header>
+      <div class="cols">
+        <div class="box">
+          <h2>Your tags</h2>
+          <ul class="taglist" id="taglist"></ul>
+          <div class="newtag">
+            <label class="custom-sw tagpick" title="Colour"><input type="color" id="newColor" value="#3d9bff"><span></span></label>
+            <input id="newName" placeholder="New tag name" maxlength="40">
+            <button class="btn primary" id="addTag">Add tag</button>
+          </div>
+        </div>
+        <div class="box">
+          <h2>Preview</h2>
+          <p class="boxnote">How tags look on a card and in the folder pane.</p>
+          <div class="pane" style="background:var(--bg-0);border:1px solid var(--hairline);border-radius:12px;overflow:hidden">
+            <div class="cardlist"><div class="card"><div class="lead"></div><div class="av" style="--h:212">LV</div>
+              <div class="from"><span>Lena Visser</span></div><div class="date">10:42</div>
+              <div class="subj"><span>Planning for the spring campaign</span><span id="prevChips" style="display:inline-flex;gap:4px"></span></div><div class="meta"></div></div></div>
+          </div>
+          <div class="labels" id="prevLabels"><div class="lh">Labels</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" data-p="avatars">
+      <header><h1>Avatars</h1><p>People, domain pins and service icons (same content as today, in a grid of cards).</p></header>
+      <div class="box"><p style="margin:0;color:var(--fg-3)">Unchanged content; only moves into this tab.</p></div>
+    </section>
+
+    <section class="panel" data-p="backup">
+      <header><h1>Backup</h1><p>Export or import people, pins and settings as one JSON file.</p></header>
+      <div class="box" style="display:flex;gap:10px"><button class="btn primary">Export JSON</button><button class="btn">Import JSON</button></div>
+    </section>
+  </main>
+</div>
+<script src="mock.js"></script>
+<script>
+  const rail = document.getElementById("rail");
+  // Betterbird display options -> preview
+  const bb = { layout: "vertical", view: "cards", rows: "2", density: "normal" };
+  const densityRow = { compact: 28, normal: 34, touch: 44 }, densityPad = { compact: 5, normal: 10, touch: 15 };
+  function renderBB() {
+    const table = bb.view === "table";
+    document.getElementById("prev").parentElement.hidden = table;
+    document.getElementById("tprev").hidden = !table;
+    document.querySelectorAll("[data-for]").forEach(r => r.hidden = r.dataset.for !== bb.view);
+    const tp = document.getElementById("tprev");
+    tp.classList.toggle("multi", document.getElementById("multiline").checked);
+    tp.classList.toggle("full", document.getElementById("fullrow").checked);
+    tp.style.setProperty("--row-h", densityRow[bb.density] + "px");
+    document.documentElement.style.setProperty("--card-pad", densityPad[bb.density] + "px");
+    const fs = document.getElementById("fontsize").value;
+    document.querySelectorAll(".preview .pane").forEach(p => p.style.fontSize = fs + "px");
+    document.querySelectorAll("#prev .card").forEach(c => c.classList.toggle("three", bb.rows === "3"));
+    document.getElementById("prevnote").textContent = `Preview: ${table ? (tp.classList.contains("multi") ? "multi-line table" : "table") : bb.rows + "-line cards"}, ${bb.density} density, ${bb.layout} layout.`;
+  }
+  document.querySelectorAll("[data-bb]").forEach(g => g.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    g.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    bb[g.dataset.bb] = b.dataset.v; renderBB();
+  }));
+  ["multiline", "fullrow"].forEach(id => document.getElementById(id).addEventListener("change", renderBB));
+  document.getElementById("fontsize").addEventListener("input", e => { e.target.nextElementSibling.textContent = e.target.value + "px"; renderBB(); });
+  renderBB();
+
+  // Tags: list with drag-to-reorder, colour, rename, delete; keys 1-9 follow the order
+  let tags = [["Important", "#ff453a"], ["Work", "#ff9f0a"], ["Personal", "#30d158"], ["To Do", "#5e5ce6"], ["Later", "#bf5af2"]];
+  const tl = document.getElementById("taglist");
+  function renderTags() {
+    tl.replaceChildren();
+    tags.forEach(([name, color], i) => {
+      const li = document.createElement("li"); li.draggable = true; li.dataset.i = i; li.style.setProperty("--c", color);
+      li.innerHTML = `<span class="grip" title="Drag to reorder">⋮⋮</span>
+        <label class="custom-sw tagpick" title="Colour" style="--c:${color}"><input type="color" value="${color}"><span></span></label>
+        <input class="tagname" value="${name}" maxlength="40" aria-label="Tag name">
+        <kbd class="key" title="Keyboard shortcut">${i < 9 ? i + 1 : ""}</kbd>
+        <button class="del" title="Delete tag">✕</button>`;
+      li.querySelector("input[type=color]").addEventListener("input", e => { tags[i][1] = e.target.value; renderTags(); });
+      li.querySelector(".tagname").addEventListener("change", e => { tags[i][0] = e.target.value.trim() || name; renderTags(); });
+      li.querySelector(".del").addEventListener("click", () => { tags.splice(i, 1); renderTags(); });
+      li.addEventListener("dragstart", () => li.classList.add("drag"));
+      li.addEventListener("dragend", () => li.classList.remove("drag"));
+      li.addEventListener("dragover", e => { e.preventDefault(); li.classList.add("over"); });
+      li.addEventListener("dragleave", () => li.classList.remove("over"));
+      li.addEventListener("drop", e => { e.preventDefault(); const from = +tl.querySelector(".drag").dataset.i; const [t] = tags.splice(from, 1); tags.splice(i, 0, t); renderTags(); });
+      tl.append(li);
+    });
+    document.getElementById("prevChips").innerHTML = tags.slice(0, 2).map(([n, c]) => `<span class="chip" style="--c:${c}">${n}</span>`).join("");
+    document.getElementById("prevLabels").innerHTML = '<div class="lh">Labels</div>' + tags.map(([n, c]) => `<div class="lb" style="--c:${c}"><i></i>${n}</div>`).join("");
+    document.querySelector('#rail button[data-p="tags"] small').textContent = tags.length;
+  }
+  document.getElementById("addTag").addEventListener("click", () => {
+    const n = document.getElementById("newName").value.trim(); if (!n) return;
+    tags.push([n, document.getElementById("newColor").value]); document.getElementById("newName").value = ""; renderTags();
+  });
+  document.getElementById("newName").addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("addTag").click(); });
+  renderTags();
+  document.getElementById("embed").addEventListener("change", e => document.body.classList.toggle("embedded", e.target.checked));
+
+  // Restart bubble: compare restart-settings with their value at page load
+  const restartInputs = [...document.querySelectorAll("[data-restart]")];
+  const initial = new Map(restartInputs.map(i => [i, i.checked]));
+  const bubble = document.getElementById("bubble");
+  function updateBubble() {
+    const changed = restartInputs.filter(i => i.checked !== initial.get(i)).map(i => i.dataset.restart);
+    document.getElementById("bubbleWhat").textContent = changed.length ? `to apply: ${changed.join(", ")}` : "";
+    bubble.classList.toggle("show", changed.length > 0);
+  }
+  restartInputs.forEach(i => i.addEventListener("change", updateBubble));
+  document.getElementById("later").addEventListener("click", () => bubble.classList.remove("show"));
+  document.getElementById("restartNow").addEventListener("click", () => {
+    const o = document.createElement("div"); o.className = "restarting"; o.textContent = "Betterbird restarts…";
+    document.body.append(o); setTimeout(() => { o.remove(); restartInputs.forEach(i => initial.set(i, i.checked)); updateBubble(); }, 1400);
+  });
+  rail.addEventListener("click", e => {
+    const b = e.target.closest("button[data-p]"); if (!b) return;
+    rail.querySelectorAll("button[data-p]").forEach(x => x.setAttribute("aria-selected", String(x === b)));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.dataset.p === b.dataset.p));
+  });
+  document.querySelectorAll("input[data-var]").forEach(r => r.addEventListener("input", () => {
+    document.documentElement.style.setProperty("--" + r.dataset.var, r.value + "px");
+    r.nextElementSibling.textContent = r.value + "px";
+  }));
+  document.getElementById("style").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    document.getElementById("prev").classList.toggle("flat", b.dataset.v === "flat");
+  });
+  document.getElementById("border").addEventListener("change", e => {
+    document.querySelectorAll("#prev .card").forEach(c => c.style.borderColor = e.target.checked ? "" : "transparent");
+  });
+  // Accent: 5 presets, a custom picker (6th swatch) and an exact hex field; all three stay in sync
+  const swatches = document.getElementById("accent"), pick = document.getElementById("accentPick"), hex = document.getElementById("accentHex");
+  function lum(h) { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+  function setAccent(c, from) {
+    if (!/^#[0-9a-f]{6}$/i.test(c)) { hex.classList.add("bad"); return; }
+    hex.classList.remove("bad");
+    document.documentElement.style.setProperty("--accent", c);
+    document.getElementById("hexDot").style.background = c;
+    if (from !== "hex") hex.value = c;
+    if (from !== "pick") pick.value = c;
+    const preset = [...swatches.querySelectorAll("button")].find(b => getComputedStyle(b).getPropertyValue("--c").trim().toLowerCase() === c.toLowerCase());
+    swatches.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === preset)));
+    const sw = swatches.querySelector(".custom-sw"); sw.classList.toggle("on", !preset); sw.style.setProperty("--c", preset ? "" : c);
+    const ratio = 1.05 / (lum(c) + 0.05);   // white text on the accent (buttons)
+    const note = document.getElementById("contrastNote");
+    note.textContent = ratio < 3 ? `low contrast: white text on this colour is hard to read (${ratio.toFixed(1)}:1)` : "hex code, e.g. #0a7aff";
+    note.classList.toggle("warn", ratio < 3);
+  }
+  swatches.addEventListener("click", e => { const b = e.target.closest("button"); if (b) setAccent(getComputedStyle(b).getPropertyValue("--c").trim(), "preset"); });
+  pick.addEventListener("input", () => setAccent(pick.value, "pick"));
+  hex.addEventListener("input", () => { let v = hex.value.trim(); if (v && v[0] !== "#") v = "#" + v; setAccent(v, "hex"); });
+  setAccent("#3d9bff", "init");
+</script>
+</body>
+</html>

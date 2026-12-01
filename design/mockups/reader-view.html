@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reader — Betterbird Minimal mockup</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  .opts { max-inline-size: 980px; margin: 18px auto 0; padding: 0 8px; display: flex; gap: 18px; align-items: center; color: var(--fg-2); font-size: 13px; }
+  .opts label { display: inline-flex; gap: 6px; align-items: center; }
+  .opts input { accent-color: var(--accent); }
+  .opts button { border: 1px solid var(--hairline); background: var(--bg-1); padding: 4px 10px; border-radius: 7px; cursor: pointer; color: var(--fg-1); }
+  .reader { max-inline-size: 980px; margin: 12px auto 24px; background: var(--backdrop); border-radius: 14px; padding: var(--reader-gap);
+    display: flex; flex-direction: column; gap: var(--reader-gap); border: 1px solid var(--hairline); }
+  /* conversation title bar */
+  .title { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--bg-1); border-radius: 12px; border: 1px solid var(--hairline); }
+  .title h1 { font-size: 18px; margin: 0; }
+  .title .sub { color: var(--fg-3); font-size: 12.5px; }
+  .tools { display: flex; gap: 2px; }
+
+  /* one mail = one block; the header is always there, the body opens and closes */
+  .msg { background: var(--bg-1); border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden; scroll-margin-top: 70px;
+    transition: border-color 200ms ease, box-shadow 200ms ease; }
+  .msg.focus { border-color: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .mhead { display: grid; grid-template-columns: var(--avatar) minmax(0, 1fr) auto; column-gap: 12px; align-items: center;
+    padding: 10px 14px; cursor: pointer; transition: padding 260ms cubic-bezier(.2,.8,.2,1); }
+  .msg.open .mhead { padding-block: 12px; }
+  .mhead:hover { background: color-mix(in srgb, var(--fg-0) 3%, transparent); }
+  .who { min-inline-size: 0; display: grid; }
+  .who b { font-weight: 600; }
+  .who .addr { color: var(--fg-3); font-size: 12.5px; font-weight: 400; }
+  /* snippet (closed) and recipients (open) swap with a cross-fade */
+  .who .swap { display: grid; }
+  .who .swap > span { grid-area: 1 / 1; color: var(--fg-3); font-size: 13px; overflow: hidden;
+    transition: opacity 200ms ease, transform 200ms ease; }
+  /* preview text: as many lines as the "Preview" option says, then an ellipsis */
+  .who .snippet { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 2); line-height: 1.45; }
+  .who .recips { white-space: nowrap; text-overflow: ellipsis; align-self: start; }
+  .msg.open .who .snippet { max-block-size: 1.45em; }   /* closed snippet must not stretch an open header */
+  .opts select { font: inherit; color: var(--fg-1); background: var(--bg-1); border: 1px solid var(--hairline); border-radius: 7px; padding: 3px 6px; }
+  /* attachments while closed: icon + count next to the date, or the file names under the preview */
+  .clip { display: inline-flex; align-items: center; gap: 3px; color: var(--fg-3); }
+  .clip .i { inline-size: 14px; block-size: 14px; }
+  .att-mini { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .att-mini > span { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 7px; background: var(--bg-2); font-size: 11.5px; color: var(--fg-2); }
+  .att-mini .i { inline-size: 12px; block-size: 12px; color: var(--accent); }
+  .msg.open .att-mini, [data-att="icon"] .att-mini, [data-att="none"] .att-mini, [data-att="none"] .clip, [data-att="chips"] .clip { display: none; }
+  .msg:not(.open) .who .recips, .msg.open .who .snippet { opacity: 0; transform: translateY(-3px); pointer-events: none; }
+  .right { display: flex; align-items: center; gap: 4px; color: var(--fg-3); font-size: 12.5px; }
+  /* star and menu slide in when a mail opens; closed, they take no room so the date sits at the edge */
+  .right .on-open { display: inline-flex; gap: 2px; overflow: hidden; max-inline-size: 70px;
+    transition: opacity 200ms ease, max-inline-size 260ms cubic-bezier(.2,.8,.2,1); }
+  .msg:not(.open) .right .on-open { opacity: 0; max-inline-size: 0; pointer-events: none; }
+  .msg.unread .who b::after { content: ""; display: inline-block; inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--accent); margin-inline-start: 7px; vertical-align: 2px; }
+
+  /* body: grid row 0fr -> 1fr, same smooth motion as the thread list */
+  .mbody { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 280ms cubic-bezier(.2,.8,.2,1), opacity 220ms ease; }
+  .msg.open .mbody { grid-template-rows: 1fr; opacity: 1; }
+  .mbody > .inner { overflow: hidden; min-block-size: 0; }
+  .msg.open .mbody .inner > * { animation: body-in 320ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 50ms); }
+  @keyframes body-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  .no-anim .mbody, .no-anim .mbody .inner > *, .no-anim .who .swap > span { transition: none !important; animation: none !important; }
+  @media (prefers-reduced-motion: reduce) { .mbody, .mbody .inner > *, .who .swap > span, .mhead { transition: none !important; animation: none !important; } }
+
+  .pad { padding-inline: calc(14px + var(--avatar) + 12px) 18px; }
+  /* attachments, Outlook-style: tiles (type badge, name, size, ▾ menu) in as many columns as fit.
+     Closed: only the first row shows; "N attachments ⌄" underneath opens all rows (arrow turns ⌃). */
+  .attach { display: flex; flex-direction: column; gap: 8px; padding-block-end: 14px; }
+  /* compact tiles: fixed 250px wide (not stretched over the whole mail), at most 3 per row,
+     2 or 1 when the mail is narrow. Long names end in "…"; hovering a tile shows the full name. */
+  .attach { container-type: inline-size; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 250px); justify-content: start; align-items: start; gap: 8px; }
+  @container (max-width: 790px) { .tiles { grid-template-columns: repeat(2, 250px); } }
+  @container (max-width: 520px) { .tiles { grid-template-columns: minmax(0, 250px); } }
+  .attach:not(.all) .tiles { grid-template-rows: auto; grid-auto-rows: 0; row-gap: 0; overflow: hidden; }   /* first row only (row 1 explicit, the rest 0 high) */
+  .tile { display: flex; align-items: stretch; min-inline-size: 0; border: 1px solid var(--hairline); border-radius: 9px; background: var(--bg-0); overflow: hidden; transition: border-color 120ms; }
+  .tile:hover { border-color: color-mix(in srgb, var(--fg-3) 50%, transparent); }
+  .tile button { border: 0; background: none; color: var(--fg-1); cursor: pointer; font: inherit; }
+  .topen { flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 10px; padding: 8px 6px 8px 10px; text-align: start; }
+  .ft { flex: none; inline-size: 32px; block-size: 32px; border-radius: 7px; display: grid; place-items: center; font: 700 9px var(--font); letter-spacing: .04em; color: #fff; background: var(--ftc, #8e8e93); }
+  [data-ext="pdf"] { --ftc: #e5484d; } [data-ext="png"], [data-ext="jpg"] { --ftc: #8e4ec6; } [data-ext="xlsx"], [data-ext="csv"] { --ftc: #30a46c; }
+  [data-ext="docx"] { --ftc: #3e63dd; } [data-ext="zip"] { --ftc: #ad7f58; } [data-ext="txt"] { --ftc: #6f6e77; }
+  .tn { display: grid; min-inline-size: 0; }
+  .tn .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+  .tn small { color: var(--fg-3); font-size: 11.5px; }
+  .tmenu { padding: 0 10px; color: var(--fg-3) !important; border-inline-start: 1px solid transparent !important; }
+  .tile:hover .tmenu { border-inline-start-color: var(--hairline) !important; }
+  .tmenu:hover { color: var(--fg-0) !important; background: var(--bg-2) !important; }
+  .tmenu .i { inline-size: 14px; block-size: 14px; }
+  .att-foot { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+  .att-foot button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 3px 6px; border-radius: 6px; font-size: 12.5px; cursor: pointer; color: var(--fg-2); }
+  .att-foot button:hover { background: var(--bg-2); color: var(--fg-0); }
+  .att-foot .fold { color: var(--accent); }
+  .att-foot .fold[disabled] { color: var(--fg-3); cursor: default; background: none; }
+  .att-foot .fold[disabled] .i { display: none; }
+  .att-foot .fold .i { inline-size: 13px; block-size: 13px; transition: transform 200ms ease; }   /* ⌄ = more to see */
+  .attach.all .fold .i { transform: rotate(180deg); }                                             /* ⌃ = fold back */
+  .fmore { color: var(--fg-3); font-weight: 400; }
+  .att-foot .i { inline-size: 14px; block-size: 14px; }
+  .i-down { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2v8.5M4.5 7.5L8 11l3.5-3.5M3 13.5h10' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  /* menus */
+  .menu { position: absolute; z-index: 30; min-inline-size: 210px; padding: 5px; border-radius: 11px; background: var(--bg-1);
+    border: 1px solid var(--hairline); box-shadow: 0 10px 30px rgba(0,0,0,.35); display: flex; flex-direction: column; }
+  .menu[hidden] { display: none; }
+  .menu hr { border: 0; border-top: 1px solid var(--hairline); margin: 4px 6px; }
+  .mi { display: flex; align-items: center; gap: 10px; border: 0; background: none; text-align: start; padding: 6px 10px; border-radius: 7px; color: var(--fg-1); font-size: 13px; cursor: default; }
+  .mi .i { color: var(--fg-3); }
+  .mi:hover { background: var(--accent-soft); color: var(--fg-0); }
+  .mi.danger:hover { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+  /* example 2: HTML newsletter */
+  h2.ex { max-inline-size: 980px; margin: 34px auto 0; padding: 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-3); }
+  .remote { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-end: 12px; font-size: 12.5px; color: var(--fg-2); }
+  .remote > .i { color: var(--fg-3); }
+  .remote .grow { flex: 1; }
+  .remote button { border: 1px solid var(--hairline); background: var(--bg-0); color: var(--fg-1); padding: 4px 10px; border-radius: 7px; font-size: 12px; cursor: pointer; }
+  .remote button.strong { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 600; }
+  .remote[hidden] { display: none; }
+  .html { padding-block-end: 14px; }
+  /* the newsletter keeps its own (light) design, in a rounded frame; images are grey placeholders until loaded */
+  .newsletter { max-inline-size: 600px; border-radius: 10px; overflow: hidden; background: #ffffff; color: #1d1d1f; font-family: Georgia, serif; border: 1px solid var(--hairline); }
+  .nl-hero { display: grid; gap: 6px; padding: 38px 28px; color: #fff; background: #c9ccd3; transition: background 400ms ease; }
+  .nl-hero span { font: 600 12px var(--font); letter-spacing: .14em; }
+  .nl-hero b { font-size: 26px; }
+  .newsletter.loaded .nl-hero { background: linear-gradient(135deg, #0b5cad, #3fa0e8 60%, #9ad0f5); }
+  .nl-body { padding: 20px 28px 24px; }
+  .nl-body p { margin: 0 0 16px; line-height: 1.5; }
+  .nl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .nl-card { display: grid; gap: 4px; color: inherit; text-decoration: none; font-family: var(--font); font-size: 13px; }
+  .nl-card small { color: #6e6e73; }
+  .nl-img { aspect-ratio: 4 / 3; border-radius: 6px; background: #d8dae0; transition: background 400ms ease; }
+  .loaded .nl-img.a { background: linear-gradient(160deg, #f4c26b, #e0763d); }
+  .loaded .nl-img.b { background: linear-gradient(160deg, #b9d7a8, #4f8a5b); }
+  .loaded .nl-img.c { background: linear-gradient(160deg, #a9c6ef, #4669b8); }
+  .nl-btn { display: inline-block; padding: 10px 20px; border-radius: 6px; background: #0b5cad; color: #fff; text-decoration: none; font: 600 14px var(--font); }
+  .nl-foot { margin-top: 20px !important; font: 12px var(--font); color: #6e6e73; }
+  .nl-foot a { color: #6e6e73; }
+  .i-image { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1.5' y='2.5' width='13' height='11' rx='1.5' fill='none' stroke='black' stroke-width='1.3'/%3E%3Ccircle cx='5.5' cy='6' r='1.3'/%3E%3Cpath d='M2 12l4-4 3 3 2-2 3.5 3.5' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  .body { padding-block-end: 14px; line-height: 1.6; color: var(--fg-1); }
+  .body p { margin: 0 0 12px; }
+  .quote { border: 0; background: none; color: var(--accent); padding: 0; font-size: 12.5px; cursor: pointer; }
+  .quoted { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 240ms cubic-bezier(.2,.8,.2,1); }
+  .quoted > div { overflow: hidden; min-block-size: 0; }
+  .quoted.shown { grid-template-rows: 1fr; }
+  .quoted > div > div { border-inline-start: 2px solid var(--hairline); padding-inline-start: 12px; color: var(--fg-3); margin-top: 8px; }
+  .actions { display: flex; gap: 6px; padding-block-end: 14px; }
+  .actions button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--hairline); background: var(--bg-0); padding: 5px 12px; border-radius: 8px; cursor: pointer; color: var(--fg-1); font-size: 12.5px; }
+  .actions button:hover { border-color: var(--accent); color: var(--accent); }
+
+  .hint { max-inline-size: 980px; margin: 0 auto 40px; color: var(--fg-3); font-size: 12.5px; padding: 0 8px; }
+</style>
+</head>
+<body data-sliders="reader-gap:0:24:8,avatar:24:48:34">
+<div class="opts">
+  <label><input type="checkbox" id="single"> One mail open at a time</label>
+  <label>Preview <select id="lines"><option value="1">1 line</option><option value="2" selected>2 lines</option><option value="3">3 lines</option></select></label>
+  <label>Attachments when closed <select id="attMode"><option value="icon">icon + count</option><option value="chips" selected>file names</option><option value="none">hidden</option></select></label>
+  <button id="openAll">Open all</button>
+  <button id="closeAll">Close all</button>
+</div>
+<div class="reader">
+  <div class="title">
+    <div style="flex:1;min-inline-size:0">
+      <h1>Website feedback round 2</h1>
+      <span class="sub">4 messages · 1 unread · Mark Bakker, Sara de Wit, Me</span>
+    </div>
+    <div class="tools">
+      <button class="icon-btn" title="Archive conversation"><span class="i i-archive"></span></button>
+      <button class="icon-btn" title="Delete conversation"><span class="i i-trash"></span></button>
+      <button class="icon-btn" title="More"><span class="i i-more"></span></button>
+    </div>
+  </div>
+
+  <article class="msg">
+    <div class="mhead">
+      <div class="av" style="--h:200">ME</div>
+      <div class="who"><b>Me</b>
+        <span class="swap"><span class="snippet">Hi Mark, here is the second round. The new homepage hero is in the attached PDF; the contact page and footer follow tomorrow. Let me know if the spacing on tablets works for you, I tried two variants and kept the calmer one.</span>
+          <span class="recips">to Mark Bakker &lt;mark@example.com&gt;, cc Sara de Wit</span></span>
+        <div class="att-mini"><span><span class="i i-file"></span>hero-draft.pdf</span></div></div>
+      <div class="right"><span class="clip"><span class="i i-clip"></span>1</span><span>08:10</span><span class="on-open"><button class="icon-btn" title="Star"><span class="i i-star"></span></button><button class="icon-btn" title="More"><span class="i i-more"></span></button></span></div>
+    </div>
+    <div class="mbody"><div class="inner">
+      <div class="attach pad" data-count="1">
+        <div class="tiles">
+          <div class="tile" data-ext="pdf"><button class="topen" title="hero-draft.pdf"><span class="ft">PDF</span><span class="tn"><span class="nm">hero-draft.pdf</span><small>2.4 MB</small></span></button><button class="tmenu" title="Open, Save as…" data-menu="file"><span class="i i-chev"></span></button></div>
+        </div>
+        <div class="att-foot"><button class="fold" title="Show all attachments"><span class="i i-chev"></span><span class="ftxt">1 attachment (2.4 MB)</span><span class="fmore"></span></button><button class="dl" data-menu="all"><span class="i i-down"></span>Download all</button></div>
+      </div>
+      <div class="body pad"><p>Hi Mark,</p><p>Here is the second round. The new homepage hero is in the attached PDF; the contact page and footer follow tomorrow.</p></div>
+      <div class="actions pad"><button><span class="i i-reply"></span>Reply</button><button><span class="i i-replyall"></span>Reply all</button><button><span class="i i-fwd"></span>Forward</button></div>
+    </div></div>
+  </article>
+
+  <article class="msg">
+    <div class="mhead">
+      <div class="av" style="--h:330">SW</div>
+      <div class="who"><b>Sara de Wit</b>
+        <span class="swap"><span class="snippet">Looks great! One question about the colours on mobile: the accent looks lighter on my phone. Is that on purpose? Otherwise all good from my side, nice work on the hero image.</span>
+          <span class="recips">to Me, Mark Bakker</span></span></div>
+      <div class="right"><span>09:20</span><span class="on-open"><button class="icon-btn" title="Star"><span class="i i-star"></span></button><button class="icon-btn" title="More"><span class="i i-more"></span></button></span></div>
+    </div>
+    <div class="mbody"><div class="inner">
+      <div class="body pad"><p>Looks great! One question about the colours on mobile: the accent looks lighter on my phone. Is that on purpose?</p><p>Sara</p></div>
+      <div class="actions pad"><button><span class="i i-reply"></span>Reply</button><button><span class="i i-replyall"></span>Reply all</button><button><span class="i i-fwd"></span>Forward</button></div>
+    </div></div>
+  </article>
+
+  <article class="msg open unread focus">
+    <div class="mhead">
+      <div class="av" style="--h:32">MB</div>
+      <div class="who"><b>Mark Bakker <span class="addr">&lt;mark@example.com&gt;</span></b>
+        <span class="swap"><span class="snippet">Thanks for the quick turnaround. Two small things: the button on the contact page is still the old blue, and the footer links overlap on narrow screens. Everything else is approved, go ahead.</span>
+          <span class="recips">to Me, cc Sara de Wit</span></span>
+        <div class="att-mini"><span><span class="i i-file"></span>feedback-round-2.pdf</span><span><span class="i i-file"></span>homepage-v3.png</span><span>+4 more</span></div></div>
+      <div class="right"><span class="clip"><span class="i i-clip"></span>6</span><span>Today 09:58</span><span class="on-open"><button class="icon-btn" title="Star"><span class="i i-star"></span></button><button class="icon-btn" title="More"><span class="i i-more"></span></button></span></div>
+    </div>
+    <div class="mbody"><div class="inner">
+      <div class="attach pad" data-count="6">
+        <div class="tiles">
+          <div class="tile" data-ext="pdf"><button class="topen" title="feedback-round-2.pdf"><span class="ft">PDF</span><span class="tn"><span class="nm">feedback-round-2.pdf</span><small>1.2 MB</small></span></button><button class="tmenu" title="Open, Save as…" data-menu="file"><span class="i i-chev"></span></button></div>
+          <div class="tile" data-ext="png"><button class="topen" title="homepage-v3.png"><span class="ft">PNG</span><span class="tn"><span class="nm">homepage-v3.png</span><small>840 KB</small></span></button><button class="tmenu" title="Open, Save as…" data-menu="file"><span class="i i-chev"></span></button></div>
+          <div class="tile" data-ext="xlsx"><button class="topen" title="prices-2027.xlsx"><span class="ft">XLSX</span><span class="tn"><span class="nm">prices-2027.xlsx</span><small>96 KB</small></span></button><button class="tmenu" title="Open, Save as…" data-menu="file"><span class="i i-chev"></span></button></div>
+          <div class="tile" data-ext="docx"><button class="topen" title="contract-draft-version-3-final-with-legal-comments.docx"><span class="ft">DOCX</span><span class="tn"><span class="nm">contract-draft-version-3-final-with-legal-comments.docx</span><small>210 KB</small></span></button><button class="tmenu" title="Open, Save as…" data-menu="file"><span class="i i-chev"></span></button></div>
+          <div class="tile" data-ext="zip"><button class="topen" title="brand-assets.zip"><span class="ft">ZIP</span><span class="tn"><span class="nm">brand-assets.zip</span><small>14 MB</small></span></button><button class="tmenu" title="Open, Save as…" data-menu="file"><span class="i i-chev"></span></button></div>
+          <div class="tile" data-ext="txt"><button class="topen" title="meeting-notes.txt"><span class="ft">TXT</span><span class="tn"><span class="nm">meeting-notes.txt</span><small>4 KB</small></span></button><button class="tmenu" title="Open, Save as…" data-menu="file"><span class="i i-chev"></span></button></div>
+        </div>
+        <div class="att-foot"><button class="fold" title="Show all attachments"><span class="i i-chev"></span><span class="ftxt">6 attachments (16.4 MB)</span><span class="fmore"></span></button><button class="dl" data-menu="all"><span class="i i-down"></span>Download all</button></div>
+      </div>
+      <div class="body pad">
+        <p>Hi,</p>
+        <p>Thanks for the quick turnaround. Two small things: the button on the contact page is still the old blue, and the footer links overlap on narrow screens. Everything else is approved, go ahead.</p>
+        <p>Mark</p>
+        <button class="quote" data-q>Show quoted text (12 lines)</button>
+        <div class="quoted"><div><div>On Today 09:20, Sara de Wit wrote:<br>Looks great! One question about the colours on mobile.</div></div></div>
+      </div>
+      <div class="actions pad"><button><span class="i i-reply"></span>Reply</button><button><span class="i i-replyall"></span>Reply all</button><button><span class="i i-fwd"></span>Forward</button></div>
+    </div></div>
+  </article>
+
+</div>
+
+<div class="menu" id="fileMenu" hidden>
+  <button class="mi"><span class="i i-file"></span>Open</button>
+  <button class="mi"><span class="i i-archive"></span>Save as…</button>
+  <hr>
+  <button class="mi"><span class="i i-fwd"></span>Forward as attachment</button>
+  <button class="mi danger"><span class="i i-trash"></span>Delete from this mail</button>
+</div>
+<div class="menu" id="allMenu" hidden>
+  <button class="mi"><span class="i i-archive"></span>Save all to a folder…</button>
+  <button class="mi"><span class="i i-file"></span>Open all</button>
+  <hr>
+  <button class="mi"><span class="i i-archive"></span>Save all as .zip…</button>
+  <button class="mi danger"><span class="i i-trash"></span>Delete all from this mail</button>
+</div>
+
+<h2 class="ex">Example 2 · a newsletter (HTML with images and buttons)</h2>
+<div class="reader" id="news">
+  <article class="msg">
+    <div class="mhead">
+      <div class="av icon">▲</div>
+      <div class="who"><b>Northwind Travel <span class="addr">&lt;news@example-travel.com&gt;</span></b>
+        <span class="swap"><span class="snippet">Winter deals are here: up to 30% off city trips in January. Book before Sunday and get free cancellation.</span>
+          <span class="recips">to Me</span></span>
+        <div class="att-mini"><span><span class="i i-image"></span>Mostly images</span></div></div>
+      <div class="right"><span>Mon 07:00</span><span class="on-open"><button class="icon-btn" title="Star"><span class="i i-star"></span></button><button class="icon-btn" title="More"><span class="i i-more"></span></button></span></div>
+    </div>
+    <div class="mbody"><div class="inner">
+      <div class="remote pad"><span class="i i-image"></span><span>Remote images are blocked for this sender.</span><span class="grow"></span>
+        <button id="loadOnce">Load once</button><button id="loadAlways" class="strong">Always for this sender</button></div>
+      <div class="html pad"><div class="newsletter" id="nl">
+        <div class="nl-hero"><span>WINTER DEALS</span><b>Up to 30% off city trips</b></div>
+        <div class="nl-body">
+          <p>Book before Sunday and get free cancellation on every January trip.</p>
+          <div class="nl-grid">
+            <a href="#" class="nl-card"><div class="nl-img a"></div><b>Lisbon</b><small>from €129</small></a>
+            <a href="#" class="nl-card"><div class="nl-img b"></div><b>Vienna</b><small>from €149</small></a>
+            <a href="#" class="nl-card"><div class="nl-img c"></div><b>Copenhagen</b><small>from €159</small></a>
+          </div>
+          <a href="#" class="nl-btn">See all deals</a>
+          <p class="nl-foot">You receive this because you subscribed. <a href="#">Unsubscribe</a></p>
+        </div>
+      </div></div>
+      <div class="actions pad"><button><span class="i i-reply"></span>Reply</button><button><span class="i i-fwd"></span>Forward</button></div>
+    </div></div>
+  </article>
+</div>
+<p class="hint">Click a mail's header to open or close it. Closed mails show a preview of 1 to 3 lines and their attachments (as file names or as a paperclip with a count); open mails show the attachments as cards at the top; several can stay open. The last one you opened gets the blue ring. With "One mail open at a time", opening one closes the others. Clicking a mail in the list scrolls here and opens it. Attachments: click a tile to open the file, ▾ for Open / Save as…; one row of compact tiles shows (3, or 2 / 1 when the reader is narrow; hover a tile for the full name); "N attachments ⌄" under them opens the rest (⌃ folds back); "Download all" saves every file. Example 2: a newsletter keeps its own design; the preview line is its hidden "preheader" text (most newsletters have one) or "Mostly images"; remote images stay grey until you load them (Always = adds the sender to your synced allow list).</p>
+<script src="mock.js"></script>
+<script>
+  const msgs = [...document.querySelectorAll(".msg")];
+  // attachment menus: ▾ on a file, or "Save all ▾"
+  const menus = { file: document.getElementById("fileMenu"), all: document.getElementById("allMenu") };
+  document.querySelectorAll("[data-menu]").forEach(btn => btn.addEventListener("click", e => {
+    e.stopPropagation();
+    const m = menus[btn.dataset.menu], r = btn.getBoundingClientRect(), was = !m.hidden && m._for === btn;
+    Object.values(menus).forEach(x => x.hidden = true);
+    if (was) return;
+    m.hidden = false; m._for = btn;
+    m.style.left = (r.left + window.scrollX) + "px"; m.style.top = (r.bottom + window.scrollY + 4) + "px";
+  }));
+  document.addEventListener("click", () => Object.values(menus).forEach(x => x.hidden = true));
+  // Attachments: count the tiles hidden below the first row (depends on the width), animate open/close
+  function hiddenTiles(att) {
+    const tiles = [...att.querySelectorAll(".tile")]; if (!tiles.length) return 0;
+    const top = tiles[0].offsetTop; return tiles.filter(t => t.offsetTop > top + 2).length;
+  }
+  function updateFold(att) {
+    const fold = att.querySelector(".fold"), wasAll = att.classList.contains("all");
+    if (wasAll) att.classList.remove("all");
+    const n = hiddenTiles(att);
+    if (wasAll) att.classList.add("all");
+    fold.disabled = n === 0 && !wasAll;
+    att.querySelector(".fmore").textContent = n && !wasAll ? `· ${n} more` : "";
+    fold.title = wasAll ? "Show one row" : "Show all attachments";
+  }
+  document.querySelectorAll(".attach").forEach(att => {
+    const tiles = att.querySelector(".tiles");
+    att.querySelector(".fold").addEventListener("click", e => {
+      e.stopPropagation();
+      const from = tiles.offsetHeight;
+      att.classList.toggle("all");
+      const to = tiles.offsetHeight;
+      tiles.animate([{ height: from + "px" }, { height: to + "px" }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
+      updateFold(att);
+    });
+    updateFold(att);
+  });
+  window.addEventListener("resize", () => document.querySelectorAll(".attach").forEach(updateFold));
+  document.querySelectorAll(".msg .mhead").forEach(h => h.addEventListener("click", () => setTimeout(() => document.querySelectorAll(".attach").forEach(updateFold), 300)));
+  // newsletter: remote images
+  document.getElementById("loadOnce").addEventListener("click", e => { e.stopPropagation(); document.getElementById("nl").classList.add("loaded"); e.target.closest(".remote").hidden = true; });
+  document.getElementById("loadAlways").addEventListener("click", e => { e.stopPropagation(); document.getElementById("nl").classList.add("loaded"); e.target.closest(".remote").hidden = true; });
+  document.querySelectorAll(".newsletter a").forEach(a => a.addEventListener("click", e => e.preventDefault()));
+  const single = document.getElementById("single");
+  msgs.forEach(m => [...m.querySelectorAll(".mbody .inner > *")].forEach((el, i) => el.style.setProperty("--i", i)));
+  function setOpen(m, on) {
+    m.classList.toggle("open", on);
+    if (on) {
+      m.classList.remove("unread");
+      msgs.forEach(x => x.classList.toggle("focus", x === m));
+      setTimeout(() => m.scrollIntoView({ behavior: "smooth", block: "nearest" }), 120);
+    } else m.classList.remove("focus");
+  }
+  msgs.forEach(m => m.querySelector(".mhead").addEventListener("click", e => {
+    if (e.target.closest("button")) return;
+    const on = !m.classList.contains("open");
+    if (on && single.checked) msgs.forEach(x => x !== m && setOpen(x, false));
+    setOpen(m, on);
+  }));
+  const applyOpts = () => document.querySelectorAll(".reader").forEach(reader => {
+    reader.style.setProperty("--lines", document.getElementById("lines").value);
+    reader.dataset.att = document.getElementById("attMode").value;
+  });
+  document.getElementById("lines").addEventListener("change", applyOpts);
+  document.getElementById("attMode").addEventListener("change", applyOpts);
+  applyOpts();
+  document.getElementById("openAll").addEventListener("click", () => { single.checked = false; msgs.forEach(m => m.classList.add("open")); });
+  document.getElementById("closeAll").addEventListener("click", () => msgs.forEach(m => setOpen(m, false)));
+  document.querySelector("[data-q]").addEventListener("click", e => {
+    const q = e.target.nextElementSibling, shown = q.classList.toggle("shown");
+    e.target.textContent = shown ? "Hide quoted text" : "Show quoted text (12 lines)";
+  });
+  document.body.classList.add("no-anim");
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("no-anim")));
+</script>
+</body>
+</html>

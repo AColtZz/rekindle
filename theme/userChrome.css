@@ -453,50 +453,67 @@
   border-block-end: 1px solid var(--bb-hairline) !important;
 }
 
-/* Quick filter bar: icon buttons with room to breathe */
+/* Quick filter (approved mockup, design/mockups/list.html): the search field on its own row,
+   then the filters as chips with icon and label, the info icon at the end of that row */
 #quickFilterBarContainer {
-  padding: 6px 10px !important;
-  gap: 8px !important;
-  align-items: center !important;
+  display: flex !important; flex-wrap: wrap !important; align-items: center !important;
+  gap: 8px 6px !important; padding: 10px 12px !important;
 }
+#qfb-qs-textbox { order: 0; flex: 1 1 100% !important; min-inline-size: 0 !important; max-inline-size: none !important; border-radius: 9px !important;
+  border: 1px solid transparent !important; background-color: var(--layout-background-2) !important; }
+#qfb-qs-textbox:focus-within { background-color: var(--layout-background-0) !important; border-color: var(--bb-accent) !important;
+  box-shadow: 0 0 0 3px var(--bb-accent-soft) !important; }
+#qfd-dropdown { order: 1; }
+#qfb-sticky { order: 2; }
+#quickFilterBarContainer .quickFilterButtons { order: 3; display: flex !important; flex-wrap: nowrap; flex: 1 1 0 !important; min-inline-size: 0 !important;
+  overflow: hidden; gap: 6px !important; background: none !important; border: 0 !important; }
+/* chips that don't fit (set by the add-on) live in the sliders menu instead; dot on the button when one of them is on */
+#quickFilterBarContainer .quickFilterButtons > button[mc-overflow] { display: none !important; }
+#quickFilterBarContainer .quickFilterButtons > button { flex: none !important; }
+#qfd-dropdown { position: relative; }
+#qfd-dropdown[mc-overflow-active]::after { content: ""; position: absolute; inset-block-start: 3px; inset-inline-end: 3px;
+  inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--bb-accent); }
+#qfb-searching-icon, #qfb-results-label { order: 4; }
+#qfb-info-icon { order: 5; margin-inline-start: auto !important; }
 
-#quickFilterBarContainer .button-group,
-#quickFilterBarContainer .quickFilterButtons {
-  gap: 4px !important;
-  background: none !important;
-  border: none !important;
-}
-
+/* chips: every filter button, icon + label, pill shaped; no check-indicator bar */
 #quickFilterBarContainer button[is="toggle-button"] {
-  min-width: 30px !important;
-  min-height: 28px !important;
-  padding: 0 7px !important;
-  border-radius: 7px !important;
-  border: 1px solid transparent !important;
-  background-color: transparent !important;
-  color: var(--layout-color-2) !important;
-  box-shadow: none !important;
+  min-height: 26px !important; padding: 0 10px 0 30px !important; gap: 6px !important;
+  background-position: 10px center !important;   /* Betterbird draws the icon as a background image */
+  border-radius: 999px !important; border: 0 !important; box-shadow: none !important;
+  background-color: var(--layout-background-2) !important; color: var(--layout-color-2) !important;
+  font-size: 0.92em !important;
 }
-
-#quickFilterBarContainer button[is="toggle-button"]:hover {
-  background-color: var(--layout-background-2) !important;
-}
-
+#quickFilterBarContainer button[is="toggle-button"]:hover { color: var(--layout-color-0) !important; }
 #quickFilterBarContainer button[is="toggle-button"][aria-pressed="true"] {
-  background-color: var(--bb-accent-soft) !important;
-  color: var(--bb-accent) !important;
+  background-color: var(--bb-accent-soft) !important; color: var(--bb-accent) !important; font-weight: 600 !important;
 }
+#quickFilterBarContainer .collapsible-button > span { display: inline !important; visibility: visible !important; }   /* Betterbird hides labels when the list is narrow */
+#qfb-sticky { padding: 0 !important; inline-size: 28px !important; min-inline-size: 28px !important; background-position: center !important; }
+/* filter active: instead of the striped border, a thin accent frame around the list */
+#threadTree[filterActive="matches"] > .tree-table {
+  background: none !important; outline: 2px solid color-mix(in srgb, var(--bb-accent) 40%, transparent) !important; outline-offset: -2px !important;
+}
+#qfb-results-label { color: var(--bb-accent) !important; font-size: 0.9em !important; }
+#quickFilterBarContainer .check-button::before,
+#threadPaneQuickFilterButton::before { display: none !important; }
+/* the Quick Filter button in the list header: a pill that turns blue while the bar is open */
+#threadPaneQuickFilterButton { border-radius: 8px !important; }
+#threadPaneQuickFilterButton[aria-pressed="true"] { background-color: var(--bb-accent-soft) !important; color: var(--bb-accent) !important; }
 
-#qfb-qs-textbox {
-  border-radius: 8px !important;
-  border: 1px solid transparent !important;
-  background-color: var(--layout-background-2) !important;
+/* Menus (display options, Sort by, right-click): rounded panel, rounded items, accent highlight */
+menupopup {
+  --panel-background: var(--layout-background-1) !important;
+  --panel-border-color: var(--bb-hairline) !important;
+  --panel-border-radius: 11px !important;
+  --panel-padding: 5px !important;
+  --panel-shadow: 0 10px 30px rgba(0, 0, 0, .35) !important;
 }
-
-#qfb-qs-textbox:focus {
-  background-color: var(--layout-background-0) !important;
-  border-color: var(--bb-accent) !important;
-}
+menupopup > :is(menuitem, menu) { border-radius: 7px !important; min-height: 28px !important; margin-inline: 0 !important; }
+menupopup > :is(menuitem, menu)[_moz-menuactive]:not([disabled="true"]) { background-color: var(--bb-accent-soft) !important; color: var(--layout-color-0) !important; }
+menupopup > menuitem:is([checked="true"], [selected="true"]) .menu-iconic-left,
+menupopup > menuitem:is([checked="true"], [selected="true"]) .menu-check { color: var(--bb-accent) !important; fill: var(--bb-accent) !important; }
+menupopup > menuseparator { padding-block: 3px !important; }
 
 /* Unread: accent dot instead of green; new mail keeps the star in accent */
 #threadTree tr.card-layout[data-properties~="unread"] {
@@ -509,46 +526,8 @@
   --read-status-stroke: var(--bb-accent) !important;
 }
 
-/* Card menu button only on hover or selection */
-#threadTree .card-container .tree-button-more {
-  opacity: 0 !important;
-  border-radius: 6px !important;
-}
-
-#threadTree tr:hover .card-container .tree-button-more,
-#threadTree tr.selected .card-container .tree-button-more,
-#threadTree .card-container .tree-button-more:focus-visible {
-  opacity: 0.7 !important;
-}
-
-/* Cards: flat rows divided by hairlines, accent bar marks the selection */
-#threadTree[rows="thread-card"] tr.card-layout > td > .card-container {
-  border: none !important;
-  border-block-end: 1px solid var(--bb-hairline) !important;
-  border-radius: 0 !important;
-  padding-inline: 12px 12px !important;
-  padding-block: 4px !important;
-}
-
-#threadTree[rows="thread-card"] tr.card-layout.selected > td > .card-container::before {
-  content: "" !important;
-  position: absolute !important;
-  inset-block: 6px !important;
-  inset-inline-start: 4px !important;
-  inline-size: 3px !important;
-  border-radius: 2px !important;
-  background-color: var(--bb-accent) !important;
-}
-
-#threadTree[rows="thread-card"] .card-container .sender {
-  font-weight: 600 !important;
-}
-
-#threadTree[rows="thread-card"] .card-container .date,
-#threadTree[rows="thread-card"] .card-container .thread-card-icon-info {
-  color: var(--layout-color-3) !important;
-  font-size: 0.92em !important;
-}
+/* Card layout, colours, selection and thread lines live in the add-on (addon/content/cards.css),
+   next to the settings that drive them (Customize > Cards). */
 
 /* ---------------------------------------------------------------------
    7. Message pane (right column)
@@ -557,10 +536,52 @@
   background-color: var(--layout-background-0) !important;
 }
 
+/* The reader as blocks: header, notification bar, message body and attachments each sit
+   in their own rounded card on a darker backdrop, 8px apart. */
+#messagepanebox {
+  --bb-reader-backdrop: light-dark(#ececef, #141416);
+  --bb-reader-card: light-dark(#ffffff, #232325);
+  background-color: var(--bb-reader-backdrop) !important;
+  padding: var(--bb-reader-gap, 8px) !important;
+  gap: var(--bb-reader-gap, 8px) !important;
+}
+
+#singleMessage,
+#msgHeaderView {
+  background: none !important;
+  border: none !important;
+}
+
 .message-header-container {
-  background-color: var(--layout-background-0) !important;
-  border-block-end: 1px solid var(--bb-hairline) !important;
-  padding: 10px 14px !important;
+  background-color: var(--bb-reader-card) !important;
+  border: 1px solid var(--bb-hairline) !important;
+  border-radius: 12px !important;
+  padding: 12px 16px !important;
+}
+
+#mail-notification-top:not(:empty) {
+  border-radius: 10px !important;
+  overflow: clip !important;
+}
+
+#messagepane {
+  border: 1px solid var(--bb-hairline) !important;
+  border-radius: 12px !important;
+  clip-path: inset(0 round 12px) !important;
+  background-color: var(--bb-reader-card) !important;
+}
+
+#attachmentView {
+  background-color: var(--bb-reader-card) !important;
+  border: 1px solid var(--bb-hairline) !important;
+  border-radius: 12px !important;
+  overflow: clip !important;
+}
+
+#attachment-splitter {
+  border: none !important;
+  background: none !important;
+  min-height: 0 !important;
 }
 
 /* Header buttons are icon-only (install.sh sets the layout); round them */

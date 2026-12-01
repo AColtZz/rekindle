@@ -59,6 +59,15 @@ WORK = [
     ("mia", "Q4 roadmap — draft for review", "Hi Alex,\n\nAttached the first draft of the Q4 roadmap. Could you look at the platform section before Thursday? Mostly the sequencing of the search rewrite and the new onboarding flow.\n\nThanks,\nMia", 0, 9, "u t2", "rm1"),
     ("noah", "Re: Q4 roadmap — draft for review", "Looks good overall. One thing: the search rewrite depends on the index migration, which is not on the list yet. I'd pull it forward.\n\nNoah", 0, 10, "u", "rm2 pm1"),
     ("mia", "Re: Q4 roadmap — draft for review", "Good catch, adding it. Alex, can you estimate the migration?\n\nMia", 0, 11, "u t2", "rm3 pm2"),
+    # a long thread, so scrolling inside the reader can be tested
+    ("sofia", "Website relaunch — launch plan", "Hi all,\n\nHere is the plan for the relaunch next Tuesday. I split it into three blocks so nobody has to read the whole thing.\n\n1. Freeze: Friday 16:00 no more content changes on the old site. Anything after that goes into the new one directly.\n\n2. Cut over: Tuesday 07:00 DNS switch, Noah watches the logs, Mia checks the forms and checkout, I check every page in the main menu on mobile.\n\n3. After: we keep the old server running for a week as a fallback, read-only.\n\nPlease reply with anything that is missing. If I hear nothing by Thursday I'll assume it's fine.\n\nSofia", 1, 8, "t2", "rwl1"),
+    ("noah", "Re: Website relaunch — launch plan", "Two things from the hosting side:\n\n- DNS TTL is still 24 hours. I'll drop it to 5 minutes on Friday, otherwise the switch takes a day to reach everybody.\n\n- The old server is read-only from Tuesday, so the contact form there should show a short notice instead of failing silently.\n\nOtherwise it looks good to me.\n\nNoah", 1, 9, "", "rwl2 pwl1"),
+    ("mia", "Re: Website relaunch — launch plan", "Thanks Sofia, clear plan.\n\nFor the checkout I want to run three real orders on Tuesday morning: one with iDEAL, one with a card and one with a discount code. I'll refund them right after.\n\nCan someone make sure the payment provider has the new domain whitelisted before Monday? Last time that took them two days.\n\nMia", 1, 10, "", "rwl3 pwl2"),
+    ("olivia", "Re: Website relaunch — launch plan", "Marketing side: the newsletter announcing the new site is scheduled for Tuesday 11:00, so after your checks.\n\nIf anything goes wrong in the morning just tell me before 10:30 and I'll move it to Wednesday. No problem at all.\n\nOlivia", 1, 11, "", "rwl4 pwl3"),
+    ("sofia", "Re: Website relaunch — launch plan", "Good points, all added:\n\n- TTL drop on Friday (Noah)\n\n- Notice on the old contact form (me)\n\n- Payment provider whitelist (Mia, I'll send you their contact)\n\n- Newsletter at 11:00, go/no-go at 10:30 (Olivia)\n\nUpdated plan is in the shared folder.\n\nSofia", 1, 13, "", "rwl5 pwl4"),
+    ("noah", "Re: Website relaunch — launch plan", "TTL is lowered, already done today so we have some margin.\n\nI also set up a status page at status.northwind.example. It shows the old and the new server side by side, so on Tuesday we can see at a glance where the traffic goes.\n\nNoah", 1, 14, "", "rwl6 pwl5"),
+    ("mia", "Re: Website relaunch — launch plan", "Payment provider confirmed the whitelist, so we're good there.\n\nOne more question: do the old blog URLs redirect? We have quite a few links from other sites to the 2023 posts and I'd hate to lose those.\n\nMia", 1, 15, "u", "rwl7 pwl6"),
+    ("sofia", "Re: Website relaunch — launch plan", "Yes, all 214 old blog URLs have a redirect to their new address. I tested a random 30 of them this afternoon, all fine.\n\nThat should be everything. See you Tuesday at 07:00, coffee is on me.\n\nSofia", 1, 16, "u t2", "rwl8 pwl7"),
     ("sofia", "Design review Friday 14:00?", "Hey! Would Friday at 14:00 work for the design review of the settings screens? I'll send the Figma link tomorrow.\n\nSofia", 0, 8, "u t4", ""),
     ("vault", "New sign-in from Linux", "A new device signed in to your Keyvault account.\n\nDevice: Firefox on Linux\nLocation: Amsterdam, NL\n\nIf this wasn't you, change your master password now.", 0, 2, "u", ""),
     ("olivia", "Contract renewal", "Hi Alex,\n\nThe Tidalworks contract runs out at the end of the month. Shall we keep the same scope for next year? Happy to jump on a call.\n\nBest,\nOlivia", 1, 16, "s t1", ""),
@@ -132,6 +141,51 @@ def keys(flags):
     return " ".join(tags)
 
 ids = {}
+# Attachments for a few mails (fake files: right name, type and size, filler content), so the
+# conversation view's attachment tiles can be tested; "Logo files" has six to test "N more".
+ATTACH = {
+    "Q4 roadmap — draft for review": [("q4-roadmap-draft.pdf", "application/pdf", 1_200_000)],
+    "Invoice LH-2026-1183 is ready": [("invoice-LH-2026-1183.pdf", "application/pdf", 96_000)],
+    "Icon set v2": [("icons-v2.zip", "application/zip", 2_400_000), ("preview.png", "image/png", 0)],
+    "Logo files": [
+        ("logo-primary.svg", "image/svg+xml", 14_000), ("logo-primary@2x.png", "image/png", 0),
+        ("logo-dark.png", "image/png", 0), ("brand-colours.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", 24_000),
+        ("brand-guidelines-2027-final-version-with-comments.pdf", "application/pdf", 3_100_000),
+        ("fonts.zip", "application/zip", 860_000),
+    ],
+}
+
+def pdf(title):
+    """A tiny valid one-page PDF with the file name as its text."""
+    text = title.replace("\\", "").replace("(", "").replace(")", "")
+    stream = f"BT /F1 24 Tf 72 720 Td ({text}) Tj 0 -40 Td /F1 12 Tf (Betterbird Minimal demo attachment) Tj ET".encode()
+    objs = [b"<< /Type /Catalog /Pages 2 0 R >>",
+            b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    out, offsets = b"%PDF-1.4\n", []
+    for i, o in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += f"{i} 0 obj\n".encode() + o + b"\nendobj\n"
+    xref = len(out)
+    out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode()
+    out += b"".join(f"{n:010d} 00000 n \n".encode() for n in offsets)
+    out += f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    return out
+
+def attachment_part(name, ctype, size, boundary):
+    import base64
+    if ctype == "image/png":
+        data = png(96, (61, 155, 255), (191, 90, 242))       # a real little gradient image
+    elif ctype == "application/pdf":
+        data = pdf(name)                                       # a real one-page PDF, so it opens
+    else:
+        data = (f"Demo file {name}\n".encode() * (size // 20 + 1))[:size]
+    b64 = base64.encodebytes(data).decode()
+    return (f"--{boundary}\nContent-Type: {ctype}; name=\"{name}\"\n"
+            f"Content-Disposition: attachment; filename=\"{name}\"\nContent-Transfer-Encoding: base64\n\n{b64}\n")
+
 def message(sender, subject, body, days, hour, flags, thread, me, outgoing=False):
     dt = NOW - timedelta(days=days) + timedelta(hours=hour - NOW.hour)
     mid = f"<{random.randrange(10**12):012d}@{PEOPLE[sender][1].split('@')[1]}>"
@@ -151,12 +205,18 @@ def message(sender, subject, body, days, hour, flags, thread, me, outgoing=False
         f"To: {to}",
         f"Subject: {subject}",
         "MIME-Version: 1.0",
-        "Content-Type: text/plain; charset=utf-8",
-        "Content-Transfer-Encoding: 8bit",
     ]
     if refs:
         h += [f"In-Reply-To: {refs}", f"References: {refs}"]
-    return "\n".join(h) + "\n\n" + body.rstrip("\n") + "\n\n"
+    files = ATTACH.get(subject) if not subject.startswith("Re:") else None
+    if not files:
+        h += ["Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: 8bit"]
+        return "\n".join(h) + "\n\n" + body.rstrip("\n") + "\n\n"
+    boundary = f"----=_demo_{random.randrange(10**9)}"
+    h += [f"Content-Type: multipart/mixed; boundary=\"{boundary}\""]
+    parts = [f"--{boundary}\nContent-Type: text/plain; charset=utf-8\nContent-Transfer-Encoding: 8bit\n\n{body.rstrip()}\n"]
+    parts += [attachment_part(n, t, z, boundary) for n, t, z in files]
+    return "\n".join(h) + "\n\n" + "\n".join(parts) + f"--{boundary}--\n\n"
 
 def mbox(path, items, me, outgoing=False):
     items = sorted(items, key=lambda m: (-m[3], m[4]))  # oldest first in the file
@@ -287,7 +347,7 @@ print("  icons fetched:", sum(1 for i in icons.values() if i["data"]), "of", len
 # Seed for the add-on: a few "photo" avatars, domain pins for the fictional services, and the icon cache
 seed = {
     "icons": icons,
-    "settings": {"favicons": True, "iconService": "duckduckgo"},
+    "settings": {"favicons": True, "iconService": "duckduckgo", "conversations": True, "autoOpen": True, "repliesMode": "card"},   # demo shows the approved list design
     "avatars": {
         PEOPLE["mia"][1]:   {"name": PEOPLE["mia"][0],   "image": data_url(png(128, (214, 96, 120), (120, 60, 160)))},
         PEOPLE["sofia"][1]: {"name": PEOPLE["sofia"][0], "image": data_url(png(128, (60, 150, 200), (40, 80, 160)))},

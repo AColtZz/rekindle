@@ -1,27 +1,166 @@
 {
   "manifest_version": 2,
   "name": "Betterbird Minimal Cards",
-  "version": "0.13.2",
-  "description": "Avatars (initials, contact photos or your own pictures), selection checkboxes and tag chips in the message list, for the Betterbird Minimal theme.",
+  "version": "0.14.0",
+  "description": "Avatars, cards and a conversation view for the Betterbird Minimal theme. The conversation view is Thunderbird Conversations (MPL-2.0), built into this add-on.",
   "author": "AColtZz",
   "browser_specific_settings": {
     "gecko": {
       "id": "cards@betterbird-minimal",
-      "strict_min_version": "128.0",
+      "strict_min_version": "153.0",
       "update_url": "https://raw.githubusercontent.com/AColtZz/betterbird-minimal-updates/main/updates.json"
     }
   },
-  "permissions": ["storage", "https://*/*"],
-  "background": { "scripts": ["background.js"] },
-  "options_ui": { "page": "options.html", "browser_style": false, "open_in_tab": true },
+  "permissions": [
+    "storage",
+    "https://*/*",
+    "accountsRead",
+    "addressBooks",
+    "messagesRead",
+    "messagesModifyPermanent",
+    "messagesMove",
+    "messagesDelete",
+    "messagesUpdate",
+    "messagesTags",
+    "messagesTagsList",
+    "tabs"
+  ],
+  "background": {
+    "scripts": [
+      "background.js",
+      "background/background.mjs"
+    ],
+    "type": "module"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "browser_style": false,
+    "open_in_tab": true
+  },
   "experiment_apis": {
     "minimalCards": {
       "schema": "api/schema.json",
       "parent": {
-        "scopes": ["addon_parent"],
-        "paths": [["minimalCards"]],
+        "scopes": [
+          "addon_parent"
+        ],
+        "paths": [
+          [
+            "minimalCards"
+          ]
+        ],
         "script": "api/implementation.js"
       }
+    },
+    "conversations": {
+      "schema": "experiment-api/apis/schema.json",
+      "parent": {
+        "scopes": [
+          "addon_parent"
+        ],
+        "paths": [
+          [
+            "conversations"
+          ]
+        ],
+        "script": "experiment-api/apis/api.js",
+        "events": [
+          "startup"
+        ]
+      }
+    },
+    "convCalendar": {
+      "schema": "experiment-api/apis/calendarSchema.json",
+      "parent": {
+        "scopes": [
+          "addon_parent"
+        ],
+        "paths": [
+          [
+            "convCalendar"
+          ]
+        ],
+        "script": "experiment-api/apis/calendarApi.js"
+      }
+    },
+    "convCompose": {
+      "schema": "experiment-api/apis/composeSchema.json",
+      "parent": {
+        "scopes": [
+          "addon_parent"
+        ],
+        "paths": [
+          [
+            "convCompose"
+          ]
+        ],
+        "script": "experiment-api/apis/composeApi.js"
+      }
+    },
+    "convContacts": {
+      "schema": "experiment-api/apis/contactsSchema.json",
+      "parent": {
+        "scopes": [
+          "addon_parent"
+        ],
+        "paths": [
+          [
+            "convContacts"
+          ]
+        ],
+        "script": "experiment-api/apis/contactsApi.js"
+      }
+    },
+    "convGloda": {
+      "schema": "experiment-api/apis/glodaSchema.json",
+      "parent": {
+        "scopes": [
+          "addon_parent"
+        ],
+        "paths": [
+          [
+            "convGloda"
+          ]
+        ],
+        "script": "experiment-api/apis/glodaApi.js"
+      }
+    },
+    "convMsgWindow": {
+      "schema": "experiment-api/apis/msgWindowSchema.json",
+      "parent": {
+        "scopes": [
+          "addon_parent"
+        ],
+        "paths": [
+          [
+            "convMsgWindow"
+          ]
+        ],
+        "script": "experiment-api/apis/msgWindowApi.js"
+      }
+    },
+    "convOpenPgp": {
+      "schema": "experiment-api/apis/openPgpSchema.json",
+      "parent": {
+        "scopes": [
+          "addon_parent"
+        ],
+        "paths": [
+          [
+            "convOpenPgp"
+          ]
+        ],
+        "script": "experiment-api/apis/openPgpApi.js"
+      }
+    }
+  },
+  "default_locale": "en",
+  "commands": {
+    "quick_compose": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+N"
+      },
+      "description": "Open the quick compose window"
     }
   }
 }

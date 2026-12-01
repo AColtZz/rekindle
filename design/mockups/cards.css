@@ -1,0 +1,93 @@
+/* Message cards (list.html and card.html). Gapped style: every mail its own rounded block. */
+.cardlist { display: flex; flex-direction: column; gap: var(--card-gap); padding: var(--card-gap) 8px; }
+.cardlist.flat { gap: 0; padding: 0; }
+
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px var(--avatar) minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  column-gap: 10px; row-gap: 3px;
+  align-items: center;
+  padding: var(--card-pad) 12px var(--card-pad) 6px;
+  border-radius: var(--card-radius);
+  background: var(--bg-1);
+  border: 1px solid var(--hairline);
+  cursor: default;
+}
+.flat .card { border-radius: 0; border-width: 0 0 1px; background: var(--bg-0); }
+.card:hover { background: var(--bg-2); }
+.card.selected { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.flat .card.selected { border-color: var(--hairline); }
+/* selection bar: half the card tall, at the far left */
+.card.selected::before {
+  content: ""; position: absolute; inset-inline-start: -1px; inset-block: 25%;
+  inline-size: 3px; border-radius: 0 3px 3px 0; background: var(--accent);
+}
+
+/* column 1: thread toggle (only on the first card of a thread) or the unread dot */
+.card .lead { grid-row: 1 / 3; grid-column: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; align-self: stretch; }
+.toggle { inline-size: 22px; min-block-size: 28px; border: 0; border-radius: 7px; background: none; color: var(--fg-2);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; padding: 3px 0; }
+.toggle:hover { background: var(--bg-3); color: var(--fg-0); }
+.toggle .i { transition: transform 120ms ease; }
+.toggle.collapsed .i { transform: rotate(-90deg); }
+.dot { inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--accent); }
+
+.card .av { grid-row: 1 / 3; grid-column: 2; }
+.card .from { grid-column: 3; min-inline-size: 0; display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--fg-1); }
+.card .from span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .date { grid-column: 4; justify-self: end; font-size: 12.5px; color: var(--fg-3); white-space: nowrap; }
+.card .subj { grid-column: 3; min-inline-size: 0; display: flex; align-items: center; gap: 6px; color: var(--fg-2); }
+.card .subj span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .meta { grid-column: 4; justify-self: end; display: flex; align-items: center; gap: 6px; color: var(--fg-3); }
+.card .meta .i-star-f { color: var(--star); }
+.card .meta .ghost { opacity: 0; }
+.card:hover .meta .ghost { opacity: 0.7; }
+
+.card.unread .from { font-weight: 700; color: var(--fg-0); }
+.card.unread .subj { color: var(--accent); font-weight: 600; }
+.card.unread .date { color: var(--accent); font-weight: 600; }
+
+/* replies inside an expanded thread: indented, with ONE continuous dotted line per thread (drawn by
+   the replies box, length set by the page script), so there are no joins and no doubled dots.
+   Whole pixels only: the 2px line and the 10px circle share the centre x = 13px inside the box
+   (reply cards start at 26px + 1px border; the circle sits 14px left of the card's inner edge).
+   The circle has a 3px ring in the background colour, so the line stops short of it. */
+.card.reply { margin-inline-start: 26px; }
+.replies > .inner { position: relative; }
+.replies > .inner::before {
+  content: ""; position: absolute; inset-inline-start: 12px; inset-block-start: 0;
+  block-size: var(--line-len, 0px);
+  border-inline-start: 2px dotted color-mix(in srgb, var(--fg-3) 60%, transparent);
+}
+.card.reply .lead::before {
+  content: ""; position: absolute; z-index: 1;
+  inset-inline-start: -19px; inset-block-start: calc(50% - 5px);
+  inline-size: 10px; block-size: 10px; border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--fg-3) 80%, transparent);
+  background: var(--bg-0);
+  box-shadow: 0 0 0 3px var(--bg-0);
+}
+
+/* "View X more messages" under a thread: the dotted line ends in an elbow that points at the link */
+.more {
+  position: relative; display: inline-flex; align-items: center; gap: 4px;
+  margin: 0 0 2px 26px; padding: 2px 6px; border: 0; border-radius: 6px; background: none;
+  color: var(--fg-2); font-size: 12.5px; cursor: pointer; align-self: flex-start;
+}
+.more:hover { color: var(--accent); background: var(--accent-soft); }
+.more::before {   /* the elbow: continues the thread line from the link's top edge to its middle */
+  content: ""; position: absolute; inset-inline-start: -14px; inset-block-start: 0;
+  inline-size: 10px; block-size: 50%;
+  border-inline-start: 2px dotted color-mix(in srgb, var(--fg-3) 60%, transparent);
+  border-block-end: 2px dotted color-mix(in srgb, var(--fg-3) 60%, transparent);
+  border-end-start-radius: 6px;
+}
+.more.only { margin-top: 0; }
+
+/* 3 lines per card (Betterbird's "Lines per card: 3"): the third line is a preview of the text */
+.card.three { grid-template-rows: auto auto auto; }
+.card.three::after { content: "Thanks for the update, here are my notes on the latest version…"; grid-column: 3 / 5; grid-row: 3;
+  color: var(--fg-3); font-size: .92em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: static; }
+.card.three .lead, .card.three .av { grid-row: 1 / 4; }

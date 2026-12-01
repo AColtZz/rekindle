@@ -2,38 +2,101 @@
   {
     "namespace": "minimalCards",
     "functions": [
-      { "name": "start", "type": "function", "async": true, "parameters": [] },
       {
-        "name": "setData", "type": "function", "async": true,
-        "description": "Everything from storage: { avatars, domains, icons, settings, muted, pinned, layout, noicons, spam, ignored }",
-        "parameters": [{ "name": "data", "type": "object", "additionalProperties": { "type": "any" } }]
+        "name": "start",
+        "type": "function",
+        "async": true,
+        "parameters": []
       },
       {
-        "name": "listMailboxes", "type": "function", "async": true,
+        "name": "setData",
+        "type": "function",
+        "async": true,
+        "description": "Everything from storage: { avatars, domains, icons, settings, muted, pinned, layout, noicons, spam, ignored }",
+        "parameters": [
+          {
+            "name": "data",
+            "type": "object",
+            "additionalProperties": {
+              "type": "any"
+            }
+          }
+        ]
+      },
+      {
+        "name": "listMailboxes",
+        "type": "function",
+        "async": true,
         "description": "Accounts with their folders: [{ key, name, type, folders: [{ uri, name, depth, junk, inbox }] }]",
         "parameters": []
       },
       {
-        "name": "getDefaults", "type": "function", "async": true,
+        "name": "getDefaults",
+        "type": "function",
+        "async": true,
         "description": "Defaults from prefs: { favicons, iconService, seed, enabled, layout } — seed is the parsed JSON of extensions.minimalcards.seedFile, or null",
+        "parameters": []
+      },
+      {
+        "name": "restartApp",
+        "type": "function",
+        "async": true,
+        "description": "Restart Betterbird (asks first if a compose window has unsaved changes)",
         "parameters": []
       }
     ],
     "events": [
       {
-        "name": "onEditRequested", "type": "function",
+        "name": "onEditRequested",
+        "type": "function",
         "description": "Fired when the user right-clicks an avatar in the message list",
-        "parameters": [{ "name": "email", "type": "string" }, { "name": "name", "type": "string" }]
+        "parameters": [
+          {
+            "name": "email",
+            "type": "string"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          }
+        ]
       },
       {
-        "name": "onSave", "type": "function",
+        "name": "onSave",
+        "type": "function",
         "description": "The experiment wants a storage key written (muted, pinned)",
-        "parameters": [{ "name": "key", "type": "string" }, { "name": "value", "type": "any" }]
+        "parameters": [
+          {
+            "name": "key",
+            "type": "string"
+          },
+          {
+            "name": "value",
+            "type": "any"
+          }
+        ]
       },
       {
-        "name": "onIconNeeded", "type": "function",
+        "name": "onIconNeeded",
+        "type": "function",
         "description": "The list shows a domain whose icon is not cached; background.js fetches url and stores the result",
-        "parameters": [{ "name": "domain", "type": "string" }, { "name": "url", "type": "string" }, { "name": "fallbacks", "type": "array", "items": { "type": "string" } }]
+        "parameters": [
+          {
+            "name": "domain",
+            "type": "string"
+          },
+          {
+            "name": "url",
+            "type": "string"
+          },
+          {
+            "name": "fallbacks",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
       }
     ]
   }

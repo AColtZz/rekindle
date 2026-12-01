@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>List — Betterbird Minimal mockup</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="cards.css">
+<style>
+  .stage { display: flex; justify-content: center; padding: 24px; }
+  .column { inline-size: 520px; max-inline-size: 100%; block-size: calc(100vh - 110px); min-block-size: 560px;
+    display: flex; flex-direction: column; background: var(--bg-0); border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden; }
+  .head { display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--hairline); }
+  .head b { font-size: 15px; }
+  .head .count { color: var(--fg-3); }
+  .head .spacer { flex: 1; }
+  .column { position: relative; }
+  /* Quick Filter: the toggle button in the header, then the bar with search + filter chips */
+  .qf-btn { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--hairline); background: none; color: var(--fg-2);
+    padding: 5px 11px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+  .qf-btn:hover { background: var(--bg-2); color: var(--fg-0); }
+  .qf-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 600; }
+  .qfbar { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--hairline); }
+  .qfbar[hidden] { display: none; }
+  .qf-search { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 9px; background: var(--bg-2); border: 1px solid transparent; color: var(--fg-3); }
+  .qf-search:focus-within { border-color: var(--accent); background: var(--bg-0); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .qf-search input { flex: 1; min-inline-size: 0; border: 0; outline: 0; background: none; font: inherit; color: var(--fg-0); }
+  .qf-search .keys { display: inline-flex; gap: 3px; }
+  .qf-toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+  .qf-toggles button { display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 4px 10px 4px 8px; border-radius: 999px;
+    background: var(--bg-2); color: var(--fg-2); font-size: 12.5px; cursor: pointer; }
+  .qf-toggles button .i { inline-size: 14px; block-size: 14px; }
+  .qf-toggles button:hover { color: var(--fg-0); }
+  .qf-toggles button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .qf-toggles .qf-info { margin-inline-start: auto; padding: 4px 6px; background: none; }
+  /* Display options menu (Table/Cards view, Sort by submenu, hide header) */
+  .menu { position: absolute; z-index: 20; min-inline-size: 220px; padding: 5px; border-radius: 11px; background: var(--bg-1);
+    border: 1px solid var(--hairline); box-shadow: 0 10px 30px rgba(0,0,0,.35); display: flex; flex-direction: column; }
+  .menu[hidden] { display: none; }
+  #dispMenu { inset-block-start: 46px; inset-inline-end: 10px; }
+  .menu hr { border: 0; border-top: 1px solid var(--hairline); margin: 4px 6px; }
+  .mi { position: relative; display: flex; align-items: center; gap: 10px; border: 0; background: none; text-align: start;
+    padding: 6px 10px; border-radius: 7px; color: var(--fg-1); font-size: 13px; cursor: default; }
+  .mi:hover, .mi.sub:focus-within { background: var(--accent-soft); color: var(--fg-0); }
+  .mi .i-check { visibility: hidden; color: var(--accent); }
+  .mi[aria-checked="true"] .i-check { visibility: visible; }
+  .mi .end { margin-inline-start: auto; }
+  .mgroup { display: flex; flex-direction: column; }
+  .submenu { display: none; inset-inline-end: calc(100% + 4px); inset-block-start: -6px; min-inline-size: 200px; }
+  .mi.sub:hover > .submenu, .mi.sub:focus-within > .submenu { display: flex; }
+  .scroll { overflow: auto; flex: 1; }
+  .group { display: flex; align-items: center; gap: 6px; padding: 12px 16px 2px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-3); }
+  .group .i { inline-size: 12px; block-size: 12px; }
+  .pinned .card { background: color-mix(in srgb, var(--accent) 6%, var(--bg-1)); }
+  .replies .card[hidden], .more[hidden] { display: none; }
+  /* Smooth open/close: the grid row animates from 0fr to 1fr (no fixed heights needed),
+     the replies fade and slide in one after another. */
+  .replies { display: grid; grid-template-rows: 1fr; opacity: 1;
+    transition: grid-template-rows 260ms cubic-bezier(.2,.8,.2,1), opacity 200ms ease, margin 260ms cubic-bezier(.2,.8,.2,1); }
+  .replies.closed { grid-template-rows: 0fr; opacity: 0; margin-block-start: calc(-1 * var(--card-gap)); pointer-events: none; }
+  /* The inner box starts one gap higher (padding + negative margin), so the dotted line can reach
+     up to the thread's first card without being clipped by overflow: hidden. */
+  .replies > .inner { overflow: hidden; min-block-size: 0; display: flex; flex-direction: column; gap: var(--card-gap);
+    padding-block: var(--card-gap) 1px; margin-block-start: calc(-1 * var(--card-gap)); }
+  .replies:not(.closed) .card, .replies:not(.closed) .more { animation: reply-in 300ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+  @keyframes reply-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  .no-anim .replies, .no-anim .replies .card, .no-anim .replies .more { transition: none !important; animation: none !important; }
+  @media (prefers-reduced-motion: reduce) { .replies, .replies .card, .replies .more { transition: none !important; animation: none !important; } }
+  .modes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: center; padding: 18px 24px 0; color: var(--fg-2); font-size: 13px; }
+  .seg3 { display: inline-flex; padding: 3px; gap: 3px; border-radius: 9px; background: var(--bg-2); }
+  .seg3 button { border: 0; background: none; padding: 5px 12px; border-radius: 7px; color: var(--fg-2); cursor: pointer; }
+  .seg3 button.mock-only { outline: 1px dashed var(--fg-3); outline-offset: -3px; }
+  .dashed { outline: 1px dashed var(--fg-3); padding: 0 4px; border-radius: 4px; }
+  .autoopen { display: inline-flex; align-items: center; gap: 6px; color: var(--fg-1); }
+  .autoopen input { accent-color: var(--accent); }
+  .inlink { border: 0; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; font-weight: 600;
+    padding: 2px 8px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+  .inlink:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+  .inlink[hidden] { display: none; }
+  .seg3 button[aria-pressed="true"] { background: var(--bg-0); color: var(--fg-0); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+</style>
+</head>
+<body data-sliders="card-gap:0:20:6,card-pad:2:20:10,card-radius:0:20:10,avatar:24:48:34">
+<div class="modes">
+  <span>Replies in a thread:</span>
+  <span class="seg3" id="mode">
+    <button data-m="all">Always show all</button>
+    <button data-m="card" aria-pressed="true">Link in card</button>
+    <button data-m="link" class="mock-only">Link only</button>
+  </span>
+  <label class="autoopen"><input type="checkbox" id="autoopen" checked> Open a thread when I click it, close it when I click elsewhere</label>
+  <span class="note"><span class="dashed">Dashed</span> = experimental in Betterbird (works with small side effects).</span>
+</div>
+<div class="stage">
+  <div class="column">
+    <div class="head">
+      <b>Inbox</b><span class="count">124 messages · 4 unread</span><span class="spacer"></span>
+      <button class="qf-btn" id="qfBtn" aria-pressed="true"><span class="i i-sliders"></span>Quick Filter</button>
+      <button class="icon-btn" id="dispBtn" title="Message list display options"><span class="i i-display"></span></button>
+    </div>
+    <div class="qfbar" id="qfbar">
+      <label class="qf-search"><span class="i i-search"></span><input placeholder="Filter messages…"><span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>K</kbd></span></label>
+      <div class="qf-toggles">
+        <button title="Keep filters applied when switching folders"><span class="i i-pin"></span>Sticky</button>
+        <button title="Show only unread messages"><span class="i i-mail"></span>Unread</button>
+        <button title="Show only starred messages"><span class="i i-star"></span>Starred</button>
+        <button title="Show only messages from people in your address book"><span class="i i-contact"></span>Contact</button>
+        <button title="Show only messages with tags"><span class="i i-tag"></span>Tags</button>
+        <button title="Show only messages with attachments"><span class="i i-clip"></span>Attachment</button>
+        <button class="qf-info" title="Search help"><span class="i i-info"></span></button>
+      </div>
+    </div>
+
+    <div class="menu" id="dispMenu" hidden>
+      <button class="mi radio" aria-checked="false"><span class="i i-check"></span>Table view</button>
+      <button class="mi radio" aria-checked="true"><span class="i i-check"></span>Cards view</button>
+      <hr>
+      <div class="mi sub" tabindex="0"><span class="i blank"></span>Sort by<span class="i i-right end"></span>
+        <div class="menu submenu">
+          <div class="mgroup" data-g="sort">
+            <button class="mi radio" aria-checked="true"><span class="i i-check"></span>Date</button>
+            <button class="mi radio"><span class="i i-check"></span>Received</button>
+            <button class="mi radio"><span class="i i-check"></span>Star</button>
+            <button class="mi radio"><span class="i i-check"></span>Order received</button>
+            <button class="mi radio"><span class="i i-check"></span>Priority</button>
+            <button class="mi radio"><span class="i i-check"></span>From</button>
+            <button class="mi radio"><span class="i i-check"></span>Recipient</button>
+            <button class="mi radio"><span class="i i-check"></span>Correspondents</button>
+            <button class="mi radio"><span class="i i-check"></span>Size</button>
+            <button class="mi radio"><span class="i i-check"></span>Status</button>
+            <button class="mi radio"><span class="i i-check"></span>Subject</button>
+            <button class="mi radio"><span class="i i-check"></span>Read</button>
+            <button class="mi radio"><span class="i i-check"></span>Tags</button>
+            <button class="mi radio"><span class="i i-check"></span>Spam status</button>
+            <button class="mi radio"><span class="i i-check"></span>Attachments</button>
+          </div>
+          <hr>
+          <div class="mgroup" data-g="order">
+            <button class="mi radio"><span class="i i-check"></span>Ascending</button>
+            <button class="mi radio" aria-checked="true"><span class="i i-check"></span>Descending</button>
+          </div>
+          <hr>
+          <div class="mgroup" data-g="thread">
+            <button class="mi radio" aria-checked="true"><span class="i i-check"></span>Threaded</button>
+            <button class="mi radio"><span class="i i-check"></span>Unthreaded</button>
+            <button class="mi radio"><span class="i i-check"></span>Grouped by sort</button>
+          </div>
+        </div>
+      </div>
+      <hr>
+      <button class="mi"><span class="i blank"></span>Hide message list header</button>
+    </div>
+    <div class="scroll">
+      <div class="group"><span class="i i-pin"></span>Pinned</div>
+      <div class="cardlist pinned">
+        <div class="card">
+          <div class="lead"></div>
+          <div class="av" style="--h:150">HB</div>
+          <div class="from"><span>Hanna Bos</span></div><div class="date">Nov 12</div>
+          <div class="subj"><span>Contract details for 2027</span></div>
+          <div class="meta"><span class="i i-clip"></span></div>
+        </div>
+      </div>
+
+      <div class="group">Today</div>
+      <div class="cardlist">
+        <div class="card unread">
+          <div class="lead"><span class="dot"></span></div>
+          <div class="av" style="--h:212">LV</div>
+          <div class="from"><span>Lena Visser</span></div><div class="date">10:42</div>
+          <div class="subj"><span>Planning for the spring campaign</span></div>
+          <div class="meta"><span class="i i-star ghost"></span></div>
+        </div>
+
+        <div class="card selected" data-thread>
+          <div class="lead"><button class="toggle collapsed" title="Show or hide replies"><span class="i i-chev"></span></button></div>
+          <div class="av" style="--h:32">MB</div>
+          <div class="from"><span>Mark Bakker</span></div><div class="date">09:58</div>
+          <div class="subj"><span>Website feedback round 2</span></div>
+          <div class="meta"><button class="inlink" hidden></button><span class="i i-star-f"></span></div>
+        </div>
+        <div class="replies"><div class="inner">
+          <div class="card reply">
+            <div class="lead"></div>
+            <div class="av" style="--h:330">SW</div>
+            <div class="from"><span>Sara de Wit</span></div><div class="date">09:20</div>
+            <div class="subj"><span>Re: Website feedback round 2</span></div>
+            <div class="meta"><span class="i i-star ghost"></span></div>
+          </div>
+          <div class="card reply unread">
+            <div class="lead"><span class="dot"></span></div>
+            <div class="av" style="--h:32">MB</div>
+            <div class="from"><span>Mark Bakker</span></div><div class="date">08:47</div>
+            <div class="subj"><span>Re: Website feedback round 2</span><span class="i i-clip"></span></div>
+            <div class="meta"><span class="i i-star ghost"></span></div>
+          </div>
+          <div class="card reply">
+            <div class="lead"></div>
+            <div class="av" style="--h:200">ME</div>
+            <div class="from"><span>Me</span></div><div class="date">08:10</div>
+            <div class="subj"><span>Re: Website feedback round 2</span></div>
+            <div class="meta"><span class="i i-star ghost"></span></div>
+          </div>
+          <button class="more" hidden></button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="lead"></div>
+          <div class="av icon">▲</div>
+          <div class="from"><span>Northwind Hosting</span></div><div class="date">07:30</div>
+          <div class="subj"><span>Your invoice for November</span><span class="chip" style="--c:#30d158">Paid</span></div>
+          <div class="meta"><span class="i i-clip"></span></div>
+        </div>
+      </div>
+
+      <div class="group">Yesterday</div>
+      <div class="cardlist">
+        <div class="card unread">
+          <div class="lead"><span class="dot"></span></div>
+          <div class="av" style="--h:280">OS</div>
+          <div class="from"><span>Office Supplies Co.</span></div><div class="date">16:05</div>
+          <div class="subj"><span>Your order has shipped</span><span class="chip" style="--c:#ff9f0a">Orders</span></div>
+          <div class="meta"><span class="i i-star ghost"></span></div>
+        </div>
+        <div class="card" data-thread>
+          <div class="lead"><button class="toggle collapsed" title="Show or hide replies"><span class="i i-chev"></span></button></div>
+          <div class="av" style="--h:95">TK</div>
+          <div class="from"><span>Tom Koster</span></div><div class="date">14:22</div>
+          <div class="subj"><span>Moving the meeting to Thursday</span></div>
+          <div class="meta"><button class="inlink" hidden></button><span class="i i-star ghost"></span></div>
+        </div>
+        <div class="replies"><div class="inner">
+          <div class="card reply">
+            <div class="lead"></div>
+            <div class="av" style="--h:150">HB</div>
+            <div class="from"><span>Hanna Bos</span></div><div class="date">13:40</div>
+            <div class="subj"><span>Re: Moving the meeting to Thursday</span></div>
+            <div class="meta"><span class="i i-star ghost"></span></div>
+          </div>
+          <div class="card reply">
+            <div class="lead"></div>
+            <div class="av" style="--h:200">ME</div>
+            <div class="from"><span>Me</span></div><div class="date">12:05</div>
+            <div class="subj"><span>Re: Moving the meeting to Thursday</span></div>
+            <div class="meta"><span class="i i-star ghost"></span></div>
+          </div>
+          <button class="more" hidden></button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="lead"></div>
+          <div class="av" style="--h:10">CF</div>
+          <div class="from"><span>City Fitness</span></div><div class="date">11:00</div>
+          <div class="subj"><span>Your membership renews next month</span></div>
+          <div class="meta"><span class="i i-star ghost"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="mock.js"></script>
+<script>
+  // Threads. Modes: "card" = closed thread carries "N more →" in its card (Betterbird can do this);
+  // "all" = threads always open; "link" = only "View N more" under the thread (experimental).
+  // Setting "Open a thread when I click it": clicking a closed thread opens it, and clicking a
+  // mail outside that thread closes it again.
+  const autoopen = document.getElementById("autoopen");
+  const threads = [...document.querySelectorAll("[data-thread]")].map(head => {
+    const replies = head.nextElementSibling;
+    return { head, replies, toggle: head.querySelector(".toggle"), inlink: head.querySelector(".inlink"),
+      more: replies.querySelector(".more"), cards: [...replies.querySelectorAll(".card")], open: false, expanded: false };
+  });
+  let mode = "card";
+  function render() {
+    for (const t of threads) {
+      const n = t.cards.length;
+      if (mode === "all" || mode === "link") t.open = true;   // link mode: the link itself is always there
+      t.replies.classList.toggle("closed", !t.open);
+      t.toggle.classList.toggle("collapsed", mode === "link" ? !t.expanded : !t.open);
+      t.inlink.hidden = mode !== "card" || t.open;
+      t.inlink.textContent = `${n} more →`;
+      const visible = mode === "card" || mode === "all" || t.expanded ? n : 0;
+      t.cards.forEach((c, i) => { c.hidden = i >= visible; c.style.setProperty("--i", i); });
+      t.more.style.setProperty("--i", visible);
+      const rest = n - visible;
+      t.more.hidden = rest === 0;
+      t.more.classList.toggle("only", visible === 0);
+      t.more.textContent = `View ${rest} more message${rest === 1 ? "" : "s"} →`;
+      // Thread line: from the top of the replies box down to the link's top edge (the elbow goes
+      // on from there), or to the centre of the last visible reply's circle.
+      const inner = t.replies.firstElementChild;
+      const shown = t.cards.filter(c => !c.hidden);
+      const end = !t.more.hidden ? t.more.offsetTop
+        : shown.length ? shown.at(-1).offsetTop + shown.at(-1).offsetHeight / 2 : 0;
+      inner.style.setProperty("--line-len", Math.round(end) + "px");
+    }
+  }
+  const threadOf = el => threads.find(t => t.head === el || t.replies.contains(el));
+  for (const t of threads) {
+    t.toggle.addEventListener("click", e => {
+      e.stopPropagation();
+      if (mode === "link") t.expanded = !t.expanded;     // arrow switches between "link only" and all replies
+      else { t.open = !t.open; t.expanded = false; }
+      render();
+    });
+    t.inlink.addEventListener("click", e => { e.stopPropagation(); t.open = true; render(); });
+    t.more.addEventListener("click", e => { e.stopPropagation(); t.expanded = true; render(); });
+  }
+  document.querySelectorAll(".card").forEach(c => c.addEventListener("click", () => {
+    document.querySelectorAll(".card.selected").forEach(s => s.classList.remove("selected"));
+    c.classList.add("selected"); c.classList.remove("unread");
+    c.querySelector(".dot")?.remove();
+    if (autoopen.checked && mode !== "all") {
+      const mine = threadOf(c);
+      for (const t of threads) {
+        if (t === mine) { if (c === t.head) { if (mode === "link") t.expanded = true; else t.open = true; } }
+        else { t.open = false; t.expanded = false; }
+      }
+      render();
+    }
+  }));
+  document.getElementById("mode").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    mode = b.dataset.m;
+    for (const t of threads) { t.expanded = false; t.open = mode !== "card"; }
+    b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    render();
+  });
+  // Quick Filter bar: the header button shows/hides it; each filter chip toggles on its own
+  const qfBtn = document.getElementById("qfBtn"), qfbar = document.getElementById("qfbar");
+  qfBtn.addEventListener("click", () => { const on = qfBtn.getAttribute("aria-pressed") !== "true"; qfBtn.setAttribute("aria-pressed", String(on)); qfbar.hidden = !on; });
+  document.querySelectorAll(".qf-toggles button:not(.qf-info)").forEach(b => b.addEventListener("click", () =>
+    b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"))));
+  // Display options menu: radio groups (view, sort field, order, threading)
+  const dispMenu = document.getElementById("dispMenu");
+  document.getElementById("dispBtn").addEventListener("click", e => { e.stopPropagation(); dispMenu.hidden = !dispMenu.hidden; });
+  document.addEventListener("click", e => { if (!dispMenu.contains(e.target)) dispMenu.hidden = true; });
+  dispMenu.querySelectorAll(".mi.radio").forEach(b => b.addEventListener("click", e => {
+    e.stopPropagation();
+    const group = b.closest(".mgroup") || dispMenu;
+    [...group.querySelectorAll(":scope > .mi.radio")].forEach(x => x.setAttribute("aria-checked", String(x === b)));
+  }));
+  document.body.classList.add("no-anim");
+  render();
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("no-anim")));
+</script>
+</body>
+</html>

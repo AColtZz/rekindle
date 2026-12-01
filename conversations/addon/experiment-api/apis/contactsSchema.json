@@ -1,0 +1,157 @@
+[
+  {
+    "namespace": "convContacts",
+    "functions": [
+      {
+        "name": "beginNew",
+        "type": "function",
+        "description": "Temporary. Opens the address book new card dialog.",
+        "async": true,
+        "parameters": [
+          {
+            "type": "object",
+            "name": "beginNewProperties",
+            "properties": {
+              "email": {
+                "type": "string",
+                "optional": "true",
+                "description": "The email to add."
+              },
+              "displayName": {
+                "type": "string",
+                "optional": "true",
+                "description": "The display name to add for the contact."
+              },
+              "parentId": {
+                "type": "string",
+                "optional": "true",
+                "description": "The default parent address book (the user may change this),"
+              },
+              "windowId": {
+                "type": "integer",
+                "optional": true,
+                "minimum": -2,
+                "description": "The window to create the new tab in. Defaults to the current window."
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "beginEdit",
+        "type": "function",
+        "description": "Temporary. Opens the address book edit card dialog.",
+        "async": true,
+        "parameters": [
+          {
+            "type": "object",
+            "name": "beginEditProperties",
+            "properties": {
+              "contactId": {
+                "type": "string",
+                "description": "The contact id to edit."
+              },
+              "windowId": {
+                "type": "integer",
+                "optional": true,
+                "minimum": -2,
+                "description": "The window to create the new tab in. Defaults to the current window."
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "showMessagesInvolving",
+        "type": "function",
+        "description": "Temporary. Shows all messages involving a particular email.",
+        "async": true,
+        "parameters": [
+          {
+            "type": "object",
+            "name": "showMessagesInvolvingProperties",
+            "properties": {
+              "title": {
+                "type": "string",
+                "description": "The title for the new tab"
+              },
+              "email": {
+                "type": "string",
+                "description": "The contact to find involved messages via."
+              },
+              "windowId": {
+                "type": "integer",
+                "optional": true,
+                "minimum": -2,
+                "description": "The window to create the new tab in. Defaults to the current window."
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "makeMimeAddress",
+        "type": "function",
+        "description": "Temporary. Returns a properly formatted email string from a name and email",
+        "async": true,
+        "parameters": [
+          {
+            "type": "object",
+            "name": "makeMimeAddressProperties",
+            "properties": {
+              "email": {
+                "type": "string",
+                "description": "The email address"
+              },
+              "name": {
+                "type": "string",
+                "optional": true,
+                "description": "Name of the contact"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "name": "onColumnHandler",
+        "type": "function",
+        "description": "Temporary. Creates a custom column and handles updates to it.",
+        "parameters": [],
+        "extraParameters": [
+          {
+            "name": "columnName",
+            "type": "string",
+            "description": "The name of the column to add."
+          },
+          {
+            "name": "columnTooltip",
+            "type": "string",
+            "description": "The tooltip for the column to display when the user might click it for sort."
+          },
+          {
+            "name": "betweenMeAndSomeone",
+            "type": "string",
+            "description": "Temp additional string whilst we get the API working"
+          },
+          {
+            "name": "betweenSomeoneAndMe",
+            "type": "string",
+            "description": "Temp additional string whilst we get the API working"
+          },
+          {
+            "name": "commaSeparator",
+            "type": "string",
+            "description": "Temp additional string whilst we get the API working"
+          },
+          {
+            "name": "andSeparator",
+            "type": "string",
+            "description": "Temp additional string whilst we get the API working"
+          }
+        ]
+      }
+    ]
+  }
+]

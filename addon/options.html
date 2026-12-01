@@ -10,7 +10,19 @@
     <h1>Betterbird Minimal</h1>
     <p class="hint">Settings apply right away. Open this page from the ≡ menu, or by right-clicking any avatar in the message list.</p>
   </header>
-
+  <div class="shell">
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="general">General</button>
+    <button type="button" data-tab="customize">Customize</button>
+    <button type="button" data-tab="mailboxes">Mailboxes</button>
+    <button type="button" data-tab="contacts">Contacts</button>
+    <button type="button" data-tab="avatars">Avatars</button>
+    <button type="button" data-tab="backup">Backup</button>
+  </nav>
+  <main>
+  <div class="tab-panel" data-tab="general">
+    <div class="cols">
+      <div>
   <h2>Layout</h2>
   <section class="card settings layout">
     <p class="hint small">Hide what you don't use. Everything stays installed and comes back when you switch it on again.</p>
@@ -22,14 +34,83 @@
     <label class="switch"><input type="checkbox" data-layout="localfolders"><span>Hide Local Folders</span><em class="note">in the folder pane</em></label>
   </section>
 
+      </div>
+      <div>
+  <h2>Reading</h2>
+  <section class="card settings">
+    <p class="hint small">
+      Clicking a mail shows its whole conversation in the reader, every mail as its own card.
+      <a href="#" id="convOptions">Conversation view settings</a>
+    </p>
+    <label class="switch"><input id="conversations" type="checkbox"><span>Collapse threads in the list</span></label>
+    <p class="hint small">One card per conversation, with a toggle on the left to show its mails. Off: threads are always expanded.</p>
+    <label class="switch"><input id="checkboxes" type="checkbox"><span>Selection checkboxes in the list</span></label>
+    <p class="hint small">Off: the blue bar on the left of a card marks what is selected.</p>
+    <div class="row-actions">
+      <button id="restartApp" type="button" class="secondary">Restart Betterbird</button>
+      <span class="hint small">For changes that say "applies after a restart".</span>
+    </div>
+  </section>
+
+      </div>
+    </div>
+  </div>
+  <div class="tab-panel" data-tab="customize">
+    <div class="cols">
+      <div>
+  <h2>List</h2>
+  <section class="card settings">
+    <div class="seg" role="radiogroup" aria-label="Card style">
+      <label><input type="radio" name="cards" value="gapped"><span>Gapped cards</span></label>
+      <label><input type="radio" name="cards" value="flat"><span>Flat rows</span></label>
+    </div>
+    <label class="switch"><input id="cBorder" type="checkbox"><span>Border around each card</span></label>
+    <label class="inline">Padding inside a card
+      <input id="cardSpacing" type="range" min="0" max="32" step="2">
+      <output id="cardSpacingOut"></output>
+    </label>
+    <p class="hint small">Extra room above and below each mail in the list. Applies right away.</p>
+    <label class="inline">Gap between cards
+      <input id="cGap" type="range" min="0" max="20" step="1"><output id="cGapOut"></output>
+    </label>
+    <label class="inline">Corner radius
+      <input id="cRadius" type="range" min="0" max="20" step="1"><output id="cRadiusOut"></output>
+    </label>
+    <label class="inline">Avatar size
+      <input id="cAvatar" type="range" min="24" max="48" step="2"><output id="cAvatarOut"></output>
+    </label>
+  </section>
+
+      </div>
+      <div>
+  <h2>Colours and reader</h2>
+  <section class="card settings">
+    <label class="inline">Accent colour
+      <input id="cAccent" type="color">
+      <button id="cAccentReset" type="button" class="secondary small">Default blue</button>
+    </label>
+    <p class="hint small">Used for selection, unread subjects and dates, counts and buttons.</p>
+    <label class="inline">Space around reader blocks
+      <input id="cReaderGap" type="range" min="0" max="24" step="2"><output id="cReaderGapOut"></output>
+    </label>
+    <div class="row-actions">
+      <button id="cReset" type="button" class="secondary">Reset all to defaults</button>
+    </div>
+  </section>
+      </div>
+    </div>
+  </div>
+  <div class="tab-panel" data-tab="mailboxes">
   <h2>Mailboxes</h2>
   <p class="hint">
     Per account or folder. <b>Spam</b> treats a folder as Junk: no icon lookups, and Delete there doesn't open the
     next message (folders Betterbird already knows as Junk are ticked and locked). <b>No icons</b> skips icon lookups,
-    handy for busy shared mailboxes. <b>Muted</b> means no alert or sound for new mail. A setting on an account covers all its folders.
+    handy for busy shared mailboxes. <b>Muted</b> means no alert or sound for new mail. <b>Hidden</b> removes it from the folder pane (subfolders too); untick to bring it back. A setting on an account covers all its folders.
   </p>
   <section id="mailboxes" class="mailboxes"></section>
 
+  </div>
+  <div class="tab-panel" data-tab="contacts">
   <h2>Contacts</h2>
   <section class="card settings">
     <label class="switch"><input id="moveContacts" type="checkbox"><span>Move new contacts into a synced address book</span></label>
@@ -41,6 +122,8 @@
     <label class="inline">Address book <input id="contactsBook" type="text" placeholder="Contacts" spellcheck="false"></label>
   </section>
 
+  </div>
+  <div class="tab-panel" data-tab="avatars">
   <h2>Avatars</h2>
   <p class="hint">
     What shows in the circle next to each sender, in this order: your own picture or letters for that
@@ -128,11 +211,20 @@
     <ul id="domList" class="list"></ul>
   </section>
 
-  <footer>
+  </div>
+  <div class="tab-panel" data-tab="backup">
+  <h2>Backup</h2>
+  <section class="card settings">
+    <p class="hint small">Export saves people, domain pins and settings (pictures included) to a JSON file; Import reads one back. The icon cache is left out, it rebuilds itself.</p>
+    <div class="row-actions">
     <button id="export" class="secondary" type="button">Export JSON</button>
     <button id="import" class="secondary" type="button">Import JSON</button>
     <span id="status" class="status"></span>
-  </footer>
+    </div>
+  </section>
+  </div>
+  </main>
+  </div>
 
   <input id="file" type="file" accept="image/*" hidden>
   <input id="fileJson" type="file" accept="application/json" hidden>

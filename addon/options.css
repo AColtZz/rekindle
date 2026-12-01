@@ -16,8 +16,8 @@
 
 body {
   margin: 0 auto;
-  padding: 32px 24px 48px;
-  max-width: 720px;
+  padding: 32px 32px 48px;
+  max-width: 1280px;
   font: 14px/1.45 var(--font);
   color: var(--fg);
   background: var(--bg);
@@ -153,7 +153,7 @@ select { font: inherit; color: var(--fg); background: var(--bg); border: 1px sol
 .mailboxes details { border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--bg-1); overflow: hidden; }
 .mailboxes summary { list-style: none; cursor: default; }
 .mailboxes summary::-webkit-details-marker { display: none; }
-.mb-row { display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px 64px; align-items: center; gap: 4px; padding: 7px 14px; }
+.mb-row { display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px 64px 64px; align-items: center; gap: 4px; padding: 7px 14px; }
 .mb-row .mb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mb-row.account { font-weight: 600; }
 .mb-row.account .mb-name::before { content: "▸"; display: inline-block; inline-size: 14px; color: var(--fg-3); transition: transform 120ms; }
@@ -170,3 +170,36 @@ details[open] > summary .mb-row.account .mb-name::before { transform: rotate(90d
 .row .who .email.icon { font-family: ui-monospace, monospace; }
 .row .tag { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-3); margin-inline-start: 6px; }
 .row .avatar[data-icon] { background-color: #fff; background-size: 62%; background-repeat: no-repeat; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); color: transparent; }
+.row-actions { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+
+/* ---- dashboard: tab rail on the left, panels on the right ---- */
+.shell { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 32px; align-items: start; }
+.tabs { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 2px; }
+.tabs button {
+  text-align: start; padding: 8px 12px; border-radius: 8px;
+  background: none; color: var(--fg-2); font-weight: 500;
+}
+.tabs button:hover { background: var(--bg-1); color: var(--fg); }
+.tabs button[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-weight: 600; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+.tab-panel > h2:first-child, .cols > div > h2:first-child { margin-top: 0; }
+.cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; align-items: start; }
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 1fr; }
+  .tabs { position: static; flex-direction: row; flex-wrap: wrap; }
+  .cols { grid-template-columns: 1fr; }
+}
+
+/* Customize controls */
+.seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 9px; background: var(--bg-2); margin-bottom: 12px; }
+.seg label { cursor: default; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { display: block; padding: 5px 12px; border-radius: 7px; color: var(--fg-2); font-weight: 500; }
+.seg input:checked + span { background: var(--bg); color: var(--fg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18); }
+label.inline output { min-width: 44px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
+input[type="color"] { inline-size: 40px; block-size: 28px; padding: 0; border: 1px solid var(--hairline); border-radius: 7px; background: none; }
+button.small { padding: 4px 10px; font-size: 12px; }
+
+/* Status toast: visible from every tab */
+.status { position: fixed; inset-inline-end: 24px; inset-block-end: 20px; z-index: 10; }

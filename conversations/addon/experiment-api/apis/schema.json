@@ -1,0 +1,647 @@
+[
+  {
+    "namespace": "conversations",
+    "functions": [
+      {
+        "name": "getCorePref",
+        "type": "function",
+        "description": "Temporary. Gets a core preference.",
+        "async": true,
+        "parameters": [
+          {
+            "name": "name",
+            "type": "string",
+            "description": "The preference name"
+          }
+        ]
+      },
+      {
+        "name": "setCorePref",
+        "type": "function",
+        "description": "Temporary. Sets a core preference.",
+        "async": true,
+        "parameters": [
+          {
+            "name": "name",
+            "type": "string",
+            "description": "The preference name"
+          },
+          {
+            "name": "value",
+            "type": "any",
+            "description": "The preference value"
+          }
+        ]
+      },
+      {
+        "name": "getMessageIdForUri",
+        "type": "function",
+        "description": "Temporary. Gets the WebExtension message ID for a message uri (xref bug 1606573)",
+        "async": true,
+        "parameters": [
+          {
+            "name": "uri",
+            "type": "string",
+            "description": "The uri to convert"
+          }
+        ]
+      },
+      {
+        "name": "getMessageUriForId",
+        "type": "function",
+        "description": "Temporary. Gets the message uri for a given message id",
+        "async": true,
+        "parameters": [
+          {
+            "name": "id",
+            "type": "integer",
+            "description": "The messageId"
+          }
+        ]
+      },
+      {
+        "name": "createTab",
+        "type": "function",
+        "description": "Temporary. Creates a content or chrome tab. What we'll need to replace with depends on Message Attachments API, Bug 1696764",
+        "async": true,
+        "parameters": [
+          {
+            "name": "createTabProperties",
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "The url to open"
+              },
+              "type": {
+                "type": "string",
+                "description": "The type of tab to open."
+              },
+              "windowId": {
+                "type": "integer",
+                "optional": true,
+                "minimum": -2,
+                "description": "The window id to create the new tab in."
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "createFilter",
+        "type": "function",
+        "description": "Temporary, creates a new filter.",
+        "async": true,
+        "parameters": [
+          {
+            "name": "email",
+            "type": "string",
+            "description": "The email address to create a filter for."
+          },
+          {
+            "name": "windowId",
+            "type": "integer",
+            "optional": true,
+            "minimum": -2,
+            "description": "The window id to create the new tab in."
+          }
+        ]
+      },
+      {
+        "name": "resetMessagePane",
+        "type": "function",
+        "description": "Temporary, resets the message pane.",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "invalidateCache",
+        "type": "function",
+        "description": "Temporary, invalidates the startup cache.",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "getLateAttachments",
+        "type": "function",
+        "description": "Gets the late attachmnent information for a message.",
+        "async": true,
+        "parameters": [
+          {
+            "name": "id",
+            "type": "integer",
+            "description": "The message id to get data for."
+          },
+          {
+            "name": "extraAttachments",
+            "type": "boolean",
+            "description": "Whether or not to include extra attachments"
+          }
+        ]
+      },
+      {
+        "name": "markSelectedAsJunk",
+        "type": "function",
+        "description": "Marks the selected messages as junk. May be replaced once bug 1642225 is fixed.",
+        "async": true,
+        "parameters": [
+          {
+            "name": "tabId",
+            "type": "integer",
+            "description": "The tab in which the message is being marked as junk."
+          },
+          {
+            "name": "isJunk",
+            "type": "boolean",
+            "description": "To mark as junk or not."
+          }
+        ]
+      },
+      {
+        "name": "sendUnsent",
+        "type": "function",
+        "description": "Triggers sending of unsent messages.",
+        "async": true,
+        "parameters": []
+      },
+      {
+        "name": "openInSourceView",
+        "type": "function",
+        "description": "Opens a message source view.",
+        "async": true,
+        "parameters": [
+          {
+            "name": "id",
+            "type": "integer",
+            "description": "The message id to view source for."
+          }
+        ]
+      },
+      {
+        "name": "showRemoteContent",
+        "type": "function",
+        "description": "Enables showing remote content for a particular message.",
+        "async": true,
+        "parameters": [
+          {
+            "name": "id",
+            "type": "integer",
+            "description": "The message id to allow showing remote content for."
+          }
+        ]
+      },
+      {
+        "name": "alwaysShowRemoteContent",
+        "type": "function",
+        "description": "Enables always showing remote content for an email address.",
+        "async": true,
+        "parameters": [
+          {
+            "name": "email",
+            "type": "string",
+            "description": "The email address to allow."
+          }
+        ]
+      },
+      {
+        "name": "beginEdit",
+        "type": "function",
+        "description": "Temporary until compose API available - bug 1663497.",
+        "async": true,
+        "parameters": [
+          {
+            "name": "id",
+            "type": "integer",
+            "description": "The message id to edit."
+          },
+          {
+            "name": "type",
+            "type": "string",
+            "description": "The type of edit."
+          }
+        ]
+      },
+      {
+        "name": "ignorePhishing",
+        "type": "function",
+        "description": "Temporary. Sets a flag on an email to ignore the phishing warning.",
+        "async": true,
+        "parameters": [
+          {
+            "name": "id",
+            "type": "integer",
+            "description": "The message id to edit."
+          }
+        ]
+      },
+      {
+        "name": "downloadAllAttachments",
+        "type": "function",
+        "description": "Temporary. Triggers downloading all attachments for a message. Bug 1696777",
+        "async": true,
+        "parameters": [
+          {
+            "name": "detachAttachmentProperties",
+            "type": "object",
+            "properties": {
+              "winId": {
+                "type": "integer",
+                "optional": true,
+                "description": "The window from which the attachment is being detach."
+              },
+              "tabId": {
+                "type": "integer",
+                "optional": true,
+                "description": "The tab from which the attachment is being detach."
+              },
+              "msgId": {
+                "type": "integer",
+                "description": "The message id to detach the attachment for."
+              },
+              "partNames": {
+                "type": "array",
+                "description": "The message parts to download",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "downloadAttachment",
+        "type": "function",
+        "description": "Temporary. Triggers downloading a single attachment for a message. Bug 1696777",
+        "async": true,
+        "parameters": [
+          {
+            "name": "downloadAttachmentProperties",
+            "type": "object",
+            "properties": {
+              "winId": {
+                "type": "integer",
+                "optional": true,
+                "description": "The window from which the attachment is being downloaded."
+              },
+              "tabId": {
+                "type": "integer",
+                "optional": true,
+                "description": "The tab from which the attachment is being downloaded."
+              },
+              "msgId": {
+                "type": "integer",
+                "description": "The message id to download the attachment for."
+              },
+              "partName": {
+                "type": "string",
+                "description": "The attachment Url to download the attachment for."
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "detachAttachment",
+        "type": "function",
+        "description": "Temporary. Triggers detaching a single attachment for a message. Bug 1522828",
+        "async": true,
+        "parameters": [
+          {
+            "name": "detachAttachmentProperties",
+            "type": "object",
+            "properties": {
+              "winId": {
+                "type": "integer",
+                "optional": true,
+                "description": "The window from which the attachment is being detach."
+              },
+              "tabId": {
+                "type": "integer",
+                "optional": true,
+                "description": "The tab from which the attachment is being detach."
+              },
+              "msgId": {
+                "type": "integer",
+                "description": "The message id to detach the attachment for."
+              },
+              "partName": {
+                "type": "string",
+                "description": "The attachment Url to detach the attachment for."
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "makeFriendlyDateAgo",
+        "type": "function",
+        "description": "Makes a friendly date string.",
+        "async": true,
+        "parameters": [
+          {
+            "name": "date",
+            "type": "integer",
+            "description": "The date in milliseconds."
+          }
+        ]
+      },
+      {
+        "name": "quoteMsgHdr",
+        "type": "function",
+        "description": "Use the mailnews component to stream a message, and process it in a way that's suitable for quoting (strip signature, remove images, stuff like that).",
+        "async": true,
+        "parameters": [
+          {
+            "name": "id",
+            "type": "integer",
+            "description": "The message id to quote."
+          },
+          {
+            "name": "plainText",
+            "type": "boolean",
+            "optional": true,
+            "description": "True if the returned message should be plain text."
+          }
+        ]
+      },
+      {
+        "name": "bodyAsText",
+        "type": "function",
+        "description": "Get a displayed message body as text",
+        "async": true,
+        "parameters": [
+          {
+            "name": "bodyAsTextProperties",
+            "type": "object",
+            "properties": {
+              "winId": {
+                "type": "integer",
+                "optional": true,
+                "description": "The window from which to get the body."
+              },
+              "tabId": {
+                "type": "integer",
+                "optional": true,
+                "description": "The tab from which to get the body."
+              },
+              "msgId": {
+                "type": "integer",
+                "description": "The message id to get the body for."
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "getAccountOfflineDownload",
+        "type": "function",
+        "description": "Temporary. Gets the account download offline preference.",
+        "async": true,
+        "parameters": [
+          {
+            "name": "accountId",
+            "type": "string",
+            "description": "The id of the account."
+          }
+        ]
+      },
+      {
+        "name": "streamMessage",
+        "type": "function",
+        "description": "Get a displayed message body as text",
+        "async": true,
+        "parameters": [
+          {
+            "name": "streamMessageProperties",
+            "type": "object",
+            "properties": {
+              "winId": {
+                "type": "integer",
+                "optional": true,
+                "description": "The window the message is displayed within."
+              },
+              "tabId": {
+                "type": "integer",
+                "optional": true,
+                "description": "The tab the message is displayed within."
+              },
+              "msgId": {
+                "type": "integer",
+                "description": "The message id to get the body for."
+              },
+              "iframeClass": {
+                "type": "string",
+                "description": "The iframe to stream the message to."
+              }
+            }
+          }
+        ],
+        "returns": {
+          "type": "boolean",
+          "description": "true if the stream can be done, false otherwise."
+        }
+      },
+      {
+        "name": "fireLoadCompleted",
+        "type": "function",
+        "description": "Fires onLoadCompleted in the given window.",
+        "async": true,
+        "parameters": [
+          {
+            "name": "fireLoadCompletedProperties",
+            "type": "object",
+            "properties": {
+              "winId": {
+                "type": "integer",
+                "optional": true,
+                "description": "The window the message is displayed within."
+              },
+              "tabId": {
+                "type": "integer",
+                "optional": true,
+                "description": "The tab the message is displayed within."
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "setAccountOfflineDownload",
+        "type": "function",
+        "description": "Temporary. Gets the account download offline preference.",
+        "async": true,
+        "parameters": [
+          {
+            "name": "accountId",
+            "type": "string",
+            "description": "The id of the account."
+          },
+          {
+            "name": "value",
+            "type": "boolean",
+            "description": "Whether or not to enable the offline download."
+          }
+        ]
+      },
+      {
+        "name": "getFolderOfflineDownload",
+        "type": "function",
+        "description": "Temporary. Gets the folder download offline preference.",
+        "async": true,
+        "parameters": [
+          {
+            "name": "accountId",
+            "type": "string",
+            "description": "The id of the account."
+          },
+          {
+            "name": "path",
+            "type": "string",
+            "description": "The path of the folder."
+          }
+        ]
+      },
+      {
+        "name": "setFolderOfflineDownload",
+        "type": "function",
+        "description": "Temporary. Gets the folder download offline preference.",
+        "async": true,
+        "parameters": [
+          {
+            "name": "accountId",
+            "type": "string",
+            "description": "The id of the account."
+          },
+          {
+            "name": "path",
+            "type": "string",
+            "description": "The path of the folder."
+          },
+          {
+            "name": "value",
+            "type": "boolean",
+            "description": "Whether or not to enable the offline download."
+          }
+        ]
+      },
+      {
+        "name": "getReplyOnTop",
+        "type": "function",
+        "description": "Temporary. Gets the reply on top preference.",
+        "async": true,
+        "parameters": [
+          {
+            "name": "identityId",
+            "type": "string",
+            "description": "The identity to get the preference from."
+          }
+        ]
+      },
+      {
+        "name": "postMessageViaBrowserSim",
+        "type": "function",
+        "Description": "Temporary. Allows posting a message to stub.xhtml",
+        "async": true,
+        "parameters": [
+          {
+            "name": "msg",
+            "type": "any",
+            "description": "The message to pass."
+          }
+        ]
+      },
+      {
+        "name": "warnOnSuspiciousLinkClick",
+        "type": "function",
+        "description": "Temporary. Allows checking links for phishing",
+        "async": true,
+        "parameters": [
+          {
+            "name": "warnOnSuspiciousLinkClickProperties",
+            "type": "object",
+            "properties": {
+              "winId": {
+                "type": "integer",
+                "optional": true,
+                "description": "The window the message is displayed within."
+              },
+              "tabId": {
+                "type": "integer",
+                "optional": true,
+                "description": "The tab the message is displayed within."
+              },
+              "href": {
+                "type": "string",
+                "optional": true,
+                "description": "The URL to check."
+              },
+              "linkText": {
+                "type": "string",
+                "optional": true,
+                "description": "The link check to text."
+              }
+            }
+          }
+        ],
+        "returns": {
+          "type": "integer",
+          "description": "The phishing detection result."
+        }
+      }
+    ],
+    "events": [
+      {
+        "name": "onCallAPI",
+        "type": "function",
+        "description": "Temporary. Fires the specified API.",
+        "parameters": [
+          {
+            "name": "apiName",
+            "type": "string",
+            "description": "The general of the API to call (e.g. 'tabs' for 'browser.tabs')."
+          },
+          {
+            "name": "apiItem",
+            "type": "string",
+            "description": "The name of the API to call."
+          },
+          {
+            "name": "args",
+            "type": "array",
+            "optional": true,
+            "items": {
+              "type": "any"
+            },
+            "description": "The arguments to call."
+          }
+        ]
+      },
+      {
+        "name": "onCorePrefChanged",
+        "type": "function",
+        "description": "Temporary. Listens for pref changes.",
+        "parameters": [
+          {
+            "name": "prefValue",
+            "type": "any",
+            "description": "The new value of the pref."
+          }
+        ],
+        "extraParameters": [
+          {
+            "name": "prefName",
+            "type": "string",
+            "description": "The preference name to listen to."
+          }
+        ]
+      },
+      {
+        "name": "onSetConversationPreferences",
+        "type": "function",
+        "description": "Temporary. Actually used to set various preferences that we want to enforce whilst installed.",
+        "parameters": []
+      }
+    ]
+  }
+]

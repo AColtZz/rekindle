@@ -12,8 +12,9 @@
 //   spam     { folders: [folderURI] }   extra folders treated as Junk (no lookups, no jump after delete)
 
 //   ignored  [domain]                   never looked up, show initials
+//   hidden   { servers: [serverKey], folders: [folderURI] }  not shown in the folder pane
 
-const KEYS = ["avatars", "domains", "icons", "settings", "muted", "pinned", "layout", "noicons", "spam", "ignored"];
+const KEYS = ["avatars", "domains", "icons", "settings", "muted", "pinned", "layout", "noicons", "spam", "ignored", "hidden"];
 
 async function push() {
   const data = await browser.storage.local.get(KEYS);
@@ -122,11 +123,17 @@ async function init() {
   if (!stored.settings) patch.settings = { favicons: !!defaults.favicons, iconService: defaults.iconService || "duckduckgo" };
   if (!stored.layout) patch.layout = defaults.layout || {};
   if (!stored.noicons) patch.noicons = defaults.noicons || { servers: [], folders: [], names: {} };
+  if (!stored.hidden) patch.hidden = defaults.hidden || { servers: [], folders: [] };
   if (defaults.seed && !stored.avatars && !stored.domains) {
     if (defaults.seed.avatars) patch.avatars = defaults.seed.avatars;
     if (defaults.seed.domains) patch.domains = defaults.seed.domains;
     if (defaults.seed.icons && !stored.icons) patch.icons = defaults.seed.icons;
     if (defaults.seed.settings && !stored.settings) patch.settings = { ...patch.settings, ...defaults.seed.settings };
+  }
+  // Demo profile only (the seed file is set by scripts/demo.sh): seeded settings fill keys that are still missing
+  if (defaults.seed?.settings && stored.settings) {
+    const missing = Object.entries(defaults.seed.settings).filter(([k]) => !(k in stored.settings));
+    if (missing.length) patch.settings = { ...stored.settings, ...Object.fromEntries(missing) };
   }
   if (Object.keys(patch).length) await browser.storage.local.set(patch);
   if (defaults.enabled === false) return;   // switched off with scripts/toggle.sh: stay idle
