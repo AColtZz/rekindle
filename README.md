@@ -124,8 +124,12 @@ Developed on Betterbird 153.6.0esr (Flatpak, Linux). Thunderbird 140+ should wor
 
 ## Support
 
-This is a hobby project, written largely with Claude (see the note at the top), and offered as is, without warranty. Issues and pull requests are welcome, but there is no promise of support or fixes.
+This is a hobby project, written largely with Claude (see the note at the top), and offered as is, without warranty. **Issues are welcome; pull requests are not accepted.** There is no promise of support or fixes.
 
 ## License
 
-MIT, see [`LICENSE`](LICENSE). The reader in `conversations/` is Thunderbird Conversations, MPL-2.0, see [`conversations/LICENSE`](conversations/LICENSE). Betterbird and Thunderbird are names of their respective projects; Rekindle is not affiliated with either.
+[Mozilla Public License 2.0](LICENSE). In short: you may use, copy, change and share Rekindle, also as part of something bigger, as long as the copyright and license notices stay, and files of Rekindle that you change stay open under the MPL. Files of your own may carry any license. The name "Rekindle" is not covered by the license.
+
+The reader in `conversations/` is Thunderbird Conversations, also MPL-2.0. Betterbird and Thunderbird are names of their respective projects; Rekindle is not affiliated with either.
+
+Copyright © 2026 AColtZz.
