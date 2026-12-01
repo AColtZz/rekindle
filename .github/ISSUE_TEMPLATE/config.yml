@@ -1,0 +1,9 @@
+# Only the forms below; no blank issues. Questions go to Discussions.
+blank_issues_enabled: false
+contact_links:
+  - name: Question or help with setup
+    url: https://github.com/AColtZz/rekindle/discussions/categories/q-a
+    about: How do I…? Is it supposed to…? Ask in Discussions, not as an issue.
+  - name: Idea to talk about first
+    url: https://github.com/AColtZz/rekindle/discussions/categories/ideas
+    about: Not sure it fits Rekindle yet? Start a discussion.

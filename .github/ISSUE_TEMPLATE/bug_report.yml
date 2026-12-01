@@ -1,0 +1,82 @@
+name: Bug report
+description: Something in Rekindle does not work as described.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Rekindle is a hobby project without guaranteed support: clear reports get looked at first.
+        **Leave out personal data**: no real addresses, names or mail content in text, logs or screenshots.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you report
+      options:
+        - label: I searched the existing issues (open and closed) and this is not already reported.
+          required: true
+        - label: I use the latest Rekindle release (Add-ons → gear → Check for Updates).
+          required: true
+        - label: I removed personal data from everything below.
+          required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What went wrong, and where (message list, reader, settings page, folder pane, …).
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open …
+        2. Click …
+        3. See …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: rekindle
+    attributes:
+      label: Rekindle version
+      description: Add-ons Manager → Rekindle.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Betterbird or Thunderbird version
+      description: Help → About.
+      placeholder: "Betterbird 153.6.0esr-bb12"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: System
+      options:
+        - Linux, Flatpak
+        - Linux, other package
+        - Windows
+        - macOS (not tested)
+    validations:
+      required: true
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots or recording
+      description: Optional. Drag files in here. The demo profile (scripts/demo.sh) shows only fictional mail.
+  - type: textarea
+    id: log
+    attributes:
+      label: Error output
+      description: Optional. Tools → Developer Tools → Error Console, lines with "rekindle" or "conversations".
+      render: text

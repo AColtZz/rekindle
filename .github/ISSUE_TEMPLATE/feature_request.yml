@@ -1,0 +1,52 @@
+name: Feature request
+description: A concrete improvement or new option for Rekindle.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Rekindle is a personal project: not every request will be built. A clear problem description helps most.
+        Still an open idea? Start a discussion under Ideas first.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you ask
+      options:
+        - label: I searched the existing issues and discussions and this was not asked before.
+          required: true
+        - label: I checked the settings page; this is not already an option.
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+      description: What do you try to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: How it should look or work. A sketch or screenshot of another app helps.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Message list
+        - Reader
+        - Settings page
+        - Folder pane
+        - Theme / look
+        - Sync (contacts, remote content)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you tried
+      description: Optional. Other add-ons, settings or workarounds.
