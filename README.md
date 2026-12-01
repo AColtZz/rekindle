@@ -13,7 +13,9 @@ Free and open source. No account, no tracking, nothing leaves your machine unles
   <img src="screenshots/settings-tags.png" alt="Settings: Tags editor" width="49%">
 </p>
 
-Screenshots are taken on the built-in [demo profile](#demo-mode) (fictional mail). More in [`screenshots/`](screenshots/).
+![Clicking a thread: the list opens it, the reader shows every mail](screenshots/rekindle-reader.gif)
+
+Screenshots and the [1-minute demo video](screenshots/rekindle-demo.mp4) are recorded on the built-in [demo profile](#demo-mode) (fictional mail). More in [`screenshots/`](screenshots/).
 
 ## What you get
 
@@ -35,7 +37,7 @@ Screenshots are taken on the built-in [demo profile](#demo-mode) (fictional mail
 - Attachments as tiles with *Open* (in your system's default app) and *Save as*.
 - Click a sender for a contact card with quick *Add to address book*.
 
-**Settings page** (≡ menu → Rekindle)
+**Settings page** (≡ menu → Rekindle, or the Rekindle toolbar button)
 - General, Customize (with Betterbird's own display settings and a live preview), Mailboxes, Contacts & sync, Tags editor, Avatars, Backup.
 - Every option says when it needs a restart; nothing overrides your own Betterbird settings.
 

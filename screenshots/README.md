@@ -9,6 +9,8 @@ All taken on the demo profile (`scripts/demo.sh`): fictional accounts and mail, 
 | `settings-general.png` | settings page, General tab |
 | `settings-customize.png` | settings page, Customize tab with the live preview |
 | `settings-tags.png` | settings page, Tags editor |
+| `rekindle-reader.gif` | 9 s loop: a thread opens in the list and the reader (README) |
+| `rekindle-demo.mp4` | 65 s tour: thread, reader, attachment menu, contact card, filter, settings |
 | `social-preview.png` | 1280×640 image for the GitHub social preview and link cards |
 
 ## Taking new ones
