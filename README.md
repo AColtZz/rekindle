@@ -6,7 +6,14 @@ Free and open source. No account, no tracking, nothing leaves your machine unles
 
 > **Built with AI.** Rekindle is written largely with [Claude](https://claude.ai) (Anthropic), directed, tested and reviewed by its maintainer. Commits made with Claude say so in a `Co-Authored-By` line.
 
-> Screenshots: see [`screenshots/`](screenshots/), recorded on the built-in [demo profile](#demo-mode) (no real mail).
+![Rekindle: card list with an open thread and the conversation reader](screenshots/overview.png)
+
+<p>
+  <img src="screenshots/settings-customize.png" alt="Settings: Customize tab with live preview" width="49%">
+  <img src="screenshots/settings-tags.png" alt="Settings: Tags editor" width="49%">
+</p>
+
+Screenshots are taken on the built-in [demo profile](#demo-mode) (fictional mail). More in [`screenshots/`](screenshots/).
 
 ## What you get
 

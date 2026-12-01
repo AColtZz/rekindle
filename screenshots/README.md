@@ -1,18 +1,22 @@
 # Screenshots
 
-Drop PNGs here and reference them from the main README. Take them on the demo profile
-(`scripts/demo.sh`) so no real mail is shown.
+All taken on the demo profile (`scripts/demo.sh`): fictional accounts and mail, nothing real.
 
-Suggested set (1600px wide, dark and light):
-
-| file | what to show |
+| file | what it shows |
 |---|---|
-| `overview-dark.png` | full window, three columns, a thread expanded |
-| `overview-light.png` | same in light mode |
-| `folder-pane.png` | sidebar close-up: account labels, counts, Labels section |
-| `message-list.png` | cards close-up: avatars, checkbox on hover, tag chips, selection bar |
-| `avatars.png` | the add-on's Avatars page |
-| `before.png` | stock Betterbird for comparison |
+| `overview.png` | full window: folder pane, card list with a thread open, the conversation reader |
+| `message-list.png` | the card list close-up: avatars, preview line, tags, an open thread |
+| `settings-general.png` | settings page, General tab |
+| `settings-customize.png` | settings page, Customize tab with the live preview |
+| `settings-tags.png` | settings page, Tags editor |
+| `social-preview.png` | 1280×640 image for the GitHub social preview and link cards |
+
+## Taking new ones
+
+With the demo running, `scripts/devtest.py shot NAME` saves the demo window to
+`<demo profile>/mc-out/NAME.png`. Crop with ImageMagick, e.g.
+`magick in.png -crop 1220x720+380+135 +repage -strip out.png`.
 
 On GNOME: press **Print**, choose the window, the file lands in `~/Pictures/Screenshots/`.
-A short clip: **Ctrl+Alt+Shift+R** starts and stops a recording, saved to `~/Videos/Screencasts/` (WebM; convert with `ffmpeg -i in.webm out.mp4` if you need MP4).
+A short clip: **Ctrl+Alt+Shift+R** starts and stops a recording, saved to `~/Videos/Screencasts/`
+(WebM; `ffmpeg -i in.webm -vf scale=1280:-2 -c:v libx264 -crf 26 -an out.mp4` for a small MP4).
