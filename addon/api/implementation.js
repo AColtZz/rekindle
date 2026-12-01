@@ -32,6 +32,17 @@ const PREF_FAVICONS = "extensions.minimalcards.favicons";
 const PREF_SERVICE = "extensions.minimalcards.iconService";
 const PREF_SEED = "extensions.minimalcards.seedFile";
 const PREF_ENABLED = "extensions.minimalcards.enabled";
+const DISPLAY_PREFS = {
+  "mail.pane_config.dynamic": "int",              // 0 classic, 1 wide, 2 vertical, 3 wide thread, 4 stacked, 5 horizontal
+  "mail.threadpane.listview": "int",              // 0 cards, 1 table
+  "mail.threadpane.cardsview.rowcount": "int",    // 2 or 3
+  "mail.pane_config.multiline_all": "bool",
+  "mail.threadpane.table.horizontal_scroll": "bool",
+  "mail.uidensity": "int",                        // 0 compact, 1 normal, 2 touch
+  "mail.uifontsize": "int",                       // 0 = Betterbird's default
+  "mail.threadpane.full_row_color": "bool",
+  "mail.threadpane.use_correspondents": "bool",
+};
 const LAYOUT_KEYS = ["chat", "calendar", "tasks", "spaces", "statusbar", "localfolders"];
 const ICON_TTL = 30 * 24 * 3600 * 1000;   // re-fetch a cached icon after 30 days
 const MISS_TTL = 48 * 3600 * 1000;        // retry a miss after 48 hours (ignored domains never)
@@ -361,8 +372,12 @@ const debugHarness = {
 
 /* extra card height on top of Betterbird's own: spacing plus the preview line */
 const PREVIEW_LINE = 19;
+function isCompact() {
+  try { return Services.prefs.getIntPref("mail.uidensity", 1) === 0; } catch (e) { return false; }
+}
 function rowExtra() {
-  return cardSpacing() + (avatarStore.settings.listPreview !== false ? PREVIEW_LINE : 0);
+  // compact density drops the preview line (and the avatar, in cards.css)
+  return cardSpacing() + (avatarStore.settings.listPreview !== false && !isCompact() ? PREVIEW_LINE : 0);
 }
 
 function cardSpacing() {
@@ -398,6 +413,22 @@ function applyCustomToDoc(doc) {
   set("--bb-accent-soft", c.accent ? `color-mix(in srgb, ${c.accent} 13%, transparent)` : "");
 }
 
+/* "Quick Filter always open": no button in the list header, and the bar comes back when something hides it */
+function applyQuickFilterAlways(doc) {
+  const on = avatarStore.settings.quickFilterAlways === true;
+  doc.documentElement.toggleAttribute("mc-qf-always", on);
+  const win = doc.defaultView, bar = doc.getElementById("quick-filter-bar");
+  if (!win || !bar) return;
+  const show = () => { try { if (bar.hidden) win.quickFilterBar?._showFilterBar?.(true); } catch (e) { log("quick filter: " + e); } };
+  if (on) {
+    show();
+    if (!bar._mcAlways) {
+      bar._mcAlways = new win.MutationObserver(() => { if (avatarStore.settings.quickFilterAlways === true) win.setTimeout(show, 0); });
+      bar._mcAlways.observe(bar, { attributes: true, attributeFilter: ["hidden"] });
+    }
+  }
+}
+
 function applyLayoutToDoc(doc) {
   const root = doc?.documentElement;
   if (!root) return;
@@ -405,9 +436,17 @@ function applyLayoutToDoc(doc) {
   root.toggleAttribute("mc-checks", !!avatarStore.settings.checkboxes);
   root.toggleAttribute("mc-conv", !!avatarStore.settings.conversations);
   root.toggleAttribute("mc-preview", avatarStore.settings.listPreview !== false);
+  applyQuickFilterAlways(doc);
   root.setAttribute("mc-replies", avatarStore.settings.repliesMode === "all" ? "all" : "card");
   applyCustomToDoc(doc);
   applyHiddenToDoc(doc);
+}
+
+/* Tag order as Betterbird sorts them (Tag menu, keys 1-9): ordinal, then key */
+function tagOrder(key) {
+  let ord = "";
+  try { ord = MailServices.tags.getOrdinalForKey(key) || ""; } catch (e) {}
+  return (ord || "~") + "\u0000" + key;
 }
 
 function applyLayoutToWindow(win) {
@@ -539,6 +578,7 @@ class PaneDecorator {
     this.installMenus();
     this.installPinned();
     this.installMuteBadges();
+    this.installTagFolders();
     this.installChipOverflow();
     let sweeps = 0;
     this.sweep = this.win.setInterval(() => {
@@ -818,6 +858,48 @@ class PaneDecorator {
     schedule();
   }
 
+  /**
+   * Folder pane "Tags": dots in each tag's colour, rows in tag order (follows reordering on the
+   * settings page), and a header that folds the list away (remembered in a pref).
+   */
+  installTagFolders() {
+    const { doc, win } = this;
+    const PREF = "extensions.minimalcards.tagsFolded";
+    const apply = () => {
+      const mode = doc.querySelector('#folderTree > li[data-mode="tags"]');
+      if (!mode) return;
+      const list = mode.querySelector(":scope > ul");
+      const rows = [...(list?.querySelectorAll(":scope > li[data-tag-key]") || [])];
+      for (const li of rows) {
+        let color = "";
+        try { color = MailServices.tags.getColorForKey(li.dataset.tagKey) || ""; } catch (e) {}
+        li.style.setProperty("--mc-tag-dot", color || "var(--layout-color-3)");
+      }
+      const sorted = [...rows].sort((a, b) => tagOrder(a.dataset.tagKey).localeCompare(tagOrder(b.dataset.tagKey)));
+      if (list && sorted.some((li, i) => li !== rows[i])) list.append(...sorted);
+      mode.toggleAttribute("mc-folded", Services.prefs.getBoolPref(PREF, false));
+      const name = mode.querySelector(":scope > .mode-container .mode-name");
+      if (name && !name._mcFold) {
+        name._mcFold = true;
+        name.setAttribute("role", "button");
+        name.title = "Show or hide the tags";
+        name.addEventListener("click", e => {
+          e.stopPropagation();
+          Services.prefs.setBoolPref(PREF, !Services.prefs.getBoolPref(PREF, false));
+        });
+      }
+    };
+    this.tagObserver = { observe: () => win.setTimeout(apply, 50) };
+    Services.prefs.addObserver("mailnews.tags.", this.tagObserver);
+    Services.prefs.addObserver(PREF, this.tagObserver);
+    const tree = doc.getElementById("folderTree");
+    if (tree) {
+      this.tagTreeObserver = new win.MutationObserver(() => { if (!this.tagApplying) { this.tagApplying = true; win.setTimeout(() => { apply(); this.tagApplying = false; }, 30); } });
+      this.tagTreeObserver.observe(tree, { childList: true });
+    }
+    apply();
+  }
+
   installRowHeight() {
     const tp = this.win.threadPane;
     if (!tp || tp._mcDensity) return;
@@ -845,7 +927,8 @@ class PaneDecorator {
     const tagsEl = row.querySelector("thread-card-tags");
     const chips = row.querySelector(".mc-tags");
     if (!tagsEl || !chips) return;
-    const keys = (tagsEl.getAttribute("tags") || "").split(" ").filter(k => k && MailServices.tags.isValidKey(k));
+    const keys = (tagsEl.getAttribute("tags") || "").split(" ").filter(k => k && MailServices.tags.isValidKey(k))
+      .sort((a, b) => tagOrder(a).localeCompare(tagOrder(b)));   // same order as the Tag menu
     const sig = keys.join(" ");
     if (chips.dataset.sig === sig) return;
     chips.dataset.sig = sig;
@@ -854,6 +937,7 @@ class PaneDecorator {
       const chip = this.doc.createElement("span");
       chip.className = "mc-tag";
       chip.textContent = MailServices.tags.getTagForKey(key);
+      chip.title = chip.textContent;   // compact density shows tags as dots, the name on hover
       const color = MailServices.tags.getColorForKey(key);
       if (color) chip.style.setProperty("--mc-tag-color", color);
       chips.append(chip);
@@ -1238,6 +1322,8 @@ class PaneDecorator {
 
   stop() {
     this.observer?.disconnect();
+    this.tagTreeObserver?.disconnect();
+    if (this.tagObserver) { Services.prefs.removeObserver("mailnews.tags.", this.tagObserver); Services.prefs.removeObserver("extensions.minimalcards.tagsFolded", this.tagObserver); }
     this.chipResize?.disconnect();
     this.chipMutations?.disconnect();
     if (this.onChipMenu) this.doc.getElementById("quickFilterButtonsContext")?.removeEventListener("popupshowing", this.onChipMenu);
@@ -1587,11 +1673,14 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
             repliesMode: s.repliesMode === "all" ? "all" : "card", autoOpen: s.autoOpen !== false,
             senderFull: s.senderFull === true,
             listPreview: s.listPreview !== false,   // one line of the mail's text under each card
+            quickFilterAlways: s.quickFilterAlways === true,
             custom: s.custom && typeof s.custom === "object" ? s.custom : {},
             cardSpacing: Number.isFinite(Number(s.cardSpacing)) && s.cardSpacing !== "" && s.cardSpacing !== undefined ? Number(s.cardSpacing) : 12 };
           if (api.started) contactMover.schedule(500);
           // The thread view is Conversations (built in); Betterbird's own experimental view stays off
           try { if (Services.prefs.getBoolPref("mail.thread.conversation.enabled", false)) Services.prefs.setBoolPref("mail.thread.conversation.enabled", false); } catch (e) {}
+          // main window too (Spaces bar, menus): it was updated above, before these settings were read
+          if (api.started) for (const [win] of api.monitors) applyCustomToDoc(win.document);
           if (api.started) for (const [cw, d] of api.decorators) {
             applyLayoutToDoc(cw.document);
             try { if (cw.messageBrowser?.contentDocument) applyCustomToDoc(cw.messageBrowser.contentDocument); } catch (e) {}
@@ -1602,6 +1691,47 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
           const misses = Object.entries(avatarStore.icons).filter(([, i]) => !i.data).map(([d, i]) => d + " (" + (i.url || "?") + ")");
           if (misses.length) log("icon misses: " + misses.join(", "));
           api.invalidate(`${Object.keys(avatarStore.overrides).length} avatars, ${Object.keys(avatarStore.domains).length} pins, ${hits} icons + ${Object.keys(avatarStore.icons).length - hits} misses, favicons ${avatarStore.settings.favicons ? "on" : "off"}`);
+        },
+
+        /* The Betterbird display settings the Customize tab shows: the same prefs as Betterbird's own
+           View menu, so changing them here or there is the same thing. Only these can be written. */
+        /* Same choice as the list's avatars (own picture, address-book photo, service icon, pin letters,
+           initials), for the reader. Never fetches: an icon the list has not loaded yet shows letters. */
+        async avatarFor(email, name) {
+          const text = name ? `${name} <${email}>` : String(email || "");   // same text the list colours by
+          email = String(email || "").toLowerCase();
+          const custom = avatarStore.lookup(email);
+          const host = (email.split("@")[1] || "").toLowerCase();
+          const pin = custom ? null : avatarStore.pin(host);
+          let image = custom?.image || avatarStore.photo(email), kind = "img";
+          if (!image && !custom) {
+            const icon = avatarStore.icon(host, pin, () => {}, true);
+            if (icon) { image = icon; kind = "icon"; }
+          }
+          if (image) return { image, kind };
+          return {
+            initials: (custom?.initials || pin?.initials || "").trim() || initials(text),
+            hue: Number.isFinite(custom?.hue) ? custom.hue : Number.isFinite(pin?.hue) ? pin.hue : hue(text),
+          };
+        },
+
+        async getDisplayPrefs() {
+          const out = {};
+          const defaults = {}, branch = Services.prefs.getDefaultBranch("");
+          for (const [name, type] of Object.entries(DISPLAY_PREFS)) {
+            try { out[name] = type === "bool" ? Services.prefs.getBoolPref(name) : Services.prefs.getIntPref(name); } catch (e) { out[name] = null; }
+            try { defaults[name] = type === "bool" ? branch.getBoolPref(name) : branch.getIntPref(name); } catch (e) { defaults[name] = null; }
+          }
+          out.__defaults = defaults;   // Betterbird's own defaults, for the reset buttons
+          return out;
+        },
+        async setDisplayPref(name, value) {
+          const type = DISPLAY_PREFS[name];
+          if (!type) throw new Error("not a display setting: " + name);
+          if (value === "__default") { Services.prefs.clearUserPref(name); return true; }   // back to Betterbird's default
+          if (type === "bool") Services.prefs.setBoolPref(name, !!value);
+          else Services.prefs.setIntPref(name, Math.round(Number(value)) || 0);
+          return true;
         },
 
         async restartApp() {

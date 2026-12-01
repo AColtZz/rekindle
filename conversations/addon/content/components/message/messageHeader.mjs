@@ -215,7 +215,50 @@ customElements.define("contact-label", ContactLabel);
  * @param {string} [props.initials]
  * @param {object} [props.style]
  */
-function Avatar({ url, initials, style }) {
+/* Betterbird Minimal: the same avatar as in the message list (own picture, service icon,
+   pin letters and colours), asked once per address from the add-on */
+const bbmAvatars = new Map();
+function bbmAvatar(email, name) {
+  const key = (email || "").toLowerCase();
+  if (!key) return Promise.resolve(null);
+  if (!bbmAvatars.has(key)) {
+    bbmAvatars.set(
+      key,
+      browser.minimalCards.avatarFor(email, name || "").catch(() => null)
+    );
+  }
+  return bbmAvatars.get(key);
+}
+
+function Avatar({ url, initials, style, email, name }) {
+  const [mine, setMine] = React.useState(null);
+  React.useEffect(() => {
+    let live = true;
+    bbmAvatar(email, name).then((a) => live && setMine(a));
+    return () => {
+      live = false;
+    };
+  }, [email]);
+  if (mine?.image) {
+    return React.createElement(
+      "span",
+      {
+        className: "contactAvatar" + (mine.kind == "icon" ? " bbm-icon" : ""),
+        style: { backgroundImage: `url("${mine.image.replace(/"/g, "%22")}")` },
+      },
+      "\u00a0"
+    );
+  }
+  if (mine?.initials) {
+    return React.createElement(
+      "abbr",
+      {
+        className: "contactInitials",
+        style: { backgroundColor: `hsl(${mine.hue} 45% 48%)`, color: "#fff" },
+      },
+      mine.initials
+    );
+  }
   if (!url) {
     return React.createElement(
       "abbr",
@@ -361,6 +404,8 @@ export function MessageHeader({
             url: from.avatar,
             style: from.colorStyle,
             initials: from.initials,
+            email: from.email,
+            name: from.name,
           }),
           " ",
           // Betterbird Minimal: name on line 1, "to …" on line 2 (approved Reader mockup)

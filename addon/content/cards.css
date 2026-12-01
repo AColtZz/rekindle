@@ -311,3 +311,15 @@ tr[data-mc-pinned] .mc-avatar::after {
   font-size: 0.88em; line-height: 17px; block-size: 17px; margin-top: 2px; padding-inline-start: 3px; color: var(--layout-color-3, GrayText);
 }
 :root[mc-preview] #threadTree[rows="thread-card"] tr.selected .mc-preview { color: var(--layout-color-2, inherit); }
+
+/* "Quick Filter always open" (setting): the bar stays, so its button in the list header goes */
+:root[mc-qf-always] #threadPaneQuickFilterButton { display: none !important; }
+
+/* Compact density (Betterbird's View > Density): no preview line, no avatar, tags as coloured dots */
+:root[uidensity="compact"] #threadTree[rows="thread-card"] .mc-preview,
+:root[uidensity="compact"] #threadTree[rows="thread-card"] .mc-avatar { display: none !important; }
+:root[uidensity="compact"] #threadTree[rows="thread-card"] .mc-tag {
+  font-size: 0 !important; inline-size: 8px; block-size: 8px; padding: 0 !important; min-inline-size: 0;
+  border-radius: 50% !important; background: var(--mc-tag-color, var(--layout-color-3)) !important;
+}
+:root[uidensity="compact"] #threadTree[rows="thread-card"] .mc-tags { gap: 3px !important; align-items: center; }

@@ -150,6 +150,7 @@
 #spacesToolbar .spaces-toolbar-button {
   border-radius: var(--bb-radius) !important;
 }
+#spacesToolbar .spaces-toolbar-button.current { background-color: var(--bb-accent) !important; color: #fff !important; }
 
 #unifiedToolbarContainer {
   background-color: var(--layout-background-1) !important;
@@ -385,8 +386,16 @@
   block-size: 10px !important;
   margin-inline: 6px 3px !important;
   border-radius: 50% !important;
-  background-color: var(--icon-color, var(--layout-color-3)) !important;
+  background-color: var(--mc-tag-dot, var(--icon-color, var(--layout-color-3))) !important;   /* tag colour, set by the add-on */
 }
+/* Tags header folds the list (click "TAGS"; the add-on remembers it) */
+#folderTree > li[data-mode="tags"] > .mode-container .mode-name { cursor: pointer; display: flex; align-items: center; gap: 6px; }
+#folderTree > li[data-mode="tags"] > .mode-container .mode-name::after {
+  content: ""; inline-size: 10px; block-size: 10px; background: currentColor; opacity: .7; transition: transform 160ms ease;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#folderTree > li[data-mode="tags"][mc-folded] > .mode-container .mode-name::after { transform: rotate(-90deg); }
+#folderTree > li[data-mode="tags"][mc-folded] > ul { display: none !important; }
 
 /* Folder icons: outline only, muted grey; Inbox keeps the accent */
 #folderTree li > .container > .icon {

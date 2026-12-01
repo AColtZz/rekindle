@@ -300,3 +300,12 @@ button.footerActions span, button.footerActions { text-transform: capitalize; }
 .bbm-mi, button.dropDown { font-size: 13px !important; padding: 6px 10px !important; min-height: 32px; }
 button.dropDown { display: flex !important; align-items: center; gap: 8px; inline-size: 100%; border-radius: 7px !important; }
 button.dropDown svg-icon, button.dropDown svg { inline-size: 18px !important; block-size: 18px !important; flex: none; }
+
+/* narrow reader: the title keeps its width, the buttons move to their own row under it */
+.conversationHeader { flex-wrap: wrap !important; row-gap: 6px; align-items: center; }
+.bbm-title { flex: 1 1 260px !important; min-inline-size: 0 !important; }
+.conversationHeader > conv-actions-buttons, .conversationHeader > .actions { margin-inline-start: auto; flex: none; }
+.subject { white-space: normal !important; overflow-wrap: anywhere; }
+/* list avatars in the reader: service icons on white, like in the list */
+.contactAvatar { background-size: cover; background-position: center; }
+.contactAvatar.bbm-icon { background-color: #fff !important; background-size: 62% !important; background-repeat: no-repeat; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }

@@ -43,6 +43,33 @@
         "async": true,
         "description": "Restart Betterbird (asks first if a compose window has unsaved changes)",
         "parameters": []
+      },
+      {
+        "name": "avatarFor",
+        "type": "function",
+        "async": true,
+        "description": "The avatar the message list shows for a sender: { image, kind } or { initials, hue }",
+        "parameters": [
+          { "name": "email", "type": "string" },
+          { "name": "name", "type": "string" }
+        ]
+      },
+      {
+        "name": "getDisplayPrefs",
+        "type": "function",
+        "async": true,
+        "description": "Betterbird's own display settings (layout, list view, density, ...), read from its prefs",
+        "parameters": []
+      },
+      {
+        "name": "setDisplayPref",
+        "type": "function",
+        "async": true,
+        "description": "Change one of Betterbird's display settings (only the ones the settings page shows)",
+        "parameters": [
+          { "name": "name", "type": "string" },
+          { "name": "value", "type": "any" }
+        ]
       }
     ],
     "events": [

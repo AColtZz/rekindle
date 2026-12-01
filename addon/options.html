@@ -3,231 +3,249 @@
 <head>
   <meta charset="utf-8">
   <title>Betterbird Minimal</title>
+  <link rel="stylesheet" href="ui/base.css">
+  <link rel="stylesheet" href="ui/cards.css">
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
-  <header>
-    <h1>Betterbird Minimal</h1>
-    <p class="hint">Settings apply right away. Open this page from the ≡ menu, or by right-clicking any avatar in the message list.</p>
-  </header>
-  <div class="shell">
-  <nav class="tabs" id="tabs">
+<div class="shell">
+  <nav class="rail" id="tabs">
+    <div class="brand">Betterbird Minimal</div>
     <button type="button" data-tab="general">General</button>
     <button type="button" data-tab="customize">Customize</button>
-    <button type="button" data-tab="mailboxes">Mailboxes</button>
-    <button type="button" data-tab="contacts">Contacts</button>
+    <button type="button" data-tab="mailboxes">Mailboxes <small id="mbCount"></small></button>
+    <button type="button" data-tab="contacts">Contacts &amp; sync</button>
+    <button type="button" data-tab="tags">Tags <small id="tagCount"></small></button>
     <button type="button" data-tab="avatars">Avatars</button>
     <button type="button" data-tab="backup">Backup</button>
   </nav>
+
   <main>
-  <div class="tab-panel" data-tab="general">
-    <div class="cols">
-      <div>
-  <h2>Layout</h2>
-  <section class="card settings layout">
-    <p class="hint small">Hide what you don't use. Everything stays installed and comes back when you switch it on again.</p>
-    <label class="switch"><input type="checkbox" data-layout="chat"><span>Hide Chat</span><em class="note" data-note="chat">applies after a restart</em></label>
-    <label class="switch"><input type="checkbox" data-layout="calendar"><span>Hide Calendar and the Today pane</span></label>
-    <label class="switch"><input type="checkbox" data-layout="tasks"><span>Hide Tasks</span></label>
-    <label class="switch"><input type="checkbox" data-layout="spaces"><span>Hide the Spaces bar</span><em class="note">the strip of app icons on the far left</em></label>
-    <label class="switch"><input type="checkbox" data-layout="statusbar"><span>Hide the status bar</span></label>
-    <label class="switch"><input type="checkbox" data-layout="localfolders"><span>Hide Local Folders</span><em class="note">in the folder pane</em></label>
-  </section>
+    <div class="bubble" id="bubble" role="status" aria-live="polite">
+      <span class="dot"></span>
+      <span class="msg"><b>Restart needed</b> <span id="bubbleWhat"></span></span>
+      <span class="grow"></span>
+      <button class="btn ghost" id="later" type="button">Later</button>
+      <button class="btn primary" id="restartNow" type="button">Restart now</button>
+    </div>
 
+    <!-- ===================== General ===================== -->
+    <section class="tab-panel" data-tab="general">
+      <header><h1>General</h1><p>Changes apply right away, except the ones marked <em class="rs">restart</em>. Betterbird's own settings are never overwritten.</p></header>
+      <div class="cols">
+        <div class="box">
+          <h2>Hide what you don't use</h2>
+          <label class="opt"><span class="txt">Chat <em class="rs">restart</em></span><span class="sw"><input type="checkbox" data-layout="chat" data-restart="Chat"><span></span></span></label>
+          <label class="opt"><span class="txt">Calendar and Today pane</span><span class="sw"><input type="checkbox" data-layout="calendar"><span></span></span></label>
+          <label class="opt"><span class="txt">Tasks</span><span class="sw"><input type="checkbox" data-layout="tasks"><span></span></span></label>
+          <label class="opt"><span class="txt">Spaces bar<small>the strip of app icons on the far left</small></span><span class="sw"><input type="checkbox" data-layout="spaces"><span></span></span></label>
+          <label class="opt"><span class="txt">Status bar</span><span class="sw"><input type="checkbox" data-layout="statusbar"><span></span></span></label>
+          <label class="opt"><span class="txt">Local Folders<small>in the folder pane</small></span><span class="sw"><input type="checkbox" data-layout="localfolders"><span></span></span></label>
+        </div>
+        <div class="box">
+          <h2>Reading</h2>
+          <label class="opt"><span class="txt">Collapse threads in the list<small>one card per conversation, the arrow shows its mails</small></span><span class="sw"><input type="checkbox" id="conversations"><span></span></span></label>
+          <div class="opt"><span class="txt">Replies in a thread<small>what shows under the first mail</small></span>
+            <span class="seg2" id="repliesMode"><button type="button" data-v="all">All</button><button type="button" data-v="card">Link in card</button><button type="button" data-v="link" disabled title="Experimental, coming later">Link only</button></span></div>
+          <label class="opt"><span class="txt">Open a thread when I click it<small>and close it again when you click another mail; off: only the arrow opens it</small></span><span class="sw"><input type="checkbox" id="autoOpen"><span></span></span></label>
+          <label class="opt"><span class="txt">Preview line<small>one line of the mail's text under each card</small></span><span class="sw"><input type="checkbox" id="listPreview"><span></span></span></label>
+          <label class="opt"><span class="txt">Quick Filter always open<small>the filter bar stays visible and its button in the list header goes away</small></span><span class="sw"><input type="checkbox" id="quickFilterAlways"><span></span></span></label>
+          <label class="opt"><span class="txt">Selection checkboxes<small>off: the bar on the left of a card marks what is selected</small></span><span class="sw"><input type="checkbox" id="checkboxes"><span></span></span></label>
+          <label class="opt"><span class="txt">Full sender address<small>off: only the name, the address shows on hover</small></span><span class="sw"><input type="checkbox" id="senderFull"><span></span></span></label>
+          <div class="opt"><span class="txt">Conversation view settings<small>quoted text, signatures, how mails open</small></span><button class="btn" id="convOptions" type="button">Open</button></div>
+          <div class="opt"><span class="txt">Restart Betterbird<small>for anything marked restart</small></span><button class="btn" id="restartApp" type="button">Restart</button></div>
+        </div>
       </div>
-      <div>
-  <h2>Reading</h2>
-  <section class="card settings">
-    <p class="hint small">
-      Clicking a mail shows its whole conversation in the reader, every mail as its own card.
-      <a href="#" id="convOptions">Conversation view settings</a>
-    </p>
-    <label class="switch"><input id="conversations" type="checkbox"><span>Collapse threads in the list</span></label>
-    <p class="hint small">One card per conversation, with a toggle on the left to show its mails. Off: threads are always expanded.</p>
-    <label class="switch"><input id="checkboxes" type="checkbox"><span>Selection checkboxes in the list</span></label>
-    <p class="hint small">Off: the blue bar on the left of a card marks what is selected.</p>
-    <div class="row-actions">
-      <button id="restartApp" type="button" class="secondary">Restart Betterbird</button>
-      <span class="hint small">For changes that say "applies after a restart".</span>
-    </div>
-  </section>
+    </section>
 
+    <!-- ===================== Customize ===================== -->
+    <section class="tab-panel" data-tab="customize">
+      <header><h1>Customize</h1><p>The look of the list and the reader. The preview on the right follows every change.</p></header>
+      <div class="cols">
+        <div class="stack">
+          <div class="box">
+            <h2>Betterbird display</h2>
+            <p class="boxnote">The same settings as in Betterbird's own View menu: changing them here or there is the same thing.</p>
+            <div class="opt"><span class="txt">Layout<small>where the reader sits</small></span><span class="seg2" data-bb="mail.pane_config.dynamic"><button type="button" data-v="0">Classic</button><button type="button" data-v="1">Wide</button><button type="button" data-v="2">Vertical</button></span></div>
+            <div class="opt"><span class="txt">Message list</span><span class="seg2" data-bb="mail.threadpane.listview"><button type="button" data-v="0">Cards</button><button type="button" data-v="1">Table</button></span></div>
+            <div class="opt" data-for="cards"><span class="txt">Lines per card</span><span class="seg2" data-bb="mail.threadpane.cardsview.rowcount"><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button></span></div>
+            <label class="opt" data-for="table"><span class="txt">Multi-line table<small>subject on its own line under sender and date</small></span><span class="sw"><input type="checkbox" data-bbool="mail.pane_config.multiline_all"><span></span></span></label>
+            <label class="opt" data-for="table"><span class="txt">Horizontal scroll<small>for many columns in a narrow list</small></span><span class="sw"><input type="checkbox" data-bbool="mail.threadpane.table.horizontal_scroll"><span></span></span></label>
+            <div class="opt"><span class="txt">Density</span><span class="seg2" data-bb="mail.uidensity"><button type="button" data-v="0">Compact</button><button type="button" data-v="1">Normal</button><button type="button" data-v="2">Touch</button></span></div>
+            <label class="opt"><span class="txt">Font size<small id="fontNote">Betterbird's default</small></span><input type="range" min="10" max="20" id="fontsize"><output id="fontsizeOut"></output><button class="btn small" id="fontDefault" type="button">Default</button></label>
+            <label class="opt"><span class="txt">Tag colour on the whole row</span><span class="sw"><input type="checkbox" data-bbool="mail.threadpane.full_row_color"><span></span></span></label>
+            <label class="opt"><span class="txt">Correspondents column<small>one column for sender or recipient instead of From and To</small></span><span class="sw"><input type="checkbox" data-bbool="mail.threadpane.use_correspondents"><span></span></span></label>
+          </div>
+          <div class="box" data-for="cards">
+            <h2>Cards</h2>
+            <div class="opt"><span class="txt">Card style</span><span class="seg2" id="cardStyle"><button type="button" data-v="gapped">Gapped cards</button><button type="button" data-v="flat">Flat rows</button></span></div>
+            <label class="opt"><span class="txt">Border around cards</span><span class="sw"><input type="checkbox" id="cBorder"><span></span></span></label>
+            <label class="opt"><span class="txt">Gap between cards</span><input type="range" min="0" max="20" id="cGap"><output id="cGapOut"></output></label>
+            <label class="opt"><span class="txt">Padding inside a card</span><input type="range" min="0" max="32" step="2" id="cardSpacing"><output id="cardSpacingOut"></output></label>
+            <label class="opt"><span class="txt">Corner radius</span><input type="range" min="0" max="20" id="cRadius"><output id="cRadiusOut"></output></label>
+            <label class="opt"><span class="txt">Avatar size</span><input type="range" min="24" max="48" step="2" id="cAvatar"><output id="cAvatarOut"></output></label>
+          </div>
+          <div class="box">
+            <h2>Colour and reader</h2>
+            <div class="opt"><span class="txt">Accent colour</span>
+              <span class="swatches" id="accent">
+                <button type="button" style="--c:#3d9bff" data-c="#3d9bff" title="Blue"></button><button type="button" style="--c:#bf5af2" data-c="#bf5af2" title="Purple"></button>
+                <button type="button" style="--c:#30d158" data-c="#30d158" title="Green"></button><button type="button" style="--c:#ff9f0a" data-c="#ff9f0a" title="Orange"></button><button type="button" style="--c:#ff375f" data-c="#ff375f" title="Pink"></button>
+                <label class="custom-sw" title="Pick your own colour"><input type="color" id="accentPick" value="#3d9bff"><span></span></label>
+              </span></div>
+            <div class="opt"><span class="txt">Exact colour<small id="contrastNote">hex code, e.g. #0a7aff</small></span>
+              <span class="hexbox"><span class="hexdot" id="hexDot"></span><input id="accentHex" maxlength="7" spellcheck="false"></span></div>
+            <label class="opt"><span class="txt">Space around reader blocks</span><input type="range" min="0" max="24" step="2" id="cReaderGap"><output id="cReaderGapOut"></output></label>
+            <div class="opt"><span class="txt">Back to the defaults<small>cards, colour and reader; Betterbird's own settings stay</small></span><button class="btn" id="cReset" type="button">Reset</button></div>
+          </div>
+        </div>
+        <div class="preview">
+          <div class="pane"><div class="cardlist" id="prev">
+            <div class="card unread"><div class="lead"><span class="dot"></span></div><div class="av" style="--h:212">LV</div>
+              <div class="from"><span>Lena Visser</span></div><div class="date">10:42</div><div class="subj"><span>Planning for the spring campaign</span></div><div class="meta"></div></div>
+            <div class="card selected"><div class="lead"><button class="toggle" type="button"><span class="i i-chev"></span></button></div><div class="av" style="--h:32">MB</div>
+              <div class="from"><span>Mark Bakker</span></div><div class="date">09:58</div><div class="subj"><span>Website feedback round 2</span></div><div class="meta"><span class="i i-star-f"></span></div></div>
+            <div class="card"><div class="lead"></div><div class="av icon">▲</div>
+              <div class="from"><span>Northwind Hosting</span></div><div class="date">07:30</div><div class="subj"><span>Your invoice for November</span><span class="chip" style="--c:#30d158">Paid</span></div><div class="meta"><span class="i i-clip"></span></div></div>
+          </div></div>
+          <div class="pane tablepane" id="tprev" hidden>
+            <div class="thead"><span class="c-icons"></span><span class="c-subj">Subject</span><span class="c-from">Correspondents</span><span class="c-date">Date</span></div>
+            <div class="trow unread"><span class="c-icons"><span class="dot"></span></span><span class="c-subj">Planning for the spring campaign</span><span class="c-from">Lena Visser</span><span class="c-date">10:42</span></div>
+            <div class="trow selected"><span class="c-icons"><button class="toggle" type="button"><span class="i i-chev"></span></button><span class="i i-star-f"></span></span><span class="c-subj">Website feedback round 2</span><span class="c-from">Mark Bakker</span><span class="c-date">09:58</span></div>
+            <div class="trow reply"><span class="c-icons"></span><span class="c-subj">Re: Website feedback round 2</span><span class="c-from">Sara de Wit</span><span class="c-date">09:20</span></div>
+            <div class="trow tagged"><span class="c-icons"><span class="i i-clip"></span></span><span class="c-subj">Your invoice for November <span class="chip" style="--c:#30d158">Paid</span></span><span class="c-from">Northwind Hosting</span><span class="c-date">07:30</span></div>
+            <div class="trow"><span class="c-icons"></span><span class="c-subj">Your order has shipped</span><span class="c-from">Office Supplies Co.</span><span class="c-date">Yesterday</span></div>
+          </div>
+          <p class="boxnote" id="prevnote"></p>
+        </div>
       </div>
-    </div>
-  </div>
-  <div class="tab-panel" data-tab="customize">
-    <div class="cols">
-      <div>
-  <h2>List</h2>
-  <section class="card settings">
-    <div class="seg" role="radiogroup" aria-label="Card style">
-      <label><input type="radio" name="cards" value="gapped"><span>Gapped cards</span></label>
-      <label><input type="radio" name="cards" value="flat"><span>Flat rows</span></label>
-    </div>
-    <label class="switch"><input id="cBorder" type="checkbox"><span>Border around each card</span></label>
-    <label class="inline">Padding inside a card
-      <input id="cardSpacing" type="range" min="0" max="32" step="2">
-      <output id="cardSpacingOut"></output>
-    </label>
-    <p class="hint small">Extra room above and below each mail in the list. Applies right away.</p>
-    <label class="inline">Gap between cards
-      <input id="cGap" type="range" min="0" max="20" step="1"><output id="cGapOut"></output>
-    </label>
-    <label class="inline">Corner radius
-      <input id="cRadius" type="range" min="0" max="20" step="1"><output id="cRadiusOut"></output>
-    </label>
-    <label class="inline">Avatar size
-      <input id="cAvatar" type="range" min="24" max="48" step="2"><output id="cAvatarOut"></output>
-    </label>
-  </section>
+    </section>
 
+    <!-- ===================== Mailboxes ===================== -->
+    <section class="tab-panel" data-tab="mailboxes">
+      <header><h1>Mailboxes</h1><p>Per account or folder. A setting on an account covers all its folders. You can also right-click a folder in the folder pane.</p></header>
+      <div class="box">
+        <p class="boxnote"><b>Spam</b> treats a folder as Junk: no icon lookups, and Delete there doesn't open the next mail (folders Betterbird already knows as Junk are ticked and locked).
+          <b>No icons</b> skips icon lookups, handy for busy shared mailboxes. <b>Muted</b>: no alert or sound for new mail. <b>Hidden</b> removes it from the folder pane, subfolders too.</p>
+        <div id="mailboxes" class="mailboxes"></div>
       </div>
-      <div>
-  <h2>Colours and reader</h2>
-  <section class="card settings">
-    <label class="inline">Accent colour
-      <input id="cAccent" type="color">
-      <button id="cAccentReset" type="button" class="secondary small">Default blue</button>
-    </label>
-    <p class="hint small">Used for selection, unread subjects and dates, counts and buttons.</p>
-    <label class="inline">Space around reader blocks
-      <input id="cReaderGap" type="range" min="0" max="24" step="2"><output id="cReaderGapOut"></output>
-    </label>
-    <div class="row-actions">
-      <button id="cReset" type="button" class="secondary">Reset all to defaults</button>
-    </div>
-  </section>
+    </section>
+
+    <!-- ===================== Contacts & sync ===================== -->
+    <section class="tab-panel" data-tab="contacts">
+      <header><h1>Contacts &amp; sync</h1><p>Contacts and remote-content allows through your own CardDAV server.</p></header>
+      <div class="cols">
+        <div class="box"><h2>Contacts</h2>
+          <label class="opt"><span class="txt">Move new contacts into a synced book<small>the star in a mail always saves to the local Personal Address Book first; with this on it moves on within a few seconds. A contact the book already has is left alone.</small></span><span class="sw"><input type="checkbox" id="moveContacts"><span></span></span></label>
+          <div class="opt"><span class="txt">Synced book</span><select id="contactsBook"></select></div>
+        </div>
+        <div class="box"><h2>Remote content</h2>
+          <div class="opt"><span class="txt">Shared allow list<small id="rcNote">looking…</small></span><span class="chip" id="rcChip"></span></div>
+          <p class="boxnote">Create an address book named <b>Remote content</b> (for example on your CardDAV server). Senders you allow remote content for are kept in step with it, on every machine that uses this add-on.</p>
+        </div>
       </div>
-    </div>
-  </div>
-  <div class="tab-panel" data-tab="mailboxes">
-  <h2>Mailboxes</h2>
-  <p class="hint">
-    Per account or folder. <b>Spam</b> treats a folder as Junk: no icon lookups, and Delete there doesn't open the
-    next message (folders Betterbird already knows as Junk are ticked and locked). <b>No icons</b> skips icon lookups,
-    handy for busy shared mailboxes. <b>Muted</b> means no alert or sound for new mail. <b>Hidden</b> removes it from the folder pane (subfolders too); untick to bring it back. A setting on an account covers all its folders.
-  </p>
-  <section id="mailboxes" class="mailboxes"></section>
+    </section>
 
-  </div>
-  <div class="tab-panel" data-tab="contacts">
-  <h2>Contacts</h2>
-  <section class="card settings">
-    <label class="switch"><input id="moveContacts" type="checkbox"><span>Move new contacts into a synced address book</span></label>
-    <p class="hint small">
-      The star next to a sender always saves to the local <em>Personal Address Book</em>, which stays on this machine.
-      With this on, everything there moves into the book below within a few seconds, so it syncs (for example a CardDAV
-      book on your own server). Mailing lists stay where they are; a contact the book already has is left alone.
-    </p>
-    <label class="inline">Address book <input id="contactsBook" type="text" placeholder="Contacts" spellcheck="false"></label>
-  </section>
+    <!-- ===================== Tags ===================== -->
+    <section class="tab-panel" data-tab="tags">
+      <header><h1>Tags</h1><p>The same tags as in Betterbird. Drag to reorder: the first nine get the keys 1–9. Changes apply right away.</p></header>
+      <div class="cols">
+        <div class="box">
+          <h2>Your tags</h2>
+          <ul class="taglist" id="taglist"></ul>
+          <div class="newtag">
+            <label class="custom-sw tagpick" title="Colour"><input type="color" id="newColor" value="#3d9bff"><span></span></label>
+            <input id="newName" placeholder="New tag name" maxlength="40">
+            <button class="btn primary" id="addTag" type="button">Add tag</button>
+          </div>
+        </div>
+        <div class="box">
+          <h2>Preview</h2>
+          <p class="boxnote">How tags look on a card and in the folder pane.</p>
+          <div class="pane">
+            <div class="cardlist"><div class="card"><div class="lead"></div><div class="av" style="--h:212">LV</div>
+              <div class="from"><span>Lena Visser</span></div><div class="date">10:42</div>
+              <div class="subj"><span>Planning for the spring campaign</span><span id="prevChips" class="chips"></span></div><div class="meta"></div></div></div>
+          </div>
+          <div class="labels" id="prevLabels"></div>
+        </div>
+      </div>
+    </section>
 
-  </div>
-  <div class="tab-panel" data-tab="avatars">
-  <h2>Avatars</h2>
-  <p class="hint">
-    What shows in the circle next to each sender, in this order: your own picture or letters for that
-    address, the contact's address-book photo, a service icon, the letters of a domain pin, and finally initials.
-  </p>
+    <!-- ===================== Avatars ===================== -->
+    <section class="tab-panel" data-tab="avatars">
+      <header><h1>Avatars</h1><p>What shows in the circle next to each sender, in this order: your own picture or letters for that address, the contact's address-book photo, a service icon, the letters of a domain pin, and finally initials.</p></header>
+      <div class="cols">
+        <div class="box">
+          <h2>Service icons</h2>
+          <label class="opt"><span class="txt">Load service icons from the internet<small>the first mail from an unknown domain fetches its icon once; cached for 30 days (misses 48 hours). Personal providers (gmail, outlook…) and Junk are never looked up.</small></span><span class="sw"><input type="checkbox" id="favicons"><span></span></span></label>
+          <div class="opt"><span class="txt">Icon service</span>
+            <select id="iconService"><option value="duckduckgo">DuckDuckGo first, then Google</option><option value="google">Google first, then DuckDuckGo</option></select></div>
+          <div class="opt"><span class="txt">Never looked up<small class="excluded">Junk/Spam folders<span id="exList"></span></small></span></div>
+          <div class="opt"><span class="txt"><span id="cacheInfo"></span></span><button id="clearCache" class="btn" type="button">Clear icon cache</button></div>
+        </div>
+        <div class="box">
+          <h2>Cached icons</h2>
+          <p class="boxnote">Click one to pin it as a domain: the picture is saved in the pin, goes along with Export, and is never fetched again. The × forgets an icon.</p>
+          <div class="grid-actions"><button id="pinAll" class="btn" type="button" hidden>Pin all as domains</button></div>
+          <div id="iconGrid" class="icon-grid"></div>
+          <h3 id="missHead" class="sub" hidden>Without an icon</h3>
+          <p id="missHint" class="boxnote" hidden>Looked up again every 48 hours. <em>Pin</em> adds it to the domain pins, <em>Ignore</em> stops the lookups for good.</p>
+          <ul id="missList" class="list miss-list"></ul>
+          <details id="ignoredBox" class="ignored-box" hidden>
+            <summary><span id="ignoredCount"></span></summary>
+            <ul id="ignoredList" class="list"></ul>
+          </details>
+        </div>
+      </div>
 
-  <h3 class="sub">Service icons</h3>
-  <section class="card settings">
-    <label class="switch">
-      <input id="favicons" type="checkbox">
-      <span>Load service icons from the internet</span>
-    </label>
-    <p class="hint small">
-      Off by default. When on, the first message from an unknown domain fetches that domain's icon, once:
-      the picture URL of a domain pin if there is one, otherwise the favicon from the service below, and if
-      that has none, from the other service. Answers are cached here for 30 days (misses for 48 hours). The services
-      learn which domains mail you. Personal mail providers (gmail, outlook, …) and anything in a Junk/Spam folder are never looked up.
-    </p>
-    <label class="inline">Icon service
-      <select id="iconService">
-        <option value="duckduckgo">DuckDuckGo first, then Google</option>
-        <option value="google">Google first, then DuckDuckGo</option>
-      </select>
-    </label>
-    <div class="excluded">
-      <span class="hint small">Never looked up: Junk/Spam folders<span id="exList"></span>. Set this per mailbox under <em>Mailboxes</em> above, or by right-clicking it in the folder pane.</span>
-    </div>
-    <div class="cache">
-      <span id="cacheInfo" class="hint small"></span>
-      <button id="clearCache" class="ghost" type="button">Clear icon cache</button>
-    </div>
-  </section>
+      <div class="box wide">
+        <h2>People</h2>
+        <div class="add" id="addForm">
+          <div class="preview-av" id="addPreview">?</div>
+          <div class="fields">
+            <label>E-mail <input id="addEmail" type="email" placeholder="name@example.com" autocomplete="off"></label>
+            <label>Name <input id="addName" type="text" placeholder="shown only in this list" autocomplete="off"></label>
+            <label>Letters <input id="addInitials" type="text" maxlength="3" placeholder="AB" autocomplete="off"></label>
+            <label>Colour <input id="addHue" type="range" min="0" max="359" value="210"></label>
+          </div>
+          <div class="actions">
+            <button id="addPicture" class="btn" type="button">Choose picture…</button>
+            <button id="addSave" class="btn primary" type="button">Add</button>
+          </div>
+        </div>
+        <ul id="list" class="list"></ul>
+        <p id="empty" class="empty">No custom avatars yet.</p>
+      </div>
 
-  <h3 class="sub">Cached icons</h3>
-  <p class="hint">Icons fetched so far. Click one to pin it as a domain below: the picture is saved in the pin, goes along with Export, and is never fetched again. The × forgets an icon.</p>
-  <div class="grid-actions"><button id="pinAll" class="secondary" type="button" hidden>Pin all as domains</button></div>
-  <section id="iconGrid" class="icon-grid"></section>
-  <h3 id="missHead" class="sub" hidden>Without an icon</h3>
-  <p id="missHint" class="hint small" hidden>No icon was found for these domains, so they show initials. They are looked up again every 48 hours. <em>Pin</em> adds one to the domain pins below, where you can set letters, a colour or your own icon URL. <em>Ignore</em> stops the lookups for good.</p>
-  <ul id="missList" class="list miss-list"></ul>
-  <details id="ignoredBox" class="ignored-box" hidden>
-    <summary><span id="ignoredCount"></span></summary>
-    <p class="hint small">Never looked up again; they show initials. <em>Restore</em> puts a domain back in the normal lookup.</p>
-    <ul id="ignoredList" class="list"></ul>
-  </details>
+      <div class="box wide">
+        <h2>Domain pins</h2>
+        <p class="boxnote">Letters and colour for a whole domain, used when there is no icon. <em>Icon</em> can be a picture URL, or <em>none</em> to never look that domain up. Bundled pins come with the add-on; editing one makes your own copy, <em>Reset</em> goes back.</p>
+        <div class="add domain-add">
+          <div class="preview-av" id="domPreview">?</div>
+          <div class="fields">
+            <label>Domain <input id="domDomain" type="text" placeholder="example.com" autocomplete="off"></label>
+            <label>Letters <input id="domInitials" type="text" maxlength="3" placeholder="EX" autocomplete="off"></label>
+            <label>Icon <input id="domIcon" type="text" placeholder="https://… or none" autocomplete="off"></label>
+            <label>Colour <input id="domHue" type="range" min="0" max="359" value="210"></label>
+          </div>
+          <div class="actions"><button id="domSave" class="btn primary" type="button">Add</button></div>
+        </div>
+        <ul id="domList" class="list"></ul>
+      </div>
+    </section>
 
-  <h3 class="sub">People</h3>
-  <section class="card add" id="addForm">
-    <div class="preview" id="addPreview">?</div>
-    <div class="fields">
-      <label>E-mail <input id="addEmail" type="email" placeholder="name@example.com" autocomplete="off"></label>
-      <label>Name <input id="addName" type="text" placeholder="shown only in this list" autocomplete="off"></label>
-      <label>Letters <input id="addInitials" type="text" maxlength="3" placeholder="AB" autocomplete="off"></label>
-      <label>Colour <input id="addHue" type="range" min="0" max="359" value="210"></label>
-    </div>
-    <div class="actions">
-      <button id="addPicture" class="secondary" type="button">Choose picture…</button>
-      <button id="addSave" class="primary" type="button">Add</button>
-    </div>
-  </section>
-  <section>
-    <ul id="list" class="list"></ul>
-    <p id="empty" class="empty">No custom avatars yet.</p>
-  </section>
-
-  <h3 class="sub">Domain pins</h3>
-  <p class="hint">
-    Letters and colour for a whole domain, used when there is no icon. <em>Icon</em> can be a picture URL,
-    or <em>none</em> to never look that domain up. Bundled pins come with the add-on; editing one makes your
-    own copy, <em>Reset</em> goes back to the bundled version.
-  </p>
-  <section class="card add domain-add">
-    <div class="preview" id="domPreview">?</div>
-    <div class="fields">
-      <label>Domain <input id="domDomain" type="text" placeholder="example.com" autocomplete="off"></label>
-      <label>Letters <input id="domInitials" type="text" maxlength="3" placeholder="EX" autocomplete="off"></label>
-      <label>Icon <input id="domIcon" type="text" placeholder="https://… or none" autocomplete="off"></label>
-      <label>Colour <input id="domHue" type="range" min="0" max="359" value="210"></label>
-    </div>
-    <div class="actions">
-      <button id="domSave" class="primary" type="button">Add</button>
-    </div>
-  </section>
-  <section>
-    <ul id="domList" class="list"></ul>
-  </section>
-
-  </div>
-  <div class="tab-panel" data-tab="backup">
-  <h2>Backup</h2>
-  <section class="card settings">
-    <p class="hint small">Export saves people, domain pins and settings (pictures included) to a JSON file; Import reads one back. The icon cache is left out, it rebuilds itself.</p>
-    <div class="row-actions">
-    <button id="export" class="secondary" type="button">Export JSON</button>
-    <button id="import" class="secondary" type="button">Import JSON</button>
-    <span id="status" class="status"></span>
-    </div>
-  </section>
-  </div>
+    <!-- ===================== Backup ===================== -->
+    <section class="tab-panel" data-tab="backup">
+      <header><h1>Backup</h1><p>Everything this add-on keeps in one JSON file: people and pictures, domain pins, settings, mailboxes, hidden folders and the reader's settings. The icon cache is left out, it rebuilds itself. Import puts it all back.</p></header>
+      <div class="box row-actions"><button id="export" class="btn primary" type="button">Export JSON</button><button id="import" class="btn" type="button">Import JSON</button></div>
+    </section>
   </main>
-  </div>
+</div>
 
-  <input id="file" type="file" accept="image/*" hidden>
-  <input id="fileJson" type="file" accept="application/json" hidden>
-  <script src="options.js"></script>
+<span id="status" class="status" role="status"></span>
+<input id="file" type="file" accept="image/*" hidden>
+<input id="fileJson" type="file" accept="application/json" hidden>
+<script src="options.js"></script>
 </body>
 </html>

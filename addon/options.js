@@ -99,7 +99,7 @@ for (const box of document.querySelectorAll("[data-layout]")) {
   box.addEventListener("change", async () => {
     layout = { ...layout, [box.dataset.layout]: box.checked };
     await browser.storage.local.set({ layout });
-    say(box.dataset.layout === "chat" ? "saved; Chat changes after a restart" : "saved");
+    updateBubble();
   });
 }
 
@@ -217,10 +217,16 @@ function renderSettings() {
   $("moveContacts").checked = !!settings.moveContacts;
   $("conversations").checked = !!settings.conversations;
   $("checkboxes").checked = !!settings.checkboxes;
+  $("autoOpen").checked = settings.autoOpen !== false;
+  $("listPreview").checked = settings.listPreview !== false;
+  $("quickFilterAlways").checked = !!settings.quickFilterAlways;
+  $("senderFull").checked = settings.senderFull === true;
+  setSeg($("repliesMode"), settings.repliesMode === "all" ? "all" : "card");
   $("cardSpacing").value = settings.cardSpacing ?? 12;
-  $("cardSpacingOut").textContent = ($("cardSpacing").value) + " px";
+  $("cardSpacingOut").textContent = ($("cardSpacing").value) + "px";
+  if (typeof renderResets === "function") renderResets();
   renderCustom();
-  $("contactsBook").value = settings.contactsBook || "";
+  if ([...$("contactsBook").options].some(o => o.value === (settings.contactsBook || "Contacts"))) $("contactsBook").value = settings.contactsBook || "Contacts";
   const n = Object.keys(icons).length, hits = Object.values(icons).filter(i => i.data).length;
   const bytes = Object.values(icons).reduce((a, i) => a + (i.data ? i.data.length : 0), 0);
   $("cacheInfo").textContent = n ? `${hits} icons cached (${Math.round(bytes / 1024)} KB), ${n - hits} domains without one` : "Nothing cached yet.";
@@ -228,16 +234,23 @@ function renderSettings() {
 $("favicons").addEventListener("change", async () => { settings.favicons = $("favicons").checked; await saveSettings(); say(settings.favicons ? "icon lookup on" : "icon lookup off"); });
 $("iconService").addEventListener("change", async () => { settings.iconService = $("iconService").value; await saveSettings(); });
 $("moveContacts").addEventListener("change", async () => { settings.moveContacts = $("moveContacts").checked; await saveSettings(); say(settings.moveContacts ? "new contacts move to " + (settings.contactsBook || "Contacts") : "contacts stay where they are"); });
-$("conversations").addEventListener("change", async () => { settings.conversations = $("conversations").checked; await saveSettings(); say(settings.conversations ? "threads collapsed" : "threads expanded"); });
-$("cardSpacing").addEventListener("input", () => { $("cardSpacingOut").textContent = $("cardSpacing").value + " px"; });
-$("cardSpacing").addEventListener("change", async () => { settings.cardSpacing = Number($("cardSpacing").value); await saveSettings(); });
+$("conversations").addEventListener("change", async () => { settings.conversations = $("conversations").checked; await saveSettings(); });
+$("cardSpacing").addEventListener("input", () => { $("cardSpacingOut").textContent = $("cardSpacing").value + "px"; renderPreview(); });
+$("cardSpacing").addEventListener("change", async () => { settings.cardSpacing = Number($("cardSpacing").value); await saveSettings(); renderResets(); });
 $("convOptions").addEventListener("click", e => { e.preventDefault(); browser.tabs.create({ url: browser.runtime.getURL("options/options.html") }); });
-$("restartApp").addEventListener("click", async () => {
+async function restartNow() {
   try { const ok = await browser.minimalCards.restartApp(); if (!ok) say("restart cancelled"); }
   catch (e) { say("restart failed: " + e.message); }
+}
+$("restartApp").addEventListener("click", restartNow);
+for (const id of ["checkboxes", "autoOpen", "listPreview", "quickFilterAlways", "senderFull"]) {
+  $(id).addEventListener("change", async () => { settings[id] = $(id).checked; await saveSettings(); });
+}
+$("repliesMode").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-v]"); if (!b || b.disabled) return;
+  setSeg($("repliesMode"), b.dataset.v); settings.repliesMode = b.dataset.v; await saveSettings();
 });
-$("checkboxes").addEventListener("change", async () => { settings.checkboxes = $("checkboxes").checked; await saveSettings(); });
-$("contactsBook").addEventListener("change", async () => { settings.contactsBook = $("contactsBook").value.trim(); await saveSettings(); });
+$("contactsBook").addEventListener("change", async () => { settings.contactsBook = $("contactsBook").value; await saveSettings(); say("contacts go to " + settings.contactsBook); });
 $("pinAll").addEventListener("click", async () => {
   const list = Object.keys(icons).filter(d => icons[d].data && !(typeof domains[d]?.icon === "string" && domains[d].icon.startsWith("data:")));
   if (!list.length) return;
@@ -498,13 +511,22 @@ $("domSave").addEventListener("click", async () => {
 });
 
 /* ---- export / import ---- */
-$("export").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify({ avatars, domains, settings }, null, 2)], { type: "application/json" });
+/* Full backup: everything this add-on keeps (people, pins, settings, mailboxes, hidden folders, the
+   conversation reader's settings, …) except the icon cache, which rebuilds itself. Old exports that
+   only had avatars / domains / settings still import. */
+const BACKUP_SKIP = new Set(["icons"]);
+$("export").addEventListener("click", async () => {
+  const all = await browser.storage.local.get(null);
+  for (const k of BACKUP_SKIP) delete all[k];
+  const data = { format: "rekindle-backup", version: 1, exported: new Date().toISOString(),
+    avatars: all.avatars || {}, domains: all.domains || {}, settings: all.settings || {}, storage: all };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "betterbird-minimal-avatars.json";
+  a.download = `rekindle-backup-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  say(`exported ${Object.keys(all).length} parts`);
 });
 
 $("import").addEventListener("click", async () => {
@@ -512,6 +534,15 @@ $("import").addEventListener("click", async () => {
   if (!f) return;
   try {
     const data = JSON.parse(await f.text());
+    if (data.storage && typeof data.storage === "object") {
+      // full backup: put every part back as it was
+      const parts = Object.fromEntries(Object.entries(data.storage).filter(([k, v]) => !BACKUP_SKIP.has(k) && v !== undefined));
+      if (!confirm(`Replace this add-on's data with the backup from ${data.exported?.slice(0, 10) || "the file"}? (${Object.keys(parts).length} parts)`)) return;
+      await browser.storage.local.set(parts);
+      say("backup restored, reloading…");
+      setTimeout(() => location.reload(), 800);
+      return;
+    }
     let n = 0;
     for (const [k, v] of Object.entries(data.avatars || {})) {
       if (!k.includes("@") || !v || typeof v !== "object") continue;
@@ -540,7 +571,7 @@ browser.storage.onChanged.addListener((changes, area) => {
 });
 
 /* ---- init ---- */
-(async () => {
+const ready = (async () => {
   try { bundled = await (await fetch(browser.runtime.getURL("domains.json"))).json(); delete bundled._comment; } catch (e) { bundled = {}; }
   const stored = await browser.storage.local.get(["avatars", "domains", "icons", "settings", "layout", "noicons"]);
   noicons = { servers: [], folders: [], names: {}, ...(stored.noicons || {}) };
@@ -584,28 +615,258 @@ showTab(new URLSearchParams(location.search).get("email") ? "avatars" : (locatio
 
 /* ---- Customize: list and colour options (settings.custom) ---- */
 const CUSTOM_DEFAULTS = { cards: "gapped", gap: 6, radius: 10, border: true, accent: "", avatarSize: 34, readerGap: 8 };
+const DEFAULT_ACCENT = "#3d9bff";
 const customNow = () => ({ ...CUSTOM_DEFAULTS, ...(settings.custom || {}) });
 async function saveCustom(patch) {
   settings.custom = { ...customNow(), ...patch };
   await saveSettings();
   renderCustom();
 }
+function setSeg(seg, value) {
+  for (const b of seg.querySelectorAll("button[data-v]")) b.setAttribute("aria-pressed", String(b.dataset.v === String(value)));
+}
+const RANGES = [["cGap", "gap"], ["cRadius", "radius"], ["cAvatar", "avatarSize"], ["cReaderGap", "readerGap"]];
 function renderCustom() {
   const c = customNow();
-  for (const r of document.querySelectorAll('input[name="cards"]')) r.checked = r.value === c.cards;
+  setSeg($("cardStyle"), c.cards);
   $("cBorder").checked = c.border !== false;
-  for (const [id, key] of [["cGap", "gap"], ["cRadius", "radius"], ["cAvatar", "avatarSize"], ["cReaderGap", "readerGap"]]) {
-    $(id).value = c[key];
-    $(id + "Out").textContent = c[key] + " px";
-  }
-  $("cAccent").value = c.accent || "#3d9bff";
+  for (const [id, key] of RANGES) { $(id).value = c[key]; $(id + "Out").textContent = c[key] + "px"; }
+  showAccent(c.accent || DEFAULT_ACCENT);
+  renderPreview();
+  if (typeof renderResets === "function") renderResets();
 }
-for (const r of document.querySelectorAll('input[name="cards"]')) r.addEventListener("change", () => saveCustom({ cards: r.value }));
+$("cardStyle").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) saveCustom({ cards: b.dataset.v }); });
 $("cBorder").addEventListener("change", () => saveCustom({ border: $("cBorder").checked }));
-for (const [id, key] of [["cGap", "gap"], ["cRadius", "radius"], ["cAvatar", "avatarSize"], ["cReaderGap", "readerGap"]]) {
-  $(id).addEventListener("input", () => { $(id + "Out").textContent = $(id).value + " px"; });
+for (const [id, key] of RANGES) {
+  $(id).addEventListener("input", () => { $(id + "Out").textContent = $(id).value + "px"; renderPreview(); });
   $(id).addEventListener("change", () => saveCustom({ [key]: Number($(id).value) }));
 }
-$("cAccent").addEventListener("change", () => saveCustom({ accent: $("cAccent").value }));
-$("cAccentReset").addEventListener("click", () => saveCustom({ accent: "" }));
 $("cReset").addEventListener("click", async () => { settings.custom = {}; settings.cardSpacing = 12; await saveSettings(); renderSettings(); say("styles reset"); });
+
+/* Accent: 5 presets, your own colour (6th swatch) and an exact hex field; all three stay in sync.
+   The page itself uses the accent too. */
+const swatches = $("accent"), pick = $("accentPick"), hex = $("accentHex");
+function lum(h) { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+function showAccent(c, from) {
+  if (!/^#[0-9a-f]{6}$/i.test(c)) { hex.classList.add("bad"); return false; }
+  hex.classList.remove("bad");
+  document.documentElement.style.setProperty("--accent", c);
+  $("hexDot").style.background = c;
+  if (from !== "hex") hex.value = c;
+  if (from !== "pick") pick.value = c;
+  const preset = [...swatches.querySelectorAll("button[data-c]")].find(b => b.dataset.c.toLowerCase() === c.toLowerCase());
+  for (const b of swatches.querySelectorAll("button[data-c]")) b.setAttribute("aria-pressed", String(b === preset));
+  const own = swatches.querySelector(".custom-sw");
+  own.classList.toggle("on", !preset); own.style.setProperty("--c", preset ? "" : c);
+  const ratio = 1.05 / (lum(c) + 0.05);   // white text on the accent (buttons)
+  const note = $("contrastNote");
+  note.textContent = ratio < 3 ? `low contrast: white text on this colour is hard to read (${ratio.toFixed(1)}:1)` : "hex code, e.g. #0a7aff";
+  note.classList.toggle("warn", ratio < 3);
+  return true;
+}
+function chooseAccent(c, from) {
+  if (!showAccent(c, from)) return;
+  clearTimeout(chooseAccent.t);
+  chooseAccent.t = setTimeout(() => saveCustom({ accent: c.toLowerCase() === DEFAULT_ACCENT ? "" : c.toLowerCase() }), from === "pick" || from === "hex" ? 400 : 0);
+}
+swatches.addEventListener("click", e => { const b = e.target.closest("button[data-c]"); if (b) chooseAccent(b.dataset.c, "preset"); });
+pick.addEventListener("input", () => chooseAccent(pick.value, "pick"));
+hex.addEventListener("input", () => { let v = hex.value.trim(); if (v && v[0] !== "#") v = "#" + v; chooseAccent(v, "hex"); });
+
+/* ---- Betterbird display prefs (same prefs as its View menu) ---- */
+let bbPrefs = {};
+const DENSITY = ["compact", "normal", "touch"], LAYOUTS = ["classic", "wide", "vertical", "wide thread", "stacked", "horizontal"];
+async function loadDisplayPrefs() {
+  try { bbPrefs = await browser.minimalCards.getDisplayPrefs(); } catch (e) { bbPrefs = {}; say("display settings not available yet: restart Betterbird once", 6000); }
+  renderDisplay();
+}
+function renderDisplay() {
+  for (const seg of document.querySelectorAll("[data-bb]")) setSeg(seg, bbPrefs[seg.dataset.bb]);
+  for (const box of document.querySelectorAll("[data-bbool]")) box.checked = !!bbPrefs[box.dataset.bbool];
+  const fs = bbPrefs["mail.uifontsize"] || 0;
+  $("fontsize").value = fs || 14;
+  $("fontsizeOut").textContent = fs ? fs + "px" : "";
+  $("fontNote").textContent = fs ? "your size" : "Betterbird's default (follows the system)";
+  const view = bbPrefs["mail.threadpane.listview"] === 1 ? "table" : "cards";
+  for (const el of document.querySelectorAll("[data-for]")) el.hidden = el.dataset.for !== view;
+  renderPreview();
+  if (typeof renderResets === "function") renderResets();
+}
+async function setDisplay(name, value) {
+  if (value === "__default") value = bbPrefs.__defaults?.[name];
+  bbPrefs[name] = value; renderDisplay();
+  if (value === bbPrefs.__defaults?.[name]) { try { await browser.minimalCards.setDisplayPref(name, "__default"); } catch (e) {} return; }
+  try { await browser.minimalCards.setDisplayPref(name, value); } catch (e) { say("could not change it: " + e.message, 5000); }
+}
+for (const seg of document.querySelectorAll("[data-bb]")) {
+  seg.addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) setDisplay(seg.dataset.bb, Number(b.dataset.v)); });
+}
+for (const box of document.querySelectorAll("[data-bbool]")) box.addEventListener("change", () => setDisplay(box.dataset.bbool, box.checked));
+$("fontsize").addEventListener("input", () => { $("fontsizeOut").textContent = $("fontsize").value + "px"; });
+$("fontsize").addEventListener("change", () => setDisplay("mail.uifontsize", Number($("fontsize").value)));
+$("fontDefault").addEventListener("click", e => { e.preventDefault(); setDisplay("mail.uifontsize", 0); });
+
+/* Live preview: follows the sliders before they are saved */
+function renderPreview() {
+  const c = customNow(), root = document.documentElement.style;
+  const val = (id, key) => ($(id) ? Number($(id).value) : c[key]);
+  root.setProperty("--card-gap", val("cGap", "gap") + "px");
+  root.setProperty("--card-radius", val("cRadius", "radius") + "px");
+  root.setProperty("--avatar", val("cAvatar", "avatarSize") + "px");
+  const density = bbPrefs["mail.uidensity"] ?? 1;
+  root.setProperty("--card-pad", (Number($("cardSpacing").value || 12) / 2 + [2, 4, 8][density]) + "px");
+  const table = bbPrefs["mail.threadpane.listview"] === 1;
+  $("prev").parentElement.hidden = table;
+  $("tprev").hidden = !table;
+  $("prev").classList.toggle("flat", c.cards === "flat");
+  for (const card of document.querySelectorAll("#prev .card")) {
+    card.style.borderColor = c.border === false ? "transparent" : "";
+    card.classList.toggle("three", bbPrefs["mail.threadpane.cardsview.rowcount"] === 3);
+  }
+  const tp = $("tprev");
+  tp.classList.toggle("multi", !!bbPrefs["mail.pane_config.multiline_all"]);
+  tp.classList.toggle("full", !!bbPrefs["mail.threadpane.full_row_color"]);
+  tp.style.setProperty("--row-h", [28, 34, 44][density] + "px");
+  const fs = bbPrefs["mail.uifontsize"] || 14;
+  for (const pane of document.querySelectorAll(".preview .pane")) pane.style.fontSize = fs + "px";
+  const rows = bbPrefs["mail.threadpane.cardsview.rowcount"] || 2;
+  $("prevnote").textContent = `Preview: ${table ? (tp.classList.contains("multi") ? "multi-line table" : "table") : rows + "-line cards"}, ${DENSITY[density] || "normal"} density, ${LAYOUTS[bbPrefs["mail.pane_config.dynamic"] ?? 2]} layout.`;
+}
+
+/* ---- Reset buttons: a small ↺ next to each Customize setting that differs from its default ---- */
+const RESETS = [
+  // [element the button goes after, is it the default?, reset]
+  ...[...document.querySelectorAll("[data-bb]")].map(seg => [seg, () => bbPrefs[seg.dataset.bb] === bbPrefs.__defaults?.[seg.dataset.bb], () => setDisplay(seg.dataset.bb, "__default")]),
+  ...[...document.querySelectorAll("[data-bbool]")].map(box => [box.closest(".sw"), () => bbPrefs[box.dataset.bbool] === bbPrefs.__defaults?.[box.dataset.bbool], () => setDisplay(box.dataset.bbool, "__default")]),
+  [$("fontDefault"), () => !bbPrefs["mail.uifontsize"], () => setDisplay("mail.uifontsize", 0)],
+  [$("cardStyle"), () => customNow().cards === CUSTOM_DEFAULTS.cards, () => saveCustom({ cards: CUSTOM_DEFAULTS.cards })],
+  [$("cBorder").closest(".sw"), () => customNow().border === CUSTOM_DEFAULTS.border, () => saveCustom({ border: CUSTOM_DEFAULTS.border })],
+  ...RANGES.map(([id, key]) => [$(id + "Out"), () => customNow()[key] === CUSTOM_DEFAULTS[key], () => saveCustom({ [key]: CUSTOM_DEFAULTS[key] })]),
+  [$("cardSpacingOut"), () => (settings.cardSpacing ?? 12) === 12, async () => { settings.cardSpacing = 12; await saveSettings(); renderSettings(); }],
+  [$("accentHex").closest(".hexbox"), () => !customNow().accent, () => saveCustom({ accent: "" })],
+];
+for (const [anchor, , reset] of RESETS) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "reset"; b.title = "Back to the default"; b.textContent = "↺";
+  b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); reset(); });
+  anchor.after(b);
+  anchor._mcReset = b;
+}
+function renderResets() {
+  try { for (const [anchor, isDefault] of RESETS) if (anchor._mcReset) anchor._mcReset.hidden = !!isDefault(); }
+  catch (e) { /* page still starting up */ }
+}
+$("fontDefault").hidden = true;   // the ↺ next to it does the same
+
+/* ---- Restart bubble: settings marked "restart", compared with their value when the page opened ---- */
+const restartInputs = [...document.querySelectorAll("[data-restart]")];
+let restartInitial = null;
+function updateBubble() {
+  if (!restartInitial) return;
+  const changed = restartInputs.filter(i => i.checked !== restartInitial.get(i)).map(i => i.dataset.restart);
+  $("bubbleWhat").textContent = changed.length ? `to apply: ${changed.join(", ")}` : "";
+  $("bubble").classList.toggle("show", changed.length > 0);
+}
+$("later").addEventListener("click", () => $("bubble").classList.remove("show"));
+$("restartNow").addEventListener("click", restartNow);
+
+/* ---- Tags (Betterbird's own tags, through the messages.tags API) ---- */
+let tags = [];
+async function loadTags() {
+  try { tags = (await browser.messages.tags.list()).sort((a, b) => (a.ordinal || "").localeCompare(b.ordinal || "") || a.key.localeCompare(b.key)); }
+  catch (e) { tags = []; say("tags not available: " + e.message, 5000); }
+  renderTags();
+}
+async function saveOrder() {
+  // ordinals "a00", "a01", … keep this order everywhere (and the keys 1–9 follow it)
+  await Promise.all(tags.map((t, i) => browser.messages.tags.update(t.key, { ordinal: "a" + String(i).padStart(2, "0") })));
+}
+function renderTags() {
+  const tl = $("taglist");
+  tl.replaceChildren();
+  tags.forEach((t, i) => {
+    const li = document.createElement("li");
+    li.draggable = true; li.dataset.i = i; li.style.setProperty("--c", t.color || "var(--fg-2)");
+    const grip = Object.assign(document.createElement("span"), { className: "grip", title: "Drag to reorder", textContent: "⋮⋮" });
+    const pickL = Object.assign(document.createElement("label"), { className: "custom-sw tagpick", title: "Colour" });
+    pickL.style.setProperty("--c", t.color || "#888888");
+    const color = Object.assign(document.createElement("input"), { type: "color", value: /^#[0-9a-f]{6}$/i.test(t.color || "") ? t.color : "#888888" });
+    pickL.append(color, document.createElement("span"));
+    const name = Object.assign(document.createElement("input"), { className: "tagname", value: t.tag, maxLength: 40 });
+    name.setAttribute("aria-label", "Tag name");
+    const key = Object.assign(document.createElement("kbd"), { className: "key", title: "Keyboard shortcut", textContent: i < 9 ? String(i + 1) : "" });
+    const del = Object.assign(document.createElement("button"), { className: "del", type: "button", title: "Delete tag", textContent: "✕" });
+    color.addEventListener("change", async () => { t.color = color.value; await browser.messages.tags.update(t.key, { color: t.color }); renderTags(); });
+    name.addEventListener("change", async () => { const v = name.value.trim(); if (!v) { name.value = t.tag; return; } t.tag = v; await browser.messages.tags.update(t.key, { tag: v }); renderTags(); });
+    del.addEventListener("click", async () => {
+      if (!confirm(`Delete the tag "${t.tag}"? Mails keep their other tags.`)) return;
+      await browser.messages.tags.delete(t.key); tags.splice(i, 1); renderTags(); say("tag deleted");
+    });
+    li.addEventListener("dragstart", () => li.classList.add("drag"));
+    li.addEventListener("dragend", () => li.classList.remove("drag"));
+    li.addEventListener("dragover", e => { e.preventDefault(); li.classList.add("over"); });
+    li.addEventListener("dragleave", () => li.classList.remove("over"));
+    li.addEventListener("drop", async e => {
+      e.preventDefault(); li.classList.remove("over");
+      const from = Number(tl.querySelector(".drag")?.dataset.i);
+      if (!Number.isFinite(from) || from === i) return;
+      const [moved] = tags.splice(from, 1); tags.splice(i, 0, moved);
+      renderTags(); await saveOrder(); say("order saved");
+    });
+    li.append(grip, pickL, name, key, del);
+    tl.append(li);
+  });
+  $("prevChips").replaceChildren(...tags.slice(0, 2).map(t => { const c = document.createElement("span"); c.className = "chip"; c.style.setProperty("--c", t.color); c.textContent = t.tag; return c; }));
+  const labels = $("prevLabels");
+  labels.replaceChildren(Object.assign(document.createElement("div"), { className: "lh", textContent: "Tags" }));
+  for (const t of tags) { const lb = document.createElement("div"); lb.className = "lb"; lb.style.setProperty("--c", t.color); lb.append(document.createElement("i"), t.tag); labels.append(lb); }
+  $("tagCount").textContent = tags.length || "";
+}
+async function addTag() {
+  const n = $("newName").value.trim(); if (!n) return;
+  if (tags.some(t => t.tag.toLowerCase() === n.toLowerCase())) { say("that tag exists already"); return; }
+  const base = n.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "tag";
+  let key = base, k = 2;
+  while (tags.some(t => t.key === key)) key = base + "_" + k++;
+  try {
+    await browser.messages.tags.create(key, n, $("newColor").value);
+    $("newName").value = "";
+    await loadTags(); await saveOrder(); say("tag added");
+  } catch (e) { say("could not add the tag: " + e.message, 5000); }
+}
+$("addTag").addEventListener("click", addTag);
+$("newName").addEventListener("keydown", e => { if (e.key === "Enter") addTag(); });
+
+/* ---- Contacts & sync: address books ---- */
+async function loadBooks() {
+  let books = [];
+  try { books = await browser.addressBooks.list(false); } catch (e) {}
+  const sel = $("contactsBook");
+  sel.replaceChildren();
+  for (const b of books.filter(b => !b.readOnly && !b.remote)) sel.append(new Option(b.name, b.name));
+  const want = settings.contactsBook || "Contacts";
+  if (![...sel.options].some(o => o.value === want)) sel.append(new Option(want + " (not found)", want));
+  sel.value = want;
+  const rc = books.find(b => b.name === "Remote content");
+  let n = 0;
+  if (rc) { try { n = (await browser.addressBooks.get(rc.id, true)).contacts?.length || 0; } catch (e) {} }
+  $("rcNote").textContent = rc ? `book "Remote content", ${n} sender${n === 1 ? "" : "s"}` : "no address book named “Remote content”";
+  $("rcChip").textContent = rc ? "Synced" : "Off";
+  $("rcChip").style.setProperty("--c", rc ? "#30d158" : "var(--fg-3)");
+}
+
+/* ---- page theme: light or dark like Betterbird ---- */
+const dark = matchMedia("(prefers-color-scheme: dark)");
+const applyTheme = () => { document.documentElement.dataset.theme = dark.matches ? "dark" : "light"; };
+dark.addEventListener("change", applyTheme);
+applyTheme();
+
+(async () => {
+  await ready;
+  await loadDisplayPrefs();
+  await loadTags();
+  await loadBooks();
+  renderSettings();
+  restartInitial = new Map(restartInputs.map(i => [i, i.checked]));
+  $("mbCount").textContent = mailboxes.length || "";
+})();
