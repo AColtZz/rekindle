@@ -1,0 +1,17 @@
+{
+  "addons": {
+    "acoltzz@rekindle": {
+      "updates": [
+        {
+          "version": "1.0.0",
+          "update_link": "https://github.com/AColtZz/rekindle/releases/download/v1.0.0/rekindle-1.0.0.xpi",
+          "applications": {
+            "gecko": {
+              "strict_min_version": "153.0"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
