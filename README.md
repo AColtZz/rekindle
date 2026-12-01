@@ -4,6 +4,8 @@ An overhaul for [Betterbird](https://www.betterbird.eu/) (and Thunderbird 140+):
 
 Free and open source. No account, no tracking, nothing leaves your machine unless you switch it on.
 
+> **Built with AI.** Rekindle is written largely with [Claude](https://claude.ai) (Anthropic), directed, tested and reviewed by its maintainer. Commits made with Claude say so in a `Co-Authored-By` line.
+
 > Screenshots: see [`screenshots/`](screenshots/), recorded on the built-in [demo profile](#demo-mode) (no real mail).
 
 ## What you get
@@ -122,7 +124,7 @@ Developed on Betterbird 153.6.0esr (Flatpak, Linux). Thunderbird 140+ should wor
 
 ## Support
 
-This is a hobby project, built with a lot of AI help, offered as is. Issues and pull requests are welcome, but there is no promise of support or fixes.
+This is a hobby project, written largely with Claude (see the note at the top), and offered as is, without warranty. Issues and pull requests are welcome, but there is no promise of support or fixes.
 
 ## License
 
