@@ -1,4 +1,4 @@
-/* Betterbird Minimal Cards — injected into about:3pane.
+/* Rekindle — injected into about:3pane.
    Card layout (approved mockup: design/mockups/card.html, list.html). Built on Betterbird's real
    markup: tr.card-layout > td > .card-container, whose children are, in this order,
    [.mc-toggle] [.mc-check] [.mc-avatar] [.thread-card-column (read-status dot)] [.thread-card-column (text)].

@@ -81,7 +81,7 @@ async function fetchImage(url) {
     const blob = res.ok ? await res.blob() : null;
     if (blob && type.startsWith("image/") && blob.size >= 100 && blob.size <= ICON_MAX) return await toDataURL(blob);
   } catch (e) {
-    console.warn("[minimal-cards] icon fetch failed", url, e);
+    console.warn("[rekindle] icon fetch failed", url, e);
   }
   return "";
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Remember how a profile looked before Betterbird Minimal, and put it back.
+"""Remember how a profile looked before Rekindle (formerly Betterbird Minimal), and put it back.
 
   profile_state.py snapshot <profile> <repo>   record the original state, once (no-op if already recorded)
   profile_state.py restore  <profile> <repo>   undo the theme: files, prefs and window state; the add-on stays
@@ -15,7 +15,8 @@ STATE = "betterbird-minimal-original.json"
 WINDOW = "chrome://messenger/content/messenger.xhtml"
 XUL_KEYS = ["unifiedToolbar", "toolbar-menubar", "spacesToolbar", "folderTree", "messageHeader"]
 FILES = ["chrome/userChrome.css", "chrome/userContent.css", "user.js"]
-ADDON = "extensions/cards@betterbird-minimal.xpi"
+ADDON = "extensions/acoltzz@rekindle.xpi"
+OLD_ADDONS = ["extensions/cards@betterbird-minimal.xpi"]   # before the rename
 EXTRA_KEYS = ["mail.chat.enabled"]   # set by the add-on's Layout switches, not by theme/user.js
 PREF_RE = re.compile(r'^\s*user_pref\("([^"]+)",\s*(.*)\);\s*(?://.*)?$')
 
@@ -74,11 +75,12 @@ def restore(profile, repo, remove_addon=False):
         if local_js: open(os.path.join(profile, "user.js"), "w", encoding="utf-8").write(base + "\n" + local_js)
     else:
         open(os.path.join(profile, "user.js"), "w", encoding="utf-8").write(
-            base + "\n// Betterbird Minimal is off (scripts/toggle.sh on to switch back):\n"
+            base + "\n// Rekindle is off (scripts/toggle.sh on to switch back):\n"
             'user_pref("extensions.minimalcards.enabled", false);\n' + (("// personal prefs kept:\n" + local_js) if local_js else ""))
     # 2. add-on: only removed for a full uninstall; its data is kept by the prefs below
-    a = os.path.join(profile, ADDON)
-    if remove_addon and os.path.exists(a): os.remove(a)
+    for rel in [ADDON, *OLD_ADDONS]:
+        a = os.path.join(profile, rel)
+        if remove_addon and os.path.exists(a): os.remove(a)
     # 3. prefs the theme set: original value, or the default when it had none
     original = state["prefs"]
     keep = {"extensions.webextensions.keepStorageOnUninstall": "true", "extensions.webextensions.keepUuidOnUninstall": "true"}
@@ -107,7 +109,7 @@ def restore(profile, repo, remove_addon=False):
     json.dump(store, open(xp, "w"))
     if remove_addon:
         os.remove(path)
-        print("Betterbird Minimal uninstalled; original prefs, window layout and files restored")
+        print("Rekindle uninstalled; original prefs, window layout and files restored")
     else:
         print("theme switched off; original prefs, window layout and files restored")
 

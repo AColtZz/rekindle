@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Turn Betterbird Minimal on or off. Quits the client, applies, starts it again.
+# Turn Rekindle on or off. Quits the client, applies, starts it again.
 #   scripts/toggle.sh off      back to how the profile was before the first install
 #   scripts/toggle.sh on       install again (same as scripts/restart.sh)
 #   scripts/toggle.sh status   print on / off
@@ -27,9 +27,9 @@ start_client() {
 }
 
 case "${1:-}" in
-  on)     "$REPO/scripts/restart.sh" ${PROFILE_ARG:+"$PROFILE_ARG"}; echo "Betterbird Minimal is on" ;;
+  on)     "$REPO/scripts/restart.sh" ${PROFILE_ARG:+"$PROFILE_ARG"}; echo "Rekindle is on" ;;
   uninstall) P="$(profile)"; quit_client; python3 "$REPO/scripts/profile_state.py" uninstall "$P" "$REPO"; start_client ;;
-  off)    P="$(profile)"; quit_client; python3 "$REPO/scripts/profile_state.py" restore "$P" "$REPO"; start_client; echo "Betterbird Minimal is off" ;;
+  off)    P="$(profile)"; quit_client; python3 "$REPO/scripts/profile_state.py" restore "$P" "$REPO"; start_client; echo "Rekindle is off" ;;
   status) python3 "$REPO/scripts/profile_state.py" status "$(profile)" ;;
   *)      echo "usage: scripts/toggle.sh on|off|status|uninstall [profile-path]" >&2; exit 2 ;;
 esac

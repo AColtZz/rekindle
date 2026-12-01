@@ -11,7 +11,7 @@ user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 // --- Search index: the conversation view finds the mails of a thread through it ---
 user_pref("mailnews.database.global.indexer.enabled", true);
 
-// --- Add-on (Betterbird Minimal Cards): sideloaded from the profile's extensions/ folder ---
+// --- Add-on (Rekindle): sideloaded from the profile's extensions/ folder ---
 user_pref("extensions.autoDisableScopes", 14);         // profile-scope sideloads start enabled
 user_pref("browser.dom.window.dump.enabled", true);    // add-on logs to stdout (backup/betterbird.log)
 user_pref("extensions.minimalcards.enabled", true);    // scripts/toggle.sh off sets this to false (add-on stays installed, idle)

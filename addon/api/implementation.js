@@ -1,4 +1,4 @@
-/* Betterbird Minimal Cards — experiment API.
+/* Rekindle — experiment API.
    Injects an avatar (and optionally a selection checkbox) into every card of the message
    list (about:3pane). Rows are recycled by the tree view, so the avatar
    follows the sender text through a MutationObserver.
@@ -24,7 +24,7 @@ var { NetUtil } = ChromeUtils.importESModule("resource://gre/modules/NetUtil.sys
 var { MailNotificationManager } = ChromeUtils.importESModule("resource:///modules/MailNotificationManager.sys.mjs");
 var { AddrBookCard } = ChromeUtils.importESModule("resource:///modules/AddrBookCard.sys.mjs");
 
-const LISTENER_ID = "cards@betterbird-minimal";
+const LISTENER_ID = "acoltzz@rekindle";
 const STYLE_ID = "mc-style";
 const SUPPRESS_AFTER = ["cmd_delete", "cmd_shiftDelete", "cmd_deleteMessage", "cmd_archive"];
 const AB_TOPICS = ["addrbook-contact-created", "addrbook-contact-updated", "addrbook-contact-deleted"];
@@ -58,8 +58,8 @@ const ICON_SERVICES = {
 
 const log = msg => {
   const line = `${new Date().toISOString()} ${msg}\n`;
-  try { dump("[minimal-cards] " + line); } catch (e) {}
-  try { Services.console.logStringMessage("[minimal-cards] " + msg); } catch (e) {}
+  try { dump("[rekindle] " + line); } catch (e) {}
+  try { Services.console.logStringMessage("[rekindle] " + msg); } catch (e) {}
 };
 
 function readText(url) {
@@ -1608,7 +1608,7 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
     return {
       minimalCards: {
         async start() {
-          if (!Services.prefs.getBoolPref(PREF_ENABLED, true)) { log("idle: Betterbird Minimal is switched off"); return; }
+          if (!Services.prefs.getBoolPref(PREF_ENABLED, true)) { log("idle: Rekindle is switched off"); return; }
           // runs once: a second call registered a second window listener and decorator, and the two
           // fought over the page (settings applied by one, undone by the other)
           if (api.started) { log("start: already running"); return; }
@@ -1809,7 +1809,7 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
       const b = win.document.createXULElement("toolbarbutton");
       b.id = "mc-appmenu";
       b.className = "subviewbutton subviewbutton-iconic";
-      b.setAttribute("label", "Betterbird Minimal");
+      b.setAttribute("label", "Rekindle");
       b.addEventListener("command", () => {
         for (const fire of avatarStore.editListeners) { try { fire.async("", ""); } catch (e) {} }
       });

@@ -1,14 +1,14 @@
 {
   "manifest_version": 2,
-  "name": "Betterbird Minimal Cards",
-  "version": "0.14.0",
-  "description": "Avatars, cards and a conversation view for the Betterbird Minimal theme. The conversation view is Thunderbird Conversations (MPL-2.0), built into this add-on.",
+  "name": "Rekindle",
+  "version": "1.0.0",
+  "description": "An overhaul for Betterbird: card list with threads and avatars, a conversation reader (built on Thunderbird Conversations, MPL-2.0), tags, and contacts and remote-content sync through your own CardDAV server.",
   "author": "AColtZz",
   "browser_specific_settings": {
     "gecko": {
-      "id": "cards@betterbird-minimal",
+      "id": "acoltzz@rekindle",
       "strict_min_version": "153.0",
-      "update_url": "https://raw.githubusercontent.com/AColtZz/betterbird-minimal-updates/main/updates.json"
+      "update_url": "https://raw.githubusercontent.com/AColtZz/rekindle/main/updates.json"
     }
   },
   "permissions": [

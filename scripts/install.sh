@@ -43,7 +43,8 @@ cp "$REPO/theme/in-content.css" "$PROFILE/chrome/userContent.css"
 if [[ -d "$REPO/addon" ]]; then
   "$REPO/scripts/build-addon.sh" >/dev/null
   install -d "$PROFILE/extensions"
-  cp "$REPO/dist/cards.xpi" "$PROFILE/extensions/cards@betterbird-minimal.xpi"
+  cp "$REPO/dist/rekindle.xpi" "$PROFILE/extensions/acoltzz@rekindle.xpi"
+  rm -f "$PROFILE/extensions/cards@betterbird-minimal.xpi"   # the add-on before its rename to Rekindle
 fi
 echo "installed into $PROFILE"
 

@@ -1,9 +1,9 @@
-# Install Betterbird Minimal into a Betterbird/Thunderbird profile on Windows.
+# Install Rekindle (formerly Betterbird Minimal) into a Betterbird/Thunderbird profile on Windows.
 # Windows counterpart of scripts/install.sh. Needs only Windows PowerShell 5.1 (built in).
 #   theme\userChrome.css + theme\in-content.css + local\userChrome.local.css -> <profile>\chrome\userChrome.css
 #   theme\in-content.css                                                     -> <profile>\chrome\userContent.css
 #   theme\user.js + local\user.local.js                                      -> <profile>\user.js
-#   addon\  (zipped)                                                          -> <profile>\extensions\cards@betterbird-minimal.xpi
+#   addon\  (zipped)                                                          -> <profile>\extensions\acoltzz@rekindle.xpi
 #   toolbar layout, hidden menu bar, folder modes, header layout              -> <profile>\xulstore.json
 #
 # Usage (from the repo folder, Betterbird closed):
@@ -92,14 +92,19 @@ Write-Text (Join-Path $chrome 'userChrome.css') ((Read-Text (Join-Path $Repo 'th
 Write-Text (Join-Path $chrome 'userContent.css') $inContent
 Write-Text (Join-Path $ProfileDir 'user.js') ((Read-Text (Join-Path $Repo 'theme\user.js')) + $nl + (Read-Text (Join-Path $LocalDir 'user.local.js')))
 
-# Add-on: zip addon\ into dist\cards.xpi and sideload it (enabled via extensions.autoDisableScopes in user.js).
+# Add-on: the ready-built rekindle.xpi from the release zip; without it (a git checkout) zip addon\ into dist\rekindle.xpi. Sideloaded (enabled via extensions.autoDisableScopes in user.js).
 # Built by hand instead of Compress-Archive: entry names must use forward slashes.
 $addon = Join-Path $Repo 'addon'
-if (Test-Path $addon) {
+$bundled = Join-Path $Repo 'rekindle.xpi'
+$ext = Join-Path $ProfileDir 'extensions'
+if (Test-Path $bundled) {
+    New-Item -ItemType Directory -Force -Path $ext | Out-Null
+    Copy-Item $bundled (Join-Path $ext 'acoltzz@rekindle.xpi') -Force
+} elseif (Test-Path $addon) {
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
     $dist = Join-Path $Repo 'dist'
     New-Item -ItemType Directory -Force -Path $dist | Out-Null
-    $xpi = Join-Path $dist 'cards.xpi'
+    $xpi = Join-Path $dist 'rekindle.xpi'
     if (Test-Path $xpi) { Remove-Item $xpi }
     $zip = [System.IO.Compression.ZipFile]::Open($xpi, 'Create')
     try {
@@ -111,8 +116,11 @@ if (Test-Path $addon) {
     } finally { $zip.Dispose() }
     $ext = Join-Path $ProfileDir 'extensions'
     New-Item -ItemType Directory -Force -Path $ext | Out-Null
-    Copy-Item $xpi (Join-Path $ext 'cards@betterbird-minimal.xpi') -Force
+    Copy-Item $xpi (Join-Path $ext 'acoltzz@rekindle.xpi') -Force
 }
+# the add-on before its rename to Rekindle: remove it, or both would run
+$old = Join-Path $ext 'cards@betterbird-minimal.xpi'
+if (Test-Path $old) { Remove-Item $old -Force }
 Write-Host "installed into $ProfileDir"
 
 # Toolbar layout + hidden menu bar live in xulstore.json (same values as install.sh)

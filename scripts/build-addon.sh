@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Build dist/cards.xpi: the Cards add-on (addon/) with the conversation view (conversations/,
+# Build dist/rekindle.xpi: the add-on (addon/) with the conversation view (conversations/,
 # Thunderbird Conversations, MPL-2.0) merged in. install.sh sideloads it; release.sh publishes it.
 #   1. conversations/: webpack bundles its React reader (needs Node.js + npm; first run: npm ci)
 #   2. stage: conversations/dist, then addon/ on top (our manifest carries both parts)
-#   3. zip the stage into dist/cards.xpi
+#   3. zip the stage into dist/rekindle.xpi
 # SKIP_CONV=1 builds only addon/ (no Node needed; the conversation view is then missing).
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -40,7 +40,7 @@ json.dump(m, open(p, "w"), indent=2)
 PY
 fi
 
-python3 - "$STAGE" "$REPO/dist/cards.xpi" <<'PY'
+python3 - "$STAGE" "$REPO/dist/rekindle.xpi" <<'PY'
 import sys, os, zipfile
 src, out = sys.argv[1:]
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

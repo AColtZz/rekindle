@@ -11,3 +11,4 @@ demo/demo.pid
 conversations/node_modules/
 conversations/dist/
 conversations/conversations.xpi
+__pycache__/
