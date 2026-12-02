@@ -11,7 +11,9 @@ APP="${APP:-eu.betterbird.Betterbird}"
 # The Flatpak sandbox only sees its own data dir, so the profile lives there (a plain install uses demo/profile)
 if flatpak info "$APP" >/dev/null 2>&1; then FLATPAK=1; DIR="$HOME/.var/app/$APP/.thunderbird/betterbird-minimal-demo"
 else FLATPAK=; DIR="$REPO/demo/profile"; fi
-PIDFILE="$REPO/demo/demo.pid"
+# One demo per app: APP=org.mozilla.thunderbird scripts/demo.sh runs a Thunderbird demo next to the Betterbird one
+SUFFIX=; [[ "$APP" != "eu.betterbird.Betterbird" ]] && SUFFIX="-${APP##*.}"
+PIDFILE="$REPO/demo/demo$SUFFIX.pid"
 
 # The app process sits below one or two bwrap processes; walk down to it
 app_pid() {
@@ -34,7 +36,7 @@ LOCAL_DIR="$REPO/demo/local" FORCE_XULSTORE=1 "$REPO/scripts/install.sh" "$DIR"
 # Seed the add-on's avatar editor (needs an absolute path, so it is appended here)
 echo "user_pref(\"extensions.minimalcards.seedFile\", \"$DIR/seed.json\");" >> "$DIR/user.js"
 # Fresh profile: start offline so nothing is ever contacted
-LOG="$REPO/demo/betterbird-demo.log"
+LOG="$REPO/demo/betterbird-demo$SUFFIX.log"
 if [[ -n "$FLATPAK" ]]; then setsid flatpak run "$APP" --no-remote --profile "$DIR" >"$LOG" 2>&1 &
 else setsid betterbird --no-remote --profile "$DIR" >"$LOG" 2>&1 & fi
 echo $! > "$PIDFILE"

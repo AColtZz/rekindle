@@ -28,6 +28,14 @@ if [[ -z "${SKIP_CONV:-}" ]]; then
   mv "$STAGE/README.md" "$STAGE/README-conversations.md" 2>/dev/null || true
 fi
 cp -r "$REPO/addon/." "$STAGE/"
+# Theme: theme/*.css become one sheet the add-on registers while it runs (no userChrome.css needed).
+# Scoped to the app's own pages, so message bodies and the compose editor are never touched.
+mkdir -p "$STAGE/theme"
+{ echo '/* Rekindle theme, built from theme/userChrome.css + theme/in-content.css by scripts/build-addon.sh */'
+  echo '@-moz-document url-prefix("chrome://"), url-prefix("about:3pane"), url-prefix("about:message"),'
+  echo '  url-prefix("about:preferences"), url-prefix("about:addressbook"), url-prefix("about:accountsettings") {'
+  cat "$REPO/theme/userChrome.css"; echo; cat "$REPO/theme/in-content.css"
+  echo '}'; } > "$STAGE/theme/rekindle.css"
 if [[ -n "${SKIP_CONV:-}" ]]; then
   # Without the conversation part, drop its manifest entries so the add-on still loads
   python3 - "$STAGE/manifest.json" <<'PY'

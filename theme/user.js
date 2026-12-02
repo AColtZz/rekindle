@@ -1,11 +1,12 @@
-// Betterbird — user.js (applied on every startup, overrides prefs.js)
+// Rekindle — user.js for script installs (scripts/install.sh, install.ps1); the add-on leaves this one alone.
+// Applied on every startup, overrides prefs.js.
 // Only switches the theme and add-on technically need. Layout preferences (cards view, sorting,
 // rows, …) are NOT here: the add-on sets them once on a fresh profile and never again, so what
 // you choose in Betterbird's own settings stays.
 // Repo: theme/user.js  (personal prefs go in local/user.local.js)
 // Remove a line here AND the matching line in prefs.js to revert it.
 
-// --- Enable userChrome.css ---
+// --- Personal userChrome.css files of your own (Rekindle itself does not need it) ---
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 
 // --- Search index: the conversation view finds the mails of a thread through it ---

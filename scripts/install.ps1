@@ -1,10 +1,11 @@
 # Install Rekindle (formerly Betterbird Minimal) into a Betterbird/Thunderbird profile on Windows.
 # Windows counterpart of scripts/install.sh. Needs only Windows PowerShell 5.1 (built in).
-#   theme\userChrome.css + theme\in-content.css + local\userChrome.local.css -> <profile>\chrome\userChrome.css
-#   theme\in-content.css                                                     -> <profile>\chrome\userContent.css
-#   theme\user.js + local\user.local.js                                      -> <profile>\user.js
-#   addon\  (zipped)                                                          -> <profile>\extensions\acoltzz@rekindle.xpi
-#   toolbar layout, hidden menu bar, folder modes, header layout              -> <profile>\xulstore.json
+# Since 1.1.0 the theme is part of the add-on, so this is optional: installing rekindle.xpi through
+# Add-ons Manager > gear > Install Add-on From File does the same. The script sideloads it instead:
+#   rekindle.xpi (theme included)          -> <profile>\extensions\acoltzz@rekindle.xpi
+#   local\userChrome.local.css (optional)  -> <profile>\chrome\rekindle-local.css
+#   theme\user.js + local\user.local.js    -> <profile>\user.js  (sideload + personal prefs)
+# Theme copies from older installs (chrome\userChrome.css, userContent.css) are moved aside by the add-on.
 #
 # Usage (from the repo folder, Betterbird closed):
 #   powershell -ExecutionPolicy Bypass -File scripts\install.ps1
@@ -76,21 +77,19 @@ if ($py) {
     Write-Host 'python not found: original-state snapshot skipped (backups in backup\ still made)'
 }
 
-# Back up the files about to be replaced
+# Back up user.js, which is about to be replaced
 $stamp  = Get-Date -Format 'yyyyMMdd-HHmmss'
 $chrome = Join-Path $ProfileDir 'chrome'
 $backup = Join-Path $Repo 'backup'
 New-Item -ItemType Directory -Force -Path $chrome, $backup | Out-Null
-foreach ($f in @('chrome\userChrome.css', 'chrome\userContent.css', 'user.js')) {
-    $src = Join-Path $ProfileDir $f
-    if (Test-Path $src) { Copy-Item $src (Join-Path $backup ("{0}.{1}" -f (Split-Path $f -Leaf), $stamp)) }
-}
+$userJs = Join-Path $ProfileDir 'user.js'
+if (Test-Path $userJs) { Copy-Item $userJs (Join-Path $backup ("user.js.{0}" -f $stamp)) }
 
 $nl = "`n"
-$inContent = Read-Text (Join-Path $Repo 'theme\in-content.css')
-Write-Text (Join-Path $chrome 'userChrome.css') ((Read-Text (Join-Path $Repo 'theme\userChrome.css')) + $nl + $inContent + $nl + (Read-Text (Join-Path $LocalDir 'userChrome.local.css')))
-Write-Text (Join-Path $chrome 'userContent.css') $inContent
-Write-Text (Join-Path $ProfileDir 'user.js') ((Read-Text (Join-Path $Repo 'theme\user.js')) + $nl + (Read-Text (Join-Path $LocalDir 'user.local.js')))
+$localCss = Join-Path $LocalDir 'userChrome.local.css'
+$profileLocal = Join-Path $chrome 'rekindle-local.css'
+if (Test-Path $localCss) { Copy-Item $localCss $profileLocal -Force } elseif (Test-Path $profileLocal) { Remove-Item $profileLocal -Force }
+Write-Text $userJs ((Read-Text (Join-Path $Repo 'theme\user.js')) + $nl + (Read-Text (Join-Path $LocalDir 'user.local.js')))
 
 # Add-on: the ready-built rekindle.xpi from the release zip; without it (a git checkout) zip addon\ into dist\rekindle.xpi. Sideloaded (enabled via extensions.autoDisableScopes in user.js).
 # Built by hand instead of Compress-Archive: entry names must use forward slashes.
@@ -113,6 +112,12 @@ if (Test-Path $bundled) {
             $name = $_.FullName.Substring($root.Length) -replace '\\', '/'
             [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, $name, 'Optimal')
         }
+        # the theme sheet, as scripts/build-addon.sh builds it
+        $sheet = '@-moz-document url-prefix("chrome://"), url-prefix("about:3pane"), url-prefix("about:message"), url-prefix("about:preferences"), url-prefix("about:addressbook"), url-prefix("about:accountsettings") {' + $nl +
+            (Read-Text (Join-Path $Repo 'theme\userChrome.css')) + $nl + (Read-Text (Join-Path $Repo 'theme\in-content.css')) + $nl + '}'
+        $entry = $zip.CreateEntry('theme/rekindle.css', 'Optimal')
+        $w = New-Object System.IO.StreamWriter($entry.Open(), (New-Object System.Text.UTF8Encoding($false)))
+        try { $w.Write($sheet) } finally { $w.Dispose() }
     } finally { $zip.Dispose() }
     $ext = Join-Path $ProfileDir 'extensions'
     New-Item -ItemType Directory -Force -Path $ext | Out-Null
@@ -123,28 +128,4 @@ $old = Join-Path $ext 'cards@betterbird-minimal.xpi'
 if (Test-Path $old) { Remove-Item $old -Force }
 Write-Host "installed into $ProfileDir"
 
-# Toolbar layout + hidden menu bar live in xulstore.json (same values as install.sh)
-$storePath = Join-Path $ProfileDir 'xulstore.json'
-$store = if (Test-Path $storePath) { (Read-Text $storePath) | ConvertFrom-Json } else { New-Object PSObject }
-function Get-Child($obj, [string]$key) {
-    if (-not ($obj.PSObject.Properties.Name -contains $key)) {
-        $obj | Add-Member -NotePropertyName $key -NotePropertyValue (New-Object PSObject)
-    }
-    return $obj.$key
-}
-function Set-Value($obj, [string]$key, $value) {
-    if ($obj.PSObject.Properties.Name -contains $key) { $obj.$key = $value }
-    else { $obj | Add-Member -NotePropertyName $key -NotePropertyValue $value }
-}
-$win = Get-Child $store 'chrome://messenger/content/messenger.xhtml'
-Set-Value (Get-Child $win 'unifiedToolbar') 'state' '{"mail": ["write-message", "get-messages", "spacer", "search-bar", "spacer", "archive", "delete"]}'
-Set-Value (Get-Child $win 'toolbar-menubar') 'autohide' 'true'
-# Folder pane: all folders + tags ("Labels" section)
-$tree = Get-Child $win 'folderTree'
-$mode = if ($tree.mode) { $tree.mode } else { 'all' }
-if (-not (($mode -split ',') -contains 'tags')) { Set-Value $tree 'mode' "$mode,tags" }
-# Message header: icon-only buttons, sender avatar, large subject, no "From:/To:" labels
-Set-Value (Get-Child $win 'messageHeader') 'layout' '{"buttonStyle": "only-icons", "showAvatar": true, "showBigAvatar": false, "subjectLarge": true, "hideLabels": true, "showFullAddress": false}'
-Write-Text $storePath ($store | ConvertTo-Json -Depth 10)
-Write-Host 'toolbar layout and menu-bar autohide written'
-Write-Host 'start Betterbird to see the theme'
+Write-Host 'start Betterbird: the add-on brings the theme and sets the window layout once'

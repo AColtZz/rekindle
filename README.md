@@ -6,6 +6,8 @@ Free and open source. No account, no tracking, nothing leaves your machine unles
 
 https://github.com/user-attachments/assets/a6e202ba-4b73-4581-aa1c-15618e65805d
 
+<sub>Music: [Andrii Hroza](https://pixabay.com/users/gr0za-54059129/) from [Pixabay](https://pixabay.com/music/)</sub>
+
 > **Built with AI.** Rekindle is written largely with [Claude](https://claude.ai) (Anthropic), directed, tested and reviewed by its maintainer. Commits made with Claude say so in a `Co-Authored-By` line.
 
 ![Rekindle: card list with an open thread and the conversation reader](screenshots/overview.png)
@@ -49,51 +51,41 @@ Screenshots and the [20-second promo video](screenshots/rekindle-promo.mp4) are 
 
 ## Install
 
-### Linux
+1. Download `rekindle-<version>.xpi` from the [latest release](https://github.com/AColtZz/rekindle/releases/latest).
+2. In Betterbird: *≡ → Add-ons and Themes → gear icon → Install Add-on From File*, pick the file, click *Add*.
+3. Restart Betterbird once. The look and the features work right away; the starting window layout (toolbar buttons, menu bar on `Alt`, Tags in the folder pane) is set at the next start, and only where you have not changed it yourself.
+
+That is all: the theme is part of the add-on, no scripts or `userChrome.css` needed. Linux and Windows alike.
+
+Personal CSS rules go in `chrome/rekindle-local.css` inside your profile folder (*Help → Troubleshooting Information → Profile Folder*); Rekindle loads it after its own theme.
+
+### Updates
+
+Rekindle updates itself, theme included: Betterbird checks this repo's `updates.json` about once a day (*Add-ons → gear → Check for Updates* does it at once).
+
+### Coming from an older version
+
+- **Rekindle 1.0.x, installed with the scripts:** those copied the theme into `chrome/userChrome.css` and `chrome/userContent.css`. Rekindle 1.1 moves those copies aside by itself (renamed to `*.rekindle-old-<date>`) and keeps any personal part as `rekindle-local.css`. One more restart and they are gone. Files of your own are left alone.
+- **"Betterbird Minimal"** (the old name) has a different add-on ID, so Betterbird sees Rekindle as a new add-on with empty settings:
+  1. In the old add-on: *Backup → Export JSON* (0.14.0 or later exports everything).
+  2. Install Rekindle as above, then remove *Betterbird Minimal* in the Add-ons Manager.
+  3. In Rekindle: *Backup → Import JSON*.
+
+### From source (development)
 
 ```sh
 git clone https://github.com/AColtZz/rekindle.git
 cd rekindle
-scripts/restart.sh          # quits Betterbird, installs theme + add-on, starts it again
+scripts/restart.sh          # quits Betterbird, builds and sideloads the add-on, starts it again
 ```
 
-`scripts/install.sh` finds the profile itself (Flatpak or native Betterbird or Thunderbird) and backs up the files it replaces into `backup/`. Pass a profile path to choose one. Building the add-on needs [Node.js](https://nodejs.org/) once (for the reader part).
-
-Optional personal settings go in `local/` (git-ignored): copy the templates from `examples/`.
-
-### Windows
-
-1. Download `rekindle-windows.zip` from the [latest release](https://github.com/AColtZz/rekindle/releases/latest) and unzip it.
-2. Quit Betterbird (*File → Exit*).
-3. In PowerShell, in the unzipped folder:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\install.ps1
-   ```
-
-It looks for the profile in `%APPDATA%\Betterbird`, then `%APPDATA%\Thunderbird`; `-ProfileDir "C:\path"` picks one, `-PrintProfile` shows which it would use. `-ExecutionPolicy Bypass` applies to this one run only.
-
-### Updates
-
-The add-on updates itself: Betterbird checks this repo's `updates.json` about once a day (*Add-ons → gear → Check for Updates* does it at once). The theme (CSS, `user.js`) is not part of the add-on: after a `git pull`, run `scripts/restart.sh` again (on Windows: a new zip and `install.ps1`).
-
-### Coming from "Betterbird Minimal"
-
-This project used to be called Betterbird Minimal. The add-on has a new ID, so Betterbird sees it as a new add-on and starts with empty storage:
-
-1. In the old add-on: *Backup → Export JSON* (version 0.14.0 or later exports everything).
-2. Install Rekindle as above; the installer removes the old add-on.
-3. In Rekindle: *Backup → Import JSON*.
+Building needs [Node.js](https://nodejs.org/) once (for the reader part). `scripts/install.sh` finds the profile itself (Flatpak or native Betterbird or Thunderbird); pass a path to choose one. Optional personal settings go in `local/` (git-ignored, templates in `examples/`). On Windows, `rekindle-windows.zip` from the release plus `scripts\install.ps1` does the same without git or Node.
 
 ## Turning it off
 
-```sh
-scripts/toggle.sh off         # back to stock Betterbird (add-on stays, idle)
-scripts/toggle.sh on          # everything back as it was
-scripts/toggle.sh status
-scripts/toggle.sh uninstall   # off, and remove the add-on too
-```
+*Add-ons Manager → Rekindle → Disable*: the theme and every feature go away at once, without a restart; *Enable* brings them back. *Remove* uninstalls it (export your settings first under *Backup* if you may come back). The window layout it set once (toolbar buttons and so on) stays as it is; change it with *Customize* like any other layout.
 
-The first install records how the profile looked before (prefs, toolbar and window layout, your own `userChrome.css`/`userContent.css`/`user.js`); *off* puts that back. On Windows: restore the files from `backup\` and remove `extensions\acoltzz@rekindle.xpi` from the profile.
+For a development profile, `scripts/toggle.sh off|on|status|uninstall` also puts back the prefs and window state recorded before the first scripted install.
 
 ## Details
 
@@ -123,7 +115,7 @@ Right-click a folder or account → *Hide*, or tick it under *Mailboxes*. Useful
 
 | path | what |
 |---|---|
-| `theme/` | `userChrome.css` (one commented section per area), `in-content.css` (Settings, Address Book, dialogs), `user.js` |
+| `theme/` | the look: `userChrome.css` (one commented section per area) and `in-content.css` (Settings, Address Book, dialogs), built into the add-on as one sheet; `user.js` holds the prefs for script installs |
 | `addon/` | the MailExtension: `api/` (Experiment API, runs in the mail window), `background.js`, `options.*` (settings page), `content/cards.css` (list) |
 | `conversations/` | the reader: Thunderbird Conversations 4.3.18, changes marked `Betterbird Minimal:` (see `conversations/UPSTREAM.md`) |
 | `design/mockups/` | the HTML mockups the UI is built from |

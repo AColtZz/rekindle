@@ -23,6 +23,7 @@ var { MailServices } = ChromeUtils.importESModule("resource:///modules/MailServi
 var { NetUtil } = ChromeUtils.importESModule("resource://gre/modules/NetUtil.sys.mjs");
 var { MailNotificationManager } = ChromeUtils.importESModule("resource:///modules/MailNotificationManager.sys.mjs");
 var { AddrBookCard } = ChromeUtils.importESModule("resource:///modules/AddrBookCard.sys.mjs");
+var { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
 
 const LISTENER_ID = "acoltzz@rekindle";
 const STYLE_ID = "mc-style";
@@ -42,6 +43,7 @@ const DISPLAY_PREFS = {
   "mail.uifontsize": "int",                       // 0 = Betterbird's default
   "mail.threadpane.full_row_color": "bool",
   "mail.threadpane.use_correspondents": "bool",
+  "mail.tabs.drawInTitlebar": "bool",             // false: the system's own title bar
 };
 const LAYOUT_KEYS = ["chat", "calendar", "tasks", "spaces", "statusbar", "localfolders"];
 const ICON_TTL = 30 * 24 * 3600 * 1000;   // re-fetch a cached icon after 30 days
@@ -303,6 +305,40 @@ const ONCE_DEFAULTS = {
   "mail.addressDisplayFormat": 2,             // names only in the list (Settings > Reading & Display > Name only)
   "mail.fixed_width_messages": false,         // plain-text mails in the normal font, not a typewriter font
 };
+const UNDO_PREFS = "extensions.minimalcards.undo.prefs";
+const UNDO_LAYOUT = "extensions.minimalcards.undo.layout";
+
+/* Uninstall: take back what Rekindle changed in Betterbird itself, but only values that are still
+   exactly as Rekindle set them (anything the user changed since stays). Then drop Rekindle's own prefs. */
+function undoChanges() {
+  const P = Services.prefs, done = [];
+  try {
+    for (const [k, v] of Object.entries(JSON.parse(P.getStringPref(UNDO_PREFS, "{}")))) {
+      const now = typeof v === "boolean" ? P.getBoolPref(k, !v) : P.getIntPref(k, -1);
+      if (P.prefHasUserValue(k) && now === v) { P.clearUserPref(k); done.push(k); }
+    }
+  } catch (e) { log("undo prefs: " + e); }
+  try {
+    const W = "chrome://messenger/content/messenger.xhtml", xs = Services.xulStore;
+    for (const [id, attr, value] of JSON.parse(P.getStringPref(UNDO_LAYOUT, "[]"))) {
+      if (xs.hasValue(W, id, attr) && xs.getValue(W, id, attr) === value) { xs.removeValue(W, id, attr); done.push(id); }
+    }
+  } catch (e) { log("undo layout: " + e); }
+  if (P.getBoolPref("extensions.minimalcards.chatOff", false) && !P.getBoolPref("mail.chat.enabled", true)) { P.clearUserPref("mail.chat.enabled"); done.push("chat"); }
+  if (P.getBoolPref("extensions.minimalcards.convThreadOff", false)) { P.setBoolPref("mail.thread.conversation.enabled", true); done.push("conversation view"); }
+  // the old installers' user.js also kept add-on storage on uninstall; a removal should really remove
+  if (P.getBoolPref("extensions.minimalcards.fromUserJs", false)) {
+    for (const k of ["extensions.webextensions.keepStorageOnUninstall", "extensions.webextensions.keepUuidOnUninstall"]) {
+      if (P.prefHasUserValue(k)) { P.clearUserPref(k); done.push(k.split(".").pop()); }
+    }
+  }
+  // forget that these were applied: if the removal is undone in the Add-ons Manager, the next start sets them
+  // again where still free. Rekindle's other prefs (hidden folders, ...) stay, harmless, for an undo.
+  for (const k of [UNDO_PREFS, UNDO_LAYOUT, "extensions.minimalcards.defaultsApplied", "extensions.minimalcards.layoutApplied",
+    "extensions.minimalcards.chatOff", "extensions.minimalcards.convThreadOff", "extensions.minimalcards.fromUserJs"]) { try { P.clearUserPref(k); } catch (e) {} }
+  log("being removed: put back " + (done.join(", ") || "nothing"));
+}
+
 function applyOnceDefaults() {
   const FLAG = "extensions.minimalcards.defaultsApplied";
   if (Services.prefs.getBoolPref(FLAG, false)) return;
@@ -316,7 +352,92 @@ function applyOnceDefaults() {
     } catch (e) {}
   }
   Services.prefs.setBoolPref(FLAG, true);
+  Services.prefs.setStringPref(UNDO_PREFS, JSON.stringify(Object.fromEntries(set.map(k => [k, ONCE_DEFAULTS[k]]))));
   log("layout defaults applied once: " + (set.join(", ") || "none needed"));
+}
+
+/* Theme: theme/rekindle.css (built from theme/*.css) is registered as a user sheet while the add-on
+   runs, so installing the add-on is all it takes, and disabling or removing it in the Add-ons Manager
+   takes the look away at once. Personal rules can go in <profile>/chrome/rekindle-local.css.
+   Installs from before 1.1.0 copied the theme into chrome/userChrome.css + userContent.css; those
+   copies are moved aside once (they would double the theme and survive an uninstall). */
+const OLD_THEME_MARKERS = ["Betterbird — minimal theme", "Rekindle — in-content pages", "Betterbird Minimal", "Rekindle — minimal theme"];
+const themeSheets = {
+  uris: [],
+  sss: Cc["@mozilla.org/content/style-sheet-service;1"].getService(Ci.nsIStyleSheetService),
+  async load(extension) {
+    this.unload();
+    const add = uri => {
+      if (!this.sss.sheetRegistered(uri, this.sss.USER_SHEET)) this.sss.loadAndRegisterSheet(uri, this.sss.USER_SHEET);
+      this.uris.push(uri);
+    };
+    try { add(Services.io.newURI(extension.rootURI.resolve("theme/rekindle.css"))); }
+    catch (e) { log("theme not loaded: " + e); }
+    const local = PathUtils.join(PathUtils.profileDir, "chrome", "rekindle-local.css");
+    try { if (await IOUtils.exists(local)) add(Services.io.newURI(PathUtils.toFileURI(local))); }
+    catch (e) { log("rekindle-local.css not loaded: " + e); }
+  },
+  unload() {
+    for (const uri of this.uris) {
+      try { if (this.sss.sheetRegistered(uri, this.sss.USER_SHEET)) this.sss.unregisterSheet(uri, this.sss.USER_SHEET); } catch (e) {}
+    }
+    this.uris = [];
+  },
+  // Move theme copies written by the old install scripts out of the way (next start runs without them).
+  // A personal part appended after the theme is kept as chrome/rekindle-local.css.
+  async retireOldCopies() {
+    const dir = PathUtils.join(PathUtils.profileDir, "chrome");
+    const stamp = new Date().toISOString().slice(0, 10);
+    for (const name of ["userChrome.css", "userContent.css"]) {
+      const path = PathUtils.join(dir, name);
+      let text;
+      try { text = await IOUtils.readUTF8(path); } catch (e) { continue; }
+      const head = text.slice(0, 600);
+      if (!OLD_THEME_MARKERS.some(m => head.includes(m))) continue;     // the user's own file: leave it
+      if (name === "userChrome.css") {
+        const i = text.indexOf("/* Personal overrides");
+        const localPath = PathUtils.join(dir, "rekindle-local.css");
+        if (i >= 0 && !(await IOUtils.exists(localPath))) await IOUtils.writeUTF8(localPath, text.slice(i));
+      }
+      await IOUtils.move(path, PathUtils.join(dir, `${name}.rekindle-old-${stamp}`));
+      log(`moved the old theme copy ${name} aside (${name}.rekindle-old-${stamp})`);
+    }
+    // user.js written by the old installers: forces prefs back on every start. Its values are already in
+    // prefs.js, so moving it aside loses nothing; the prefs only Rekindle's old install needed are cleared.
+    const P = Services.prefs, userJs = PathUtils.join(PathUtils.profileDir, "user.js");
+    let js = null;
+    try { js = await IOUtils.readUTF8(userJs); } catch (e) {}
+    if (js && js.slice(0, 200).includes("Betterbird — user.js (applied on every startup")) {
+      await IOUtils.move(userJs, PathUtils.join(PathUtils.profileDir, `user.js.rekindle-old-${stamp}`));
+      if (P.getIntPref("extensions.autoDisableScopes", 15) === 14) P.clearUserPref("extensions.autoDisableScopes");
+      if (P.getBoolPref("browser.dom.window.dump.enabled", false)) P.clearUserPref("browser.dom.window.dump.enabled");
+      const ownCss = (await IOUtils.exists(PathUtils.join(dir, "userChrome.css"))) || (await IOUtils.exists(PathUtils.join(dir, "userContent.css")));
+      if (!ownCss && P.prefHasUserValue("toolkit.legacyUserProfileCustomizations.stylesheets")) P.clearUserPref("toolkit.legacyUserProfileCustomizations.stylesheets");
+      P.setBoolPref("extensions.minimalcards.fromUserJs", true);
+      log(`moved the old user.js aside (user.js.rekindle-old-${stamp})`);
+    }
+  },
+};
+
+/* Window layout Rekindle starts from, set once and only where the user has not chosen anything:
+   toolbar buttons, menu bar hidden until Alt, Tags in the folder pane, compact message header.
+   The toolbar is told right away; the rest takes effect from the next start. */
+function applyOnceLayout() {
+  const FLAG = "extensions.minimalcards.layoutApplied";
+  if (Services.prefs.getBoolPref(FLAG, false)) return;
+  const W = "chrome://messenger/content/messenger.xhtml", xs = Services.xulStore, set = [];
+  const undo = [];
+  const put = (id, attr, value) => { if (!xs.hasValue(W, id, attr)) { xs.setValue(W, id, attr, value); set.push(id); undo.push([id, attr, value]); } };
+  put("unifiedToolbar", "state", JSON.stringify({ mail: ["write-message", "get-messages", "spacer", "search-bar", "spacer", "archive", "delete", "ext-acoltzz@rekindle"] }));
+  put("toolbar-menubar", "autohide", "true");
+  put("folderTree", "mode", "all,tags");
+  put("messageHeader", "layout", JSON.stringify({ buttonStyle: "only-icons", showAvatar: true, showBigAvatar: false,
+    subjectLarge: true, hideLabels: true, showFullAddress: false }));
+  Services.prefs.setBoolPref(FLAG, true);
+  Services.prefs.setStringPref(UNDO_LAYOUT, JSON.stringify(undo));
+  // the toolbar picks up a new layout at once when told (Thunderbird 161 otherwise kept its defaults)
+  if (set.includes("unifiedToolbar")) Services.obs.notifyObservers(null, "unified-toolbar-state-change");
+  log("window layout applied once: " + (set.join(", ") || "none needed"));
 }
 
 /* Debug harness (demo profile only: pref extensions.minimalcards.debug). Polls the profile for
@@ -356,7 +477,7 @@ const debugHarness = {
       } else if (cmd.cmd === "eval") {
         const fn = new Function("win", "cw", "doc", "Services", "MailServices", "mc", `return (async () => { ${cmd.code} })();`);
         // mc: the add-on's own state, to switch settings in the demo without the settings page
-        const mc = { store: avatarStore, decorators: minimalCards.instance?.decorators, applyLayoutToDoc, applyLayoutToWindow,
+        const mc = { store: avatarStore, decorators: minimalCards.instance?.decorators, instance: minimalCards.instance, harness: debugHarness, themeSheets, applyLayoutToDoc, applyLayoutToWindow,
           setSettings: patch => { Object.assign(avatarStore.settings, patch);
             for (const [w] of minimalCards.instance.monitors) applyLayoutToWindow(w);
             for (const [c, d] of minimalCards.instance.decorators) { applyLayoutToDoc(c.document); d.expandAll(); d.applyRowHeight(); } } };
@@ -438,6 +559,7 @@ function applyLayoutToDoc(doc) {
   root.toggleAttribute("mc-preview", avatarStore.settings.listPreview !== false);
   applyQuickFilterAlways(doc);
   root.setAttribute("mc-replies", avatarStore.settings.repliesMode === "all" ? "all" : "card");
+  root.toggleAttribute("mc-dot-buttons", avatarStore.settings.windowButtons === "dots");
   applyCustomToDoc(doc);
   applyHiddenToDoc(doc);
 }
@@ -467,6 +589,7 @@ function applyChatPref() {
   const want = !avatarStore.layout.chat;
   if (Services.prefs.getBoolPref("mail.chat.enabled", true) !== want) {
     if (want) Services.prefs.clearUserPref("mail.chat.enabled"); else Services.prefs.setBoolPref("mail.chat.enabled", false);
+    Services.prefs.setBoolPref("extensions.minimalcards.chatOff", !want);
     log("mail.chat.enabled -> " + want + " (applies after restart)");
   }
 }
@@ -495,6 +618,22 @@ function installMuteHook() {
 function removeMuteHook() {
   const mgr = MailNotificationManager;
   if (mgr.__mcOrigNotify) { mgr._notifyNewMail = mgr.__mcOrigNotify; delete mgr.__mcOrigNotify; }
+}
+
+/* Remove every trace Rekindle left in a document: injected elements, mc-* attributes and classes,
+   --mc-* style properties. Used when the add-on is disabled, removed or updated. */
+const MC_NODES = ".mc-avatar, .mc-check, .mc-tags, .mc-thread, .mc-muted, .mc-toggle, .mc-more, .mc-preview, " +
+  ".mc-qf-overflow, .mc-pinned-head, .mc-pinned-list, #mc-pinned, #mc-pin, #mc-mute, #mc-noicons, #mc-hidefolder, #mc-hidden, #mc-appmenu";
+function scrubDoc(doc) {
+  if (!doc) return;
+  for (const el of doc.querySelectorAll(MC_NODES)) el.remove();
+  for (const el of doc.querySelectorAll("*")) {
+    for (const a of [...el.attributes]) if (a.name.startsWith("mc-") || a.name === "data-mc-pinned") el.removeAttribute(a.name);
+    if (el.classList?.length) el.classList.remove("mc-appear", "mc-vanish");
+    if (el.style && el.getAttribute("style")?.includes("--mc-")) {
+      for (const prop of [...el.style]) if (prop.startsWith("--mc-")) el.style.removeProperty(prop);
+    }
+  }
 }
 
 class PaneDecorator {
@@ -883,10 +1022,11 @@ class PaneDecorator {
         name._mcFold = true;
         name.setAttribute("role", "button");
         name.title = "Show or hide the tags";
-        name.addEventListener("click", e => {
+        name._mcFoldClick = e => {
           e.stopPropagation();
           Services.prefs.setBoolPref(PREF, !Services.prefs.getBoolPref(PREF, false));
-        });
+        };
+        name.addEventListener("click", name._mcFoldClick);
       }
     };
     this.tagObserver = { observe: () => win.setTimeout(apply, 50) };
@@ -952,6 +1092,7 @@ class PaneDecorator {
     const cc = win.commandController;
     if (cc && !cc.__mcWrapped) {
       const orig = cc.doCommand;
+      cc.__mcOrig = orig;
       cc.doCommand = function (command, ...args) {
         if (SUPPRESS_AFTER.includes(command) && isJunkFolder(win.gDBView?.hdrForFirstSelectedMessage?.folder || win.gFolder)) { win.__mcSuppressUntil = Date.now() + 1500; log("junk: " + command + ", next message not opened"); }
         return orig.call(this, command, ...args);
@@ -980,6 +1121,7 @@ class PaneDecorator {
       const mcc = mw?.commandController;
       if (!mcc || mcc.__mcWrapped) return;
       const o = mcc.doCommand;
+      mcc.__mcOrig = o;
       mcc.doCommand = function (command, ...args) {
         if (SUPPRESS_AFTER.includes(command) && isJunkFolder(win.gDBView?.hdrForFirstSelectedMessage?.folder || win.gFolder)) { win.__mcSuppressUntil = Date.now() + 1500; log("junk (message pane): " + command + ", next message not opened"); }
         return o.call(this, command, ...args);
@@ -988,6 +1130,7 @@ class PaneDecorator {
     };
     wrapMsg();
     mb?.addEventListener("load", wrapMsg, true);
+    this.msgBrowser = mb; this.wrapMsg = wrapMsg;
   }
 
   /* The person shown on a card: the author, or the recipient in Sent-like folders.
@@ -1349,8 +1492,22 @@ class PaneDecorator {
     this.doc.getElementById("mc-pin")?.remove();
     this.doc.getElementById("mc-pinned")?.remove();
     this.doc.getElementById(STYLE_ID)?.remove();
-    for (const el of this.doc.querySelectorAll(".mc-avatar, .mc-check, .mc-tags, .mc-thread, .mc-muted")) el.remove();
-    for (const tr of this.doc.querySelectorAll("tr[data-mc-pinned]")) delete tr.dataset.mcPinned;
+    // hooks into Betterbird's own code: put the originals back
+    for (const c of [this.win.commandController, this.msgBrowser?.contentWindow?.commandController]) {
+      if (c?.__mcWrapped && c.__mcOrig) { c.doCommand = c.__mcOrig; delete c.__mcOrig; delete c.__mcWrapped; }
+    }
+    if (this.wrapMsg) this.msgBrowser?.removeEventListener("load", this.wrapMsg, true);
+    if (this.win.__mcOnSelect) { this.win.threadTree?.removeEventListener("select", this.win.__mcOnSelect); delete this.win.__mcOnSelect; }
+    delete this.win.__mcSuppressUntil;
+    const bar = this.doc.getElementById("quick-filter-bar");
+    if (bar?._mcAlways) { bar._mcAlways.disconnect(); delete bar._mcAlways; }
+    for (const name of this.doc.querySelectorAll(".mode-name")) {
+      if (name._mcFoldClick) { name.removeEventListener("click", name._mcFoldClick); delete name._mcFoldClick; delete name._mcFold; name.removeAttribute("role"); name.removeAttribute("title"); }
+    }
+    scrubDoc(this.doc);
+    // stock row height and a fresh render of the list
+    try { tp?.densityChange?.(); } catch (e) {}
+    try { tp?.updateThreadItemSize?.(); this.win.threadTree?.invalidate?.(); } catch (e) {}
   }
 }
 
@@ -1574,6 +1731,7 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
     minimalCards.instance = this;
     this.decorators = new Map(); // about:3pane window -> PaneDecorator
     this.monitors = new Map();   // messenger window -> tab monitor
+    this.retryTimers = new Map(); // pending "decorate this tab once it has loaded" timers -> window
     this.abObserver = { observe: () => this.invalidate("address book changed") };
   }
 
@@ -1612,6 +1770,16 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
           // runs once: a second call registered a second window listener and decorator, and the two
           // fought over the page (settings applied by one, undone by the other)
           if (api.started) { log("start: already running"); return; }
+          // Only one copy may run: after an in-place update a second instance of this API can start next to the
+          // first one (each in its own scope), and the two would decorate the same window. The observer service
+          // is shared by all scopes, so each copy announces itself and every other copy stops.
+          api.token = Math.random().toString(36).slice(2);
+          api.otherStarted = { observe: (s, t, data) => { if (data !== api.token && api.started) { log("another copy started: stopping this one"); api.onShutdown(false); } } };
+          Services.obs.notifyObservers(null, "rekindle-started", api.token);
+          Services.obs.addObserver(api.otherStarted, "rekindle-started");
+          // Removal: the Add-ons Manager says so while Rekindle still runs (experiments get no uninstall call)
+          api.addonListener = { onUninstalling: addon => { if (addon.id === LISTENER_ID) undoChanges(); } };
+          AddonManager.addAddonListener(api.addonListener);
           api.started = true;
           try {
             const css = await readText(context.extension.rootURI.resolve("content/cards.css"));
@@ -1629,6 +1797,9 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
             for (const t of AB_TOPICS) Services.obs.addObserver(api.abObserver, t);
             installMuteHook();
             applyOnceDefaults();
+            applyOnceLayout();
+            await themeSheets.retireOldCopies().catch(e => log("old theme copies: " + e));
+            await themeSheets.load(context.extension);
             debugHarness.start();
             remoteSync.start();
             contactMover.start();
@@ -1673,13 +1844,14 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
             checkboxes: !!s.checkboxes, conversations: !!s.conversations,
             repliesMode: s.repliesMode === "all" ? "all" : "card", autoOpen: s.autoOpen !== false,
             senderFull: s.senderFull === true,
+            windowButtons: s.windowButtons === "dots" ? "dots" : "system",   // the system's own buttons unless dots are picked
             listPreview: s.listPreview !== false,   // one line of the mail's text under each card
             quickFilterAlways: s.quickFilterAlways === true,
             custom: s.custom && typeof s.custom === "object" ? s.custom : {},
             cardSpacing: Number.isFinite(Number(s.cardSpacing)) && s.cardSpacing !== "" && s.cardSpacing !== undefined ? Number(s.cardSpacing) : 12 };
           if (api.started) contactMover.schedule(500);
           // The thread view is Conversations (built in); Betterbird's own experimental view stays off
-          try { if (Services.prefs.getBoolPref("mail.thread.conversation.enabled", false)) Services.prefs.setBoolPref("mail.thread.conversation.enabled", false); } catch (e) {}
+          try { if (Services.prefs.getBoolPref("mail.thread.conversation.enabled", false)) { Services.prefs.setBoolPref("mail.thread.conversation.enabled", false); Services.prefs.setBoolPref("extensions.minimalcards.convThreadOff", true); } } catch (e) {}
           // main window too (Spaces bar, menus): it was updated above, before these settings were read
           if (api.started) for (const [win] of api.monitors) applyCustomToDoc(win.document);
           if (api.started) for (const [cw, d] of api.decorators) {
@@ -1828,6 +2000,7 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
       if (tab.mode?.name !== "mail3PaneTab" || !tab.chromeBrowser) return;
       const browser = tab.chromeBrowser;
       const tryDecorate = () => {
+        if (!this.started) return true;            // stopped meanwhile: give up, decorate nothing
         const cw = browser.contentWindow;
         if (!cw || !cw.document?.getElementById("threadTree") || !cw.threadTree?.table?.body) return false;
         if (this.decorators.has(cw)) return true;
@@ -1837,7 +2010,8 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
       };
       if (!tryDecorate()) {
         let tries = 0;
-        const timer = win.setInterval(() => { if (tryDecorate() || ++tries > 50) win.clearInterval(timer); }, 200);
+        const timer = win.setInterval(() => { if (tryDecorate() || ++tries > 50) { win.clearInterval(timer); this.retryTimers.delete(timer); } }, 200);
+        this.retryTimers.set(timer, win);
       }
     };
     for (const tab of tabmail.tabInfo) handle(tab);
@@ -1852,6 +2026,7 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
 
   detachWindow(win) {
     win.document.getElementById("mc-appmenu")?.remove();
+    scrubDoc(win.document);
     if (this.menuSheet) { try { win.windowUtils.removeSheetUsingURIString(this.menuSheet, win.windowUtils.AUTHOR_SHEET); } catch (e) {} }
     for (const k of LAYOUT_KEYS) win.document.documentElement?.removeAttribute("mc-hide-" + k);
     const tabmail = win.document.getElementById("tabmail");
@@ -1862,6 +2037,10 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
 
   onShutdown(isAppShutdown) {
     if (isAppShutdown) return;
+    themeSheets.unload();                 // disabled, removed or updated: the look goes with it
+    this.started = false;                 // first, so nothing pending starts decorating again
+    for (const [timer, win] of this.retryTimers) { try { win.clearInterval(timer); } catch (e) {} }
+    this.retryTimers.clear();
     ExtensionSupport.unregisterWindowListener(LISTENER_ID);
     for (const t of AB_TOPICS) { try { Services.obs.removeObserver(this.abObserver, t); } catch (e) {} }
     for (const [win] of this.monitors) this.detachWindow(win);
@@ -1875,6 +2054,9 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
     avatarStore.iconListeners.clear();
     avatarStore.saveListeners.clear();
     avatarStore.fetching.clear();
+    this.started = false;
+    if (this.otherStarted) { try { Services.obs.removeObserver(this.otherStarted, "rekindle-started"); } catch (e) {} this.otherStarted = null; }
+    if (this.addonListener) { try { AddonManager.removeAddonListener(this.addonListener); } catch (e) {} this.addonListener = null; }
     log("stopped");
   }
 };

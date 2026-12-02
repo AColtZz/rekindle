@@ -255,14 +255,15 @@
   opacity: 0.8 !important;
 }
 
-/* Window buttons as macOS-style dots; glyph appears on hover */
-.titlebar-button {
+/* Window buttons as macOS-style dots, glyph on hover: only when picked in Settings > Customize >
+   Window buttons (root attribute mc-dot-buttons). The default is the system's own buttons. */
+:root[mc-dot-buttons] .titlebar-button {
   --titlebar-button-size: 14px !important;
   --titlebar-button-spacing: 5px !important;
   margin-inline: 2px !important;
 }
 
-.titlebar-button > .toolbarbutton-icon {
+:root[mc-dot-buttons] .titlebar-button > .toolbarbutton-icon {
   background-image: none !important;
   border-radius: 50% !important;
   inline-size: 13px !important;
@@ -270,16 +271,16 @@
   border: 0.5px solid light-dark(rgba(0, 0, 0, 0.2), rgba(255, 255, 255, 0.12)) !important;
 }
 
-.titlebar-close > .toolbarbutton-icon { background-color: #ff5f57 !important; }
-.titlebar-min > .toolbarbutton-icon { background-color: #febc2e !important; }
-.titlebar-max > .toolbarbutton-icon,
-.titlebar-restore > .toolbarbutton-icon { background-color: #28c840 !important; }
+:root[mc-dot-buttons] .titlebar-close > .toolbarbutton-icon { background-color: #ff5f57 !important; }
+:root[mc-dot-buttons] .titlebar-min > .toolbarbutton-icon { background-color: #febc2e !important; }
+:root[mc-dot-buttons] .titlebar-max > .toolbarbutton-icon,
+:root[mc-dot-buttons] .titlebar-restore > .toolbarbutton-icon { background-color: #28c840 !important; }
 
-.titlebar-button:-moz-window-inactive > .toolbarbutton-icon {
+:root[mc-dot-buttons] .titlebar-button:-moz-window-inactive > .toolbarbutton-icon {
   background-color: var(--layout-background-4) !important;
 }
 
-.titlebar-buttonbox:hover .titlebar-button > .toolbarbutton-icon {
+:root[mc-dot-buttons] .titlebar-buttonbox:hover .titlebar-button > .toolbarbutton-icon {
   background-image: var(--toolbarbutton-icon-image, none) !important;
   background-size: 8px !important;
   stroke: rgba(0, 0, 0, 0.6) !important;

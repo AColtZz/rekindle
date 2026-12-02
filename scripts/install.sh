@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Install the theme into a Betterbird/Thunderbird profile.
-#   theme/userChrome.css + local/userChrome.local.css  ->  <profile>/chrome/userChrome.css
-#   theme/user.js        + local/user.local.js         ->  <profile>/user.js
-# Both files are read at startup; restart the client afterwards (scripts/restart.sh).
+# Install Rekindle into a Betterbird/Thunderbird profile (for development; users install the .xpi).
+#   the add-on (theme included: it loads theme/*.css itself)  ->  <profile>/extensions/acoltzz@rekindle.xpi
+#   local/userChrome.local.css (optional)                     ->  <profile>/chrome/rekindle-local.css
+#   theme/user.js + local/user.local.js                       ->  <profile>/user.js  (sideload + personal prefs)
+# Read at startup; restart the client afterwards (scripts/restart.sh).
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LOCAL_DIR="${LOCAL_DIR:-$REPO/local}"      # personal overrides; scripts/demo.sh points this at demo/local
@@ -32,12 +33,10 @@ python3 "$REPO/scripts/profile_state.py" snapshot "$PROFILE" "$REPO"
 
 stamp=$(date +%Y%m%d-%H%M%S)
 install -d "$PROFILE/chrome" "$REPO/backup"
-for f in chrome/userChrome.css chrome/userContent.css user.js; do
-  [[ -f "$PROFILE/$f" ]] && cp "$PROFILE/$f" "$REPO/backup/$(basename "$f").$stamp" || true
-done
-
-{ cat "$REPO/theme/userChrome.css"; echo; cat "$REPO/theme/in-content.css"; echo; [[ -f "$LOCAL_DIR/userChrome.local.css" ]] && cat "$LOCAL_DIR/userChrome.local.css"; } > "$PROFILE/chrome/userChrome.css"
-cp "$REPO/theme/in-content.css" "$PROFILE/chrome/userContent.css"
+[[ -f "$PROFILE/user.js" ]] && cp "$PROFILE/user.js" "$REPO/backup/user.js.$stamp"
+# The theme lives in the add-on now; theme copies from older installs are moved aside by the add-on itself
+if [[ -f "$LOCAL_DIR/userChrome.local.css" ]]; then cp "$LOCAL_DIR/userChrome.local.css" "$PROFILE/chrome/rekindle-local.css"
+else rm -f "$PROFILE/chrome/rekindle-local.css"; fi
 { cat "$REPO/theme/user.js";        echo; [[ -f "$LOCAL_DIR/user.local.js" ]]        && cat "$LOCAL_DIR/user.local.js"; }        > "$PROFILE/user.js"
 # Add-on: build and sideload (enabled automatically via extensions.autoDisableScopes in user.js)
 if [[ -d "$REPO/addon" ]]; then
@@ -47,28 +46,3 @@ if [[ -d "$REPO/addon" ]]; then
   rm -f "$PROFILE/extensions/cards@betterbird-minimal.xpi"   # the add-on before its rename to Rekindle
 fi
 echo "installed into $PROFILE"
-
-# Toolbar layout + hidden menu bar live in xulstore.json, which the client rewrites on exit.
-if [[ -z "${FORCE_XULSTORE:-}" ]] && pgrep -f 'lib/(betterbird|thunderbird)/[bt]' >/dev/null; then
-  echo "client is running: toolbar layout not written (run scripts/restart.sh to do everything in one go)"
-  exit 0
-fi
-python3 - "$PROFILE/xulstore.json" <<'PY'
-import json, sys
-path = sys.argv[1]
-try: store = json.load(open(path))
-except FileNotFoundError: store = {}
-win = store.setdefault("chrome://messenger/content/messenger.xhtml", {})
-win.setdefault("unifiedToolbar", {})["state"] = json.dumps({"mail": [
-    "write-message", "get-messages", "spacer", "search-bar", "spacer", "archive", "delete"]})
-win.setdefault("toolbar-menubar", {})["autohide"] = "true"
-# Folder pane: all folders + tags ("Labels" section)
-mode = win.setdefault("folderTree", {}).get("mode", "all")
-if "tags" not in mode.split(","): win["folderTree"]["mode"] = mode + ",tags"
-# Message header: icon-only buttons, sender avatar, large subject, no "From:/To:" labels
-win.setdefault("messageHeader", {})["layout"] = json.dumps({
-    "buttonStyle": "only-icons", "showAvatar": True, "showBigAvatar": False,
-    "subjectLarge": True, "hideLabels": True, "showFullAddress": False})
-json.dump(store, open(path, "w"), indent=2)
-print("toolbar layout and menu-bar autohide written")
-PY

@@ -9,7 +9,8 @@ set only in demo/local/user.local.js).
 """
 import json, os, sys, time
 
-PROFILE = os.path.expanduser("~/.var/app/eu.betterbird.Betterbird/.thunderbird/betterbird-minimal-demo")
+# DEMO_APP=org.mozilla.thunderbird drives the Thunderbird demo instead (scripts/demo.sh with the same APP)
+PROFILE = os.path.expanduser(f"~/.var/app/{os.environ.get('DEMO_APP', 'eu.betterbird.Betterbird')}/.thunderbird/betterbird-minimal-demo")
 if not os.path.isdir(PROFILE):
     PROFILE = os.path.join(os.path.dirname(__file__), "..", "demo", "profile")
 OUT = os.path.join(PROFILE, "mc-out")

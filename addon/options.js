@@ -222,6 +222,7 @@ function renderSettings() {
   $("quickFilterAlways").checked = !!settings.quickFilterAlways;
   $("senderFull").checked = settings.senderFull === true;
   setSeg($("repliesMode"), settings.repliesMode === "all" ? "all" : "card");
+  setSeg($("winButtons"), settings.windowButtons === "dots" ? "dots" : "system");
   $("cardSpacing").value = settings.cardSpacing ?? 12;
   $("cardSpacingOut").textContent = ($("cardSpacing").value) + "px";
   if (typeof renderResets === "function") renderResets();
@@ -246,6 +247,10 @@ $("restartApp").addEventListener("click", restartNow);
 for (const id of ["checkboxes", "autoOpen", "listPreview", "quickFilterAlways", "senderFull"]) {
   $(id).addEventListener("change", async () => { settings[id] = $(id).checked; await saveSettings(); });
 }
+$("winButtons").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-v]"); if (!b) return;
+  setSeg($("winButtons"), b.dataset.v); settings.windowButtons = b.dataset.v; await saveSettings();
+});
 $("repliesMode").addEventListener("click", async e => {
   const b = e.target.closest("button[data-v]"); if (!b || b.disabled) return;
   setSeg($("repliesMode"), b.dataset.v); settings.repliesMode = b.dataset.v; await saveSettings();
