@@ -64,7 +64,6 @@ Everything else (avatars, pins, settings) stays in Thunderbird's own storage on 
 - **Permissions.** `messages*`, `accountsRead`, `addressBooks`, `tabs`, `storage` are used by the reader and the settings page. Host access is optional (see the privacy policy).
 - **Linter warnings.** Expected ones:
   - "… is not supported" and "Invalid permissions" (about 125): Thunderbird WebExtension APIs and permissions (`messages`, `contacts`, `addressBooks`, `accounts`, `messagesRead`, …) that the Firefox-based linter does not know.
-  - "Function constructor is eval" in `content/stub.bundle.js`: webpack's runtime helper that finds the global object (`new Function('return this')`), never reached because `globalThis` exists.
   - "Unsafe assignment to innerHTML" in `content/128.bundle.js`: React DOM's own handling of `dangerouslySetInnerHTML`, used by the Conversations reader for already-sanitized message parts.
   - "openDialog called with a non-literal uri" in `experiment-api/apis/msgWindowApi.js`: Thunderbird Conversations opening its own chrome:// windows (compose, gallery); never a remote URI.
   - The add-on's own development code runner (`api/devtools.js`, used only by the demo profile's test harness) is not included in this package.
