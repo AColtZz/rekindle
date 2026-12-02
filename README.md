@@ -1,6 +1,6 @@
 # Rekindle
 
-An overhaul for [Betterbird](https://www.betterbird.eu/) (and Thunderbird 140+): a clean, quiet theme plus an add-on that turns the message list into cards with threads and avatars, adds a conversation reader, a tag editor, and syncs contacts and remote-content allows through your own CardDAV server.
+An overhaul for [Betterbird](https://www.betterbird.eu/) and Thunderbird (153 or newer): a clean, quiet theme plus an add-on that turns the message list into cards with threads and avatars, adds a conversation reader, a tag editor, and syncs contacts and remote-content allows through your own CardDAV server.
 
 Free and open source. No account, no tracking, nothing leaves your machine unless you switch it on.
 
@@ -123,7 +123,7 @@ Right-click a folder or account → *Hide*, or tick it under *Mailboxes*. Useful
 
 Releasing: bump `version` in `addon/manifest.json`, commit and push, run `scripts/release.sh` (needs the GitHub CLI).
 
-Developed on Betterbird 153.6.0esr (Flatpak, Linux). Thunderbird 140+ should work but is untested. The add-on uses an Experiment API, so a major Betterbird update can break parts of it.
+Developed on Betterbird 153 (Flatpak, Linux), tested on Thunderbird 161 and on Windows. Version 153 or newer is needed. The add-on uses an Experiment API, so a major Betterbird update can break parts of it.
 
 ## Support
 
