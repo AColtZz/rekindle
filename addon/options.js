@@ -218,11 +218,12 @@ function renderSettings() {
   $("conversations").checked = !!settings.conversations;
   $("checkboxes").checked = !!settings.checkboxes;
   $("autoOpen").checked = settings.autoOpen !== false;
-  $("listPreview").checked = settings.listPreview !== false;
   $("quickFilterAlways").checked = !!settings.quickFilterAlways;
   $("senderFull").checked = settings.senderFull === true;
   setSeg($("repliesMode"), settings.repliesMode === "all" ? "all" : "card");
   setSeg($("winButtons"), settings.windowButtons === "dots" ? "dots" : "system");
+  // the dots exist on Linux only (Windows draws its own caption buttons, macOS already has round ones)
+  browser.runtime.getPlatformInfo().then(i => { $("winButtonsRow").hidden = i.os !== "linux"; }).catch(() => {});
   $("cardSpacing").value = settings.cardSpacing ?? 12;
   $("cardSpacingOut").textContent = ($("cardSpacing").value) + "px";
   if (typeof renderResets === "function") renderResets();
@@ -243,8 +244,7 @@ async function restartNow() {
   try { const ok = await browser.minimalCards.restartApp(); if (!ok) say("restart cancelled"); }
   catch (e) { say("restart failed: " + e.message); }
 }
-$("restartApp").addEventListener("click", restartNow);
-for (const id of ["checkboxes", "autoOpen", "listPreview", "quickFilterAlways", "senderFull"]) {
+for (const id of ["checkboxes", "autoOpen", "quickFilterAlways", "senderFull"]) {
   $(id).addEventListener("change", async () => { settings[id] = $(id).checked; await saveSettings(); });
 }
 $("winButtons").addEventListener("click", async e => {
@@ -687,7 +687,8 @@ async function loadDisplayPrefs() {
 }
 function renderDisplay() {
   for (const seg of document.querySelectorAll("[data-bb]")) setSeg(seg, bbPrefs[seg.dataset.bb]);
-  for (const box of document.querySelectorAll("[data-bbool]")) box.checked = !!bbPrefs[box.dataset.bbool];
+  // data-invert: the switch means the opposite of the pref ("Use system title bar" = drawInTitlebar off)
+  for (const box of document.querySelectorAll("[data-bbool]")) box.checked = box.hasAttribute("data-invert") ? !bbPrefs[box.dataset.bbool] : !!bbPrefs[box.dataset.bbool];
   const fs = bbPrefs["mail.uifontsize"] || 0;
   $("fontsize").value = fs || 14;
   $("fontsizeOut").textContent = fs ? fs + "px" : "";
@@ -706,7 +707,7 @@ async function setDisplay(name, value) {
 for (const seg of document.querySelectorAll("[data-bb]")) {
   seg.addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) setDisplay(seg.dataset.bb, Number(b.dataset.v)); });
 }
-for (const box of document.querySelectorAll("[data-bbool]")) box.addEventListener("change", () => setDisplay(box.dataset.bbool, box.checked));
+for (const box of document.querySelectorAll("[data-bbool]")) box.addEventListener("change", () => setDisplay(box.dataset.bbool, box.hasAttribute("data-invert") ? !box.checked : box.checked));
 $("fontsize").addEventListener("input", () => { $("fontsizeOut").textContent = $("fontsize").value + "px"; });
 $("fontsize").addEventListener("change", () => setDisplay("mail.uifontsize", Number($("fontsize").value)));
 $("fontDefault").addEventListener("click", e => { e.preventDefault(); setDisplay("mail.uifontsize", 0); });

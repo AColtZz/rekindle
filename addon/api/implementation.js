@@ -43,7 +43,7 @@ const DISPLAY_PREFS = {
   "mail.uifontsize": "int",                       // 0 = Betterbird's default
   "mail.threadpane.full_row_color": "bool",
   "mail.threadpane.use_correspondents": "bool",
-  "mail.tabs.drawInTitlebar": "bool",             // false: the system's own title bar
+  "mail.tabs.drawInTitlebar": "bool",             // false: the system's own title bar ("Use system title bar and borders")
 };
 const LAYOUT_KEYS = ["chat", "calendar", "tasks", "spaces", "statusbar", "localfolders"];
 const ICON_TTL = 30 * 24 * 3600 * 1000;   // re-fetch a cached icon after 30 days
@@ -492,13 +492,16 @@ const debugHarness = {
 };
 
 /* extra card height on top of Betterbird's own: spacing plus the preview line */
-const PREVIEW_LINE = 19;
 function isCompact() {
   try { return Services.prefs.getIntPref("mail.uidensity", 1) === 0; } catch (e) { return false; }
 }
+/* The preview line is Betterbird's own "3 lines per card": its third line (where it puts the icons) carries
+   the mail's text, the icons move up next to the subject. 2 lines = no preview, the compact card. */
+function previewOn() {
+  try { return Services.prefs.getIntPref("mail.threadpane.cardsview.rowcount", 2) >= 3 && !isCompact(); } catch (e) { return false; }
+}
 function rowExtra() {
-  // compact density drops the preview line (and the avatar, in cards.css)
-  return cardSpacing() + (avatarStore.settings.listPreview !== false && !isCompact() ? PREVIEW_LINE : 0);
+  return cardSpacing();
 }
 
 function cardSpacing() {
@@ -556,10 +559,11 @@ function applyLayoutToDoc(doc) {
   for (const k of LAYOUT_KEYS) root.toggleAttribute("mc-hide-" + k, !!avatarStore.layout[k]);
   root.toggleAttribute("mc-checks", !!avatarStore.settings.checkboxes);
   root.toggleAttribute("mc-conv", !!avatarStore.settings.conversations);
-  root.toggleAttribute("mc-preview", avatarStore.settings.listPreview !== false);
+  root.toggleAttribute("mc-preview", previewOn());
   applyQuickFilterAlways(doc);
   root.setAttribute("mc-replies", avatarStore.settings.repliesMode === "all" ? "all" : "card");
-  root.toggleAttribute("mc-dot-buttons", avatarStore.settings.windowButtons === "dots");
+  // dots only on Linux: Windows draws its caption buttons its own way, macOS already has round ones
+  root.toggleAttribute("mc-dot-buttons", avatarStore.settings.windowButtons === "dots" && Services.appinfo.OS === "Linux");
   applyCustomToDoc(doc);
   applyHiddenToDoc(doc);
 }
@@ -791,7 +795,7 @@ class PaneDecorator {
   updatePreview(row) {
     const el = row?.querySelector(".mc-preview");
     if (!el) return;
-    if (avatarStore.settings.listPreview === false) { el.textContent = ""; return; }
+    if (!previewOn()) { el.textContent = ""; return; }
     const hdr = this.hdrFor(row);
     if (!hdr) { el.textContent = ""; return; }
     const text = (hdr.getStringProperty("preview") || "").replace(/\s+/g, " ").trim();
@@ -1054,6 +1058,12 @@ class PaneDecorator {
     };
     tp._mcWin = this.win;
     this.applyRowHeight();
+    // 2 <-> 3 lines or a density change: the preview line comes or goes at once
+    this.cardPrefObserver = { observe: () => this.win.setTimeout(() => {
+      applyLayoutToDoc(this.doc);
+      for (const row of this.doc.querySelectorAll("#threadTree tbody tr")) this.updatePreview(row);
+    }, 50) };
+    for (const k of ["mail.threadpane.cardsview.rowcount", "mail.uidensity"]) Services.prefs.addObserver(k, this.cardPrefObserver);
   }
 
   applyRowHeight() {
@@ -1486,6 +1496,7 @@ class PaneDecorator {
     this.doc.getElementById("mc-hidefolder")?.remove();
     this.doc.getElementById("mc-hidden")?.remove();
     if (this.onSelectForPinned) this.win.threadTree?.removeEventListener("select", this.onSelectForPinned);
+    if (this.cardPrefObserver) for (const k of ["mail.threadpane.cardsview.rowcount", "mail.uidensity"]) Services.prefs.removeObserver(k, this.cardPrefObserver);
     const tp = this.win.threadPane;
     if (tp?._mcDensity) { tp.densityChange = tp._mcDensity; delete tp._mcDensity; try { tp.updateThreadItemSize(); } catch (e) {} }
     this.doc.getElementById("mc-mute")?.remove();

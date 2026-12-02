@@ -49,12 +49,10 @@
           <div class="opt"><span class="txt">Replies in a thread<small>what shows under the first mail</small></span>
             <span class="seg2" id="repliesMode"><button type="button" data-v="all">All</button><button type="button" data-v="card">Link in card</button><button type="button" data-v="link" disabled title="Experimental, coming later">Link only</button></span></div>
           <label class="opt"><span class="txt">Open a thread when I click it<small>and close it again when you click another mail; off: only the arrow opens it</small></span><span class="sw"><input type="checkbox" id="autoOpen"><span></span></span></label>
-          <label class="opt"><span class="txt">Preview line<small>one line of the mail's text under each card</small></span><span class="sw"><input type="checkbox" id="listPreview"><span></span></span></label>
           <label class="opt"><span class="txt">Quick Filter always open<small>the filter bar stays visible and its button in the list header goes away</small></span><span class="sw"><input type="checkbox" id="quickFilterAlways"><span></span></span></label>
           <label class="opt"><span class="txt">Selection checkboxes<small>off: the bar on the left of a card marks what is selected</small></span><span class="sw"><input type="checkbox" id="checkboxes"><span></span></span></label>
           <label class="opt"><span class="txt">Full sender address<small>off: only the name, the address shows on hover</small></span><span class="sw"><input type="checkbox" id="senderFull"><span></span></span></label>
           <div class="opt"><span class="txt">Conversation view settings<small>quoted text, signatures, how mails open</small></span><button class="btn" id="convOptions" type="button">Open</button></div>
-          <div class="opt"><span class="txt">Restart Betterbird<small>for anything marked restart</small></span><button class="btn" id="restartApp" type="button">Restart</button></div>
         </div>
       </div>
     </section>
@@ -69,14 +67,14 @@
             <p class="boxnote">The same settings as in Betterbird's own View menu: changing them here or there is the same thing.</p>
             <div class="opt"><span class="txt">Layout<small>where the reader sits</small></span><span class="seg2" data-bb="mail.pane_config.dynamic"><button type="button" data-v="0">Classic</button><button type="button" data-v="1">Wide</button><button type="button" data-v="2">Vertical</button></span></div>
             <div class="opt"><span class="txt">Message list</span><span class="seg2" data-bb="mail.threadpane.listview"><button type="button" data-v="0">Cards</button><button type="button" data-v="1">Table</button></span></div>
-            <div class="opt" data-for="cards"><span class="txt">Lines per card</span><span class="seg2" data-bb="mail.threadpane.cardsview.rowcount"><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button></span></div>
+            <div class="opt" data-for="cards"><span class="txt">Lines per card<small>3: with a line of the mail's text</small></span><span class="seg2" data-bb="mail.threadpane.cardsview.rowcount"><button type="button" data-v="2">2</button><button type="button" data-v="3">3 · preview</button></span></div>
             <label class="opt" data-for="table"><span class="txt">Multi-line table<small>subject on its own line under sender and date</small></span><span class="sw"><input type="checkbox" data-bbool="mail.pane_config.multiline_all"><span></span></span></label>
             <label class="opt" data-for="table"><span class="txt">Horizontal scroll<small>for many columns in a narrow list</small></span><span class="sw"><input type="checkbox" data-bbool="mail.threadpane.table.horizontal_scroll"><span></span></span></label>
             <div class="opt"><span class="txt">Density</span><span class="seg2" data-bb="mail.uidensity"><button type="button" data-v="0">Compact</button><button type="button" data-v="1">Normal</button><button type="button" data-v="2">Touch</button></span></div>
             <label class="opt"><span class="txt">Font size<small id="fontNote">Betterbird's default</small></span><input type="range" min="10" max="20" id="fontsize"><output id="fontsizeOut"></output><button class="btn small" id="fontDefault" type="button">Default</button></label>
             <label class="opt"><span class="txt">Tag colour on the whole row</span><span class="sw"><input type="checkbox" data-bbool="mail.threadpane.full_row_color"><span></span></span></label>
             <label class="opt"><span class="txt">Correspondents column<small>one column for sender or recipient instead of From and To</small></span><span class="sw"><input type="checkbox" data-bbool="mail.threadpane.use_correspondents"><span></span></span></label>
-            <label class="opt"><span class="txt">Title bar in the tab row <em class="rs">restart</em><small>off: the system's own title bar and window buttons</small></span><span class="sw"><input type="checkbox" data-bbool="mail.tabs.drawInTitlebar" data-restart="Title bar"><span></span></span></label>
+            <label class="opt"><span class="txt">Use system title bar and borders <em class="rs">restart</em><small>your desktop draws the title bar, borders and window buttons</small></span><span class="sw"><input type="checkbox" data-bbool="mail.tabs.drawInTitlebar" data-invert data-restart="Title bar"><span></span></span></label>
             <div class="opt" id="winButtonsRow"><span class="txt">Window buttons<small>close, minimise, maximise in the tab row</small></span><span class="seg2" id="winButtons"><button type="button" data-v="system">System</button><button type="button" data-v="dots">Dots</button></span></div>
           </div>
           <div class="box" data-for="cards">

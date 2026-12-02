@@ -304,7 +304,13 @@ tr[data-mc-pinned] .mc-avatar::after {
 #threadTree[rows="thread-row"] tr[data-properties~="unread"] .tree-button-unread img { --read-status-fill: var(--bb-accent); fill: var(--bb-accent) !important; stroke: var(--bb-accent) !important; }
 #threadTree[rows="thread-row"] thead th { font-size: 11px !important; font-weight: 600 !important; letter-spacing: .04em; text-transform: uppercase; color: var(--layout-color-3) !important; }
 
-/* one line of the mail's text under the subject (setting "Preview line", on by default) */
+/* one line of the mail's text under the subject: Betterbird's "3 lines per card" (root attribute mc-preview).
+   The icons Betterbird puts on that third line move up next to the subject, as in 2-line cards. */
+:root[mc-preview] #threadTree[rows="thread-card"] .thread-card-dynamic-row {
+  grid-template-areas: "button subject info" !important;
+  grid-template-columns: auto minmax(0, 1fr) auto !important;
+  grid-template-rows: auto !important;
+}
 #threadTree[rows="thread-card"] .mc-preview { display: none; }
 :root[mc-preview] #threadTree[rows="thread-card"] .mc-preview {
   display: block; min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
