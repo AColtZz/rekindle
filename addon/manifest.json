@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Rekindle",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "An overhaul for Betterbird: card list with threads and avatars, a conversation reader (built on Thunderbird Conversations, MPL-2.0), tags, and contacts and remote-content sync through your own CardDAV server.",
   "author": "AColtZz",
   "browser_specific_settings": {
@@ -13,7 +13,6 @@
   },
   "permissions": [
     "storage",
-    "https://*/*",
     "accountsRead",
     "addressBooks",
     "messagesRead",
@@ -24,6 +23,11 @@
     "messagesTags",
     "messagesTagsList",
     "tabs"
+  ],
+  "optional_permissions": [
+    "https://icons.duckduckgo.com/*",
+    "https://www.google.com/*",
+    "https://*.gstatic.com/*"
   ],
   "background": {
     "scripts": [

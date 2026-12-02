@@ -11,6 +11,7 @@ const MAX_UPLOAD = 10 * 1024 * 1024;
 const $ = id => document.getElementById(id);
 const list = $("list"), domList = $("domList"), status = $("status");
 let avatars = {}, domains = {}, icons = {}, settings = { favicons: false, iconService: "duckduckgo" };
+const ICON_ORIGINS = ["https://icons.duckduckgo.com/*", "https://www.google.com/*", "https://*.gstatic.com/*"];
 let bundled = {};
 let pendingImage = "";            // picture chosen in the "add" form, not yet saved
 
@@ -213,6 +214,8 @@ function renderMailboxes() {
 /* ---- settings ---- */
 function renderSettings() {
   $("favicons").checked = !!settings.favicons;
+  // switched on before the permission existed (versions up to 1.1.1): ask once, with a button
+  if (settings.favicons) browser.permissions.contains({ origins: ICON_ORIGINS }).then(ok => { $("iconPerm").hidden = ok; }).catch(() => {});
   $("iconService").value = settings.iconService || "duckduckgo";
   $("moveContacts").checked = !!settings.moveContacts;
   $("conversations").checked = !!settings.conversations;
@@ -233,7 +236,24 @@ function renderSettings() {
   const bytes = Object.values(icons).reduce((a, i) => a + (i.data ? i.data.length : 0), 0);
   $("cacheInfo").textContent = n ? `${hits} icons cached (${Math.round(bytes / 1024)} KB), ${n - hits} domains without one` : "Nothing cached yet.";
 }
-$("favicons").addEventListener("change", async () => { settings.favicons = $("favicons").checked; await saveSettings(); say(settings.favicons ? "icon lookup on" : "icon lookup off"); });
+// The icon services are an optional permission (ICON_ORIGINS): asked for when switching this on, given back when off
+$("favicons").addEventListener("change", async () => {
+  const on = $("favicons").checked;
+  if (on) {
+    let ok = false;
+    try { ok = await browser.permissions.request({ origins: ICON_ORIGINS }); } catch (e) {}
+    if (!ok) { $("favicons").checked = false; say("icons need permission to reach the icon services", 4000); return; }
+  } else {
+    try { await browser.permissions.remove({ origins: ICON_ORIGINS }); } catch (e) {}
+  }
+  $("iconPerm").hidden = true;
+  settings.favicons = on; await saveSettings(); say(on ? "icon lookup on" : "icon lookup off");
+});
+$("iconPermAllow").addEventListener("click", async () => {
+  let ok = false;
+  try { ok = await browser.permissions.request({ origins: ICON_ORIGINS }); } catch (e) {}
+  $("iconPerm").hidden = ok;
+});
 $("iconService").addEventListener("change", async () => { settings.iconService = $("iconService").value; await saveSettings(); });
 $("moveContacts").addEventListener("change", async () => { settings.moveContacts = $("moveContacts").checked; await saveSettings(); say(settings.moveContacts ? "new contacts move to " + (settings.contactsBook || "Contacts") : "contacts stay where they are"); });
 $("conversations").addEventListener("change", async () => { settings.conversations = $("conversations").checked; await saveSettings(); });
@@ -683,6 +703,7 @@ let bbPrefs = {};
 const DENSITY = ["compact", "normal", "touch"], LAYOUTS = ["classic", "wide", "vertical", "wide thread", "stacked", "horizontal"];
 async function loadDisplayPrefs() {
   try { bbPrefs = await browser.minimalCards.getDisplayPrefs(); } catch (e) { bbPrefs = {}; say("display settings not available yet: restart Betterbird once", 6000); }
+  $("convClash").hidden = !bbPrefs.__otherConversations;
   renderDisplay();
 }
 function renderDisplay() {

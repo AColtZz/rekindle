@@ -230,3 +230,8 @@ main { container-type: inline-size; min-inline-size: 0; }
 .reset { border: 0; background: none; color: var(--fg-3); inline-size: 24px; block-size: 24px; border-radius: 6px; cursor: pointer; font-size: 14px; line-height: 1; flex: none; padding: 0; }
 .reset:hover { color: var(--accent); background: var(--accent-soft); }
 .reset[hidden] { display: none; }
+
+/* notice in a box: Thunderbird Conversations installed next to Rekindle */
+p.warn { margin: 4px 0 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.4;
+  color: var(--fg-1, inherit); background: color-mix(in srgb, #ff9f0a 14%, transparent); border: 1px solid color-mix(in srgb, #ff9f0a 40%, transparent); }
+p.warn[hidden] { display: none; }

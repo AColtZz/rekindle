@@ -31,6 +31,7 @@ PEOPLE = {
     "shop":   ("Shoply", "orders@shoply.example"),
     "ship":   ("Fastlane Delivery", "track@fastlane.example"),
     "vault":  ("Keyvault", "security@keyvault.example"),
+    "jerky":  ("Smokehouse Jerky", "deals@smokehouse.example"),
     "host":   ("Lumen Hosting", "billing@lumenhost.example"),
     "transit":("Metro Transit", "info@metrotransit.example"),
     "forge":  ("Pixelforge", "hello@pixelforge.example"),
@@ -68,6 +69,10 @@ WORK = [
     ("noah", "Re: Website relaunch — launch plan", "TTL is lowered, already done today so we have some margin.\n\nI also set up a status page at status.northwind.example. It shows the old and the new server side by side, so on Tuesday we can see at a glance where the traffic goes.\n\nNoah", 1, 14, "", "rwl6 pwl5"),
     ("mia", "Re: Website relaunch — launch plan", "Payment provider confirmed the whitelist, so we're good there.\n\nOne more question: do the old blog URLs redirect? We have quite a few links from other sites to the 2023 posts and I'd hate to lose those.\n\nMia", 1, 15, "u", "rwl7 pwl6"),
     ("sofia", "Re: Website relaunch — launch plan", "Yes, all 214 old blog URLs have a redirect to their new address. I tested a random 30 of them this afternoon, all fine.\n\nThat should be everything. See you Tuesday at 07:00, coffee is on me.\n\nSofia", 1, 16, "u t2", "rwl8 pwl7"),
+    # one big image with the text inside it, nothing else: the preview line says "Image only"
+    ("jerky", "Black Friday: 30% off all jerky", "<html:promo-banner.png>", 0, 5, "u", ""),
+    # photos only, no text: the card's preview line shows the attachment names instead
+    ("mia", "Team day photos", "", 0, 6, "u", ""),
     ("sofia", "Design review Friday 14:00?", "Hey! Would Friday at 14:00 work for the design review of the settings screens? I'll send the Figma link tomorrow.\n\nSofia", 0, 8, "u t4", ""),
     ("vault", "New sign-in from Linux", "A new device signed in to your Keyvault account.\n\nDevice: Firefox on Linux\nLocation: Amsterdam, NL\n\nIf this wasn't you, change your master password now.", 0, 2, "u", ""),
     ("olivia", "Contract renewal", "Hi Alex,\n\nThe Tidalworks contract runs out at the end of the month. Shall we keep the same scope for next year? Happy to jump on a call.\n\nBest,\nOlivia", 1, 16, "s t1", ""),
@@ -146,6 +151,7 @@ ids = {}
 ATTACH = {
     "Q4 roadmap — draft for review": [("q4-roadmap-draft.pdf", "application/pdf", 1_200_000)],
     "Invoice LH-2026-1183 is ready": [("invoice-LH-2026-1183.pdf", "application/pdf", 96_000)],
+    "Team day photos": [("team-day-boat.png", "image/png", 0), ("team-day-dinner.png", "image/png", 0), ("team-day-group.png", "image/png", 0)],
     "Icon set v2": [("icons-v2.zip", "application/zip", 2_400_000), ("preview.png", "image/png", 0)],
     "Logo files": [
         ("logo-primary.svg", "image/svg+xml", 14_000), ("logo-primary@2x.png", "image/png", 0),
@@ -208,13 +214,19 @@ def message(sender, subject, body, days, hour, flags, thread, me, outgoing=False
     ]
     if refs:
         h += [f"In-Reply-To: {refs}", f"References: {refs}"]
+    if body.startswith("<html:"):
+        # an HTML mail that is one picture (inlined as data:), no text and no attachments
+        import base64
+        img = base64.b64encode(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), body[6:-1]), "rb").read()).decode()
+        h += ["Content-Type: text/html; charset=utf-8", "Content-Transfer-Encoding: 8bit"]
+        return "\n".join(h) + f'\n\n<html><body style="margin:0"><a href="https://smokehouse.example/deals"><img src="data:image/png;base64,{img}" width="600" height="300"></a></body></html>\n\n'
     files = ATTACH.get(subject) if not subject.startswith("Re:") else None
     if not files:
         h += ["Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: 8bit"]
         return "\n".join(h) + "\n\n" + body.rstrip("\n") + "\n\n"
     boundary = f"----=_demo_{random.randrange(10**9)}"
     h += [f"Content-Type: multipart/mixed; boundary=\"{boundary}\""]
-    parts = [f"--{boundary}\nContent-Type: text/plain; charset=utf-8\nContent-Transfer-Encoding: 8bit\n\n{body.rstrip()}\n"]
+    parts = [f"--{boundary}\nContent-Type: text/plain; charset=utf-8\nContent-Transfer-Encoding: 8bit\n\n{body.rstrip()}\n"] if body.strip() else []
     parts += [attachment_part(n, t, z, boundary) for n, t, z in files]
     return "\n".join(h) + "\n\n" + "\n".join(parts) + f"--{boundary}--\n\n"
 

@@ -100,8 +100,13 @@ async function isPlaceholder(url, data) {
   return !!placeholders.get(key) && placeholders.get(key) === data;
 }
 
+// The icon services are an optional permission, granted when favicons are switched on in the settings
+const ICON_ORIGINS = ["https://icons.duckduckgo.com/*", "https://www.google.com/*", "https://*.gstatic.com/*"];
+
 browser.minimalCards.onIconNeeded.addListener(async (domain, url, fallbacks = []) => {
   if (inFlight.has(domain)) return;
+  // not allowed (yet): no lookup and no miss recorded, so it is tried again once permission is given
+  if (!(await browser.permissions.contains({ origins: ICON_ORIGINS }).catch(() => false))) return;
   inFlight.add(domain);
   await iconsLoaded();
   let data = "", from = "";

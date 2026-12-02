@@ -45,6 +45,7 @@
         </div>
         <div class="box">
           <h2>Reading</h2>
+          <p class="warn" id="convClash" hidden><b>Thunderbird Conversations is installed too.</b> Rekindle already includes it as its reader; with both on they fight over the message pane. Disable one of the two in the Add-ons Manager.</p>
           <label class="opt"><span class="txt">Collapse threads in the list<small>one card per conversation, the arrow shows its mails</small></span><span class="sw"><input type="checkbox" id="conversations"><span></span></span></label>
           <div class="opt"><span class="txt">Replies in a thread<small>what shows under the first mail</small></span>
             <span class="seg2" id="repliesMode"><button type="button" data-v="all">All</button><button type="button" data-v="card">Link in card</button><button type="button" data-v="link" disabled title="Experimental, coming later">Link only</button></span></div>
@@ -180,6 +181,7 @@
         <div class="box">
           <h2>Service icons</h2>
           <label class="opt"><span class="txt">Load service icons from the internet<small>the first mail from an unknown domain fetches its icon once; cached for 30 days (misses 48 hours). Personal providers (gmail, outlook…) and Junk are never looked up.</small></span><span class="sw"><input type="checkbox" id="favicons"><span></span></span></label>
+          <div class="opt" id="iconPerm" hidden><span class="txt">Allow the icon services<small>Rekindle needs your OK to reach DuckDuckGo and Google for icons</small></span><button class="btn primary" id="iconPermAllow" type="button">Allow</button></div>
           <div class="opt"><span class="txt">Icon service</span>
             <select id="iconService"><option value="duckduckgo">DuckDuckGo first, then Google</option><option value="google">Google first, then DuckDuckGo</option></select></div>
           <div class="opt"><span class="txt">Never looked up<small class="excluded">Junk/Spam folders<span id="exList"></span></small></span></div>

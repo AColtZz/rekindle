@@ -24,6 +24,7 @@ var { NetUtil } = ChromeUtils.importESModule("resource://gre/modules/NetUtil.sys
 var { MailNotificationManager } = ChromeUtils.importESModule("resource:///modules/MailNotificationManager.sys.mjs");
 var { AddrBookCard } = ChromeUtils.importESModule("resource:///modules/AddrBookCard.sys.mjs");
 var { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+var { MsgHdrToMimeMessage } = ChromeUtils.importESModule("resource:///modules/gloda/MimeMessage.sys.mjs");
 
 const LISTENER_ID = "acoltzz@rekindle";
 const STYLE_ID = "mc-style";
@@ -798,7 +799,10 @@ class PaneDecorator {
     if (!previewOn()) { el.textContent = ""; return; }
     const hdr = this.hdrFor(row);
     if (!hdr) { el.textContent = ""; return; }
-    const text = (hdr.getStringProperty("preview") || "").replace(/\s+/g, " ").trim();
+    let text = (hdr.getStringProperty("preview") || "").replace(/\s+/g, " ").trim();
+    // no text in the mail (images only): its attachment names, when Rekindle has read it
+    const id = hdr.folder.URI + "#" + hdr.messageKey;
+    if (!text && this.fallbacks?.has(id)) text = this.fallbacks.get(id);
     el.textContent = text;
     el.dataset.key = hdr.messageKey;
     if (!text) this.queuePreview(hdr);
@@ -819,20 +823,82 @@ class PaneDecorator {
       this.previewTimer = 0;
       const queue = this.previewQueue;
       this.previewQueue = new Map();
-      const refill = () => { for (const r of this.tbody?.querySelectorAll("tr") || []) this.updatePreviewIfEmpty(r); };
+      // Betterbird's own preview first; whatever is still empty afterwards Rekindle reads itself
+      const refill = (folder, keys) => {
+        for (const r of this.tbody?.querySelectorAll("tr") || []) this.updatePreviewIfEmpty(r, true);
+        for (const key of keys) {
+          let hdr = null;
+          try { hdr = folder.GetMessageHeader(key); } catch (e) {}
+          if (hdr && !(hdr.getStringProperty("preview") || "").trim()) this.readPreview(hdr);
+        }
+      };
       for (const [folder, keys] of queue) {
         try {
-          const listener = { OnStartRunningUrl() {}, OnStopRunningUrl: () => refill(), QueryInterface: ChromeUtils.generateQI(["nsIUrlListener"]) };
+          const listener = { OnStartRunningUrl() {}, OnStopRunningUrl: () => refill(folder, keys), QueryInterface: ChromeUtils.generateQI(["nsIUrlListener"]) };
           const async = folder.fetchMsgPreviewText(keys, listener);
-          if (!async) refill();
-        } catch (e) { log("preview fetch failed: " + e); }
+          if (!async) refill(folder, keys);
+        } catch (e) { log("preview fetch failed: " + e); refill(folder, keys); }
       }
     }, 60);
   }
 
-  updatePreviewIfEmpty(row) {
+  /* Read a mail for its preview when Betterbird has none: HTML-only mail (common with Outlook), or mail
+     not stored on this computer (then it is fetched from the server, like opening it would). The text is
+     kept in the header's "preview", where Betterbird keeps its own. No text at all: the attachment names. */
+  readPreview(hdr) {
+    this.deepAsked ??= new Set();
+    const id = hdr.folder.URI + "#" + hdr.messageKey;
+    if (this.deepAsked.has(id)) return;
+    this.deepAsked.add(id);
+    (this.deepQueue ??= []).push(hdr);
+    if (!this.deepRunning) this.runReadQueue();
+  }
+  async runReadQueue() {
+    this.deepRunning = true;
+    this.fallbacks ??= new Map();
+    while (this.deepQueue.length && !this.stopped) {
+      const hdr = this.deepQueue.shift();
+      const id = hdr.folder.URI + "#" + hdr.messageKey;
+      const msg = await new Promise(resolve => {
+        const timer = this.win.setTimeout(() => resolve(null), 15000);   // never wait forever on a server
+        try {
+          MsgHdrToMimeMessage(hdr, null, (h, m) => { this.win.clearTimeout(timer); resolve(m); }, true, { saneBodySize: true, partsOnDemand: true });
+        } catch (e) { this.win.clearTimeout(timer); resolve(null); }
+      });
+      if (this.stopped) break;
+      let text = "";
+      try { text = (msg?.coerceBodyToPlaintext(hdr.folder) || "").replace(/\s+/g, " ").trim().slice(0, 300); } catch (e) {}
+      if (text) { try { hdr.setStringProperty("preview", text); } catch (e) {} }
+      else {
+        // no text: attachment names, else the images' alt text (newsletters often fill it in), else say so
+        let names = [];
+        try { names = (msg?.allUserAttachments || []).map(a => a.name).filter(Boolean); } catch (e) {}
+        const html = [];
+        const walk = part => { if (!part) return; if (/^text\/html/i.test(part.contentType || "") && part.body) html.push(part.body); for (const p of part.parts || []) walk(p); };
+        try { walk(msg); } catch (e) {}
+        const src = html.join(" ");
+        const alts = [...src.matchAll(/<img\b[^>]*\balt\s*=\s*("([^"]*)"|'([^']*)')/gi)].map(m => (m[2] ?? m[3] ?? "").trim()).filter(Boolean);
+        if (names.length) this.fallbacks.set(id, "📎 " + names.join(", "));
+        else if (alts.length) this.fallbacks.set(id, alts.join(" · "));
+        else if (/<img\b/i.test(src)) this.fallbacks.set(id, "🖼 Image only");
+      }
+      for (const r of this.tbody?.querySelectorAll("tr") || []) {
+        if (r.querySelector(".mc-preview")?.dataset.key === String(hdr.messageKey)) this.updatePreview(r);
+      }
+    }
+    this.deepRunning = false;
+  }
+
+  updatePreviewIfEmpty(row, noQueue = false) {
     const el = row.querySelector(".mc-preview");
-    if (el && !el.textContent) this.updatePreview(row);
+    if (!el || el.textContent) return;
+    if (noQueue) {
+      const hdr = this.hdrFor(row);
+      const text = (hdr?.getStringProperty("preview") || "").replace(/\s+/g, " ").trim();
+      if (text) el.textContent = text;
+      return;
+    }
+    this.updatePreview(row);
   }
 
   /* Reply count on our thread toggle, copied from Betterbird's own (hidden) toggle */
@@ -1503,6 +1569,7 @@ class PaneDecorator {
     this.doc.getElementById("mc-pin")?.remove();
     this.doc.getElementById("mc-pinned")?.remove();
     this.doc.getElementById(STYLE_ID)?.remove();
+    this.stopped = true; this.deepQueue = [];
     // hooks into Betterbird's own code: put the originals back
     for (const c of [this.win.commandController, this.msgBrowser?.contentWindow?.commandController]) {
       if (c?.__mcWrapped && c.__mcOrig) { c.doCommand = c.__mcOrig; delete c.__mcOrig; delete c.__mcWrapped; }
@@ -1907,6 +1974,8 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
             try { defaults[name] = type === "bool" ? branch.getBoolPref(name) : branch.getIntPref(name); } catch (e) { defaults[name] = null; }
           }
           out.__defaults = defaults;   // Betterbird's own defaults, for the reset buttons
+          // Thunderbird Conversations installed and on as well: both would take over the message pane
+          try { out.__otherConversations = !!(await AddonManager.getAddonByID("gconversation@xulforum.org"))?.isActive; } catch (e) {}
           return out;
         },
         async setDisplayPref(name, value) {
