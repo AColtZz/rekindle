@@ -6,7 +6,7 @@
 body { background: var(--bg-0); }
 
 /* ---- shell: tab rail on the left, panels on the right ---- */
-.shell { max-inline-size: 1240px; margin: 0 auto; padding: 28px 28px 60px; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 36px; align-items: start; }
+.shell { max-inline-size: 1760px; margin: 0 auto; padding: 28px 28px 60px; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 36px; align-items: start; }
 .rail { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 2px; }
 .rail .brand { font-weight: 700; font-size: 16px; padding: 0 12px 14px; }
 .rail button { text-align: start; border: 0; background: none; padding: 8px 12px; border-radius: 8px; color: var(--fg-2); font-weight: 500; cursor: pointer; display: flex; justify-content: space-between; }
@@ -28,7 +28,7 @@ body { background: var(--bg-0); }
 /* one setting per row */
 .opt { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--hairline); }
 .box > h2 + .opt, .box > .boxnote + .opt, .box > .opt:first-child { border-top: 0; }
-.opt .txt { flex: 1; min-inline-size: 0; }
+.opt .txt { flex: 1 1 150px; min-inline-size: 0; }   /* the text keeps room next to a wide control */
 .opt .txt small { display: block; color: var(--fg-3); font-size: 12px; }
 .opt output { color: var(--fg-3); min-inline-size: 38px; text-align: end; font-variant-numeric: tabular-nums; }
 .opt input[type="range"] { inline-size: 150px; accent-color: var(--accent); }
@@ -235,3 +235,35 @@ main { container-type: inline-size; min-inline-size: 0; }
 p.warn { margin: 4px 0 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.4;
   color: var(--fg-1, inherit); background: color-mix(in srgb, #ff9f0a 14%, transparent); border: 1px solid color-mix(in srgb, #ff9f0a 40%, transparent); }
 p.warn[hidden] { display: none; }
+
+/* Customize: three columns on a wide window (display + cards | colour + reader | preview) */
+.cols3 { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(320px, 0.85fr); }
+@container (max-width: 1300px) {
+  .cols3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols3 > .preview { grid-column: 1 / -1; order: -1; position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; align-items: start; }
+}
+@container (max-width: 940px) { .cols3 { grid-template-columns: 1fr; } .cols3 > .preview { grid-template-columns: 1fr; } }
+
+/* reader sample under the list preview: dates and the HTML mail in dark mode */
+.rprev { margin-top: 14px; padding: 10px 12px 12px; display: grid; gap: 8px; }
+.rprev .r-head { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.rprev .av { inline-size: 30px; block-size: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: #fff; background: hsl(var(--h) 55% 45%); }
+.rprev .r-who { display: grid; min-inline-size: 0; }
+.rprev .r-who b { font-size: 13px; }
+.rprev .r-who small { color: var(--fg-3); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rprev .r-date { color: var(--fg-3); font-size: 12px; white-space: nowrap; }
+.r-mail { border-radius: 8px; padding: 12px; background: #f2f4f7; }
+.r-mail .m-in { background: #fff; color: #1f2933; border: 1px solid #dde3ea; border-radius: 6px; padding: 10px 12px; display: grid; gap: 6px; font-size: 12px; }
+.r-mail .m-brand { color: #0b5cad; }
+.r-mail p { margin: 0; color: #4b5563; }
+.r-mail .m-panel { background: #eef6ff; color: #0b5cad; border-radius: 4px; padding: 6px 8px; }
+.r-mail .m-panel span { color: #374151; }
+.r-mail .m-btn { justify-self: start; background: #0b5cad; color: #fff; border-radius: 5px; padding: 4px 10px; }
+.r-mail.invert { filter: invert(1) hue-rotate(180deg); }
+/* smart colours: what the reader computes for this sample */
+.r-mail.smart { background: hsl(214 14% 14%); }
+.r-mail.smart .m-in { background: hsl(0 0% 9%); color: hsl(213 20% 86%); border-color: hsl(213 18% 20%); }
+.r-mail.smart p { color: hsl(220 9% 80%); }
+.r-mail.smart .m-panel { background: hsl(212 80% 12%); color: hsl(210 60% 78%); }
+.r-mail.smart .m-panel span { color: hsl(217 10% 80%); }
+.r-mail.smart .m-brand { color: hsl(210 70% 72%); }

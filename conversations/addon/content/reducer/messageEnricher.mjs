@@ -707,7 +707,12 @@ export class MessageEnricher {
     } else {
       // Rekindle: "Today, 08:30", "Yesterday, 08:30"; hover "1 Dec 2026, 17:35" (clock as in the regional settings)
       try {
-        const { short, full } = await browser.conversations.bbmFormatDate(date.getTime());
+        const root = document.documentElement;
+        const { short, full } = await browser.conversations.bbmFormatDate(date.getTime(), {
+          recent: root.getAttribute("mc-date-recent") || "words",
+          full: root.getAttribute("mc-date-full") || "dmy",
+          clock: root.getAttribute("mc-clock") || "auto",
+        });
         msg.date = short;
         msg.fullDate = full;
       } catch (e) {

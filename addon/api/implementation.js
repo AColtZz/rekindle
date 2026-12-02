@@ -520,7 +520,7 @@ function cardSpacing() {
 }
 
 /* Customize tab: style options, applied as CSS variables and root attributes */
-const CUSTOM_DEFAULTS = { cards: "gapped", gap: 6, radius: 10, border: true, accent: "", avatarSize: 34, readerGap: 8, mailMargin: 14, htmlSheet: "white", darkStyle: "invert" };
+const CUSTOM_DEFAULTS = { cards: "gapped", gap: 6, radius: 10, border: true, accent: "", avatarSize: 34, readerGap: 8, mailMargin: 14, htmlSheet: "white", darkStyle: "invert", dateRecent: "words", dateFull: "dmy", clock: "auto" };
 function custom() {
   const c = { ...CUSTOM_DEFAULTS, ...(avatarStore.settings.custom || {}) };
   const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, Math.round(n))) : d; };
@@ -531,6 +531,9 @@ function custom() {
     avatarSize: num(c.avatarSize, 34, 24, 48), readerGap: num(c.readerGap, 8, 0, 24),
     mailMargin: num(c.mailMargin, 14, 0, 32), htmlSheet: c.htmlSheet === "asis" ? "asis" : "white",
     darkStyle: c.darkStyle === "smart" ? "smart" : "invert",
+    dateRecent: ["words", "friendly", "full"].includes(c.dateRecent) ? c.dateRecent : "words",
+    dateFull: ["dmy", "locale", "iso"].includes(c.dateFull) ? c.dateFull : "dmy",
+    clock: ["auto", "24", "12"].includes(c.clock) ? c.clock : "auto",
   };
 }
 function applyCustomToDoc(doc) {
@@ -547,6 +550,10 @@ function applyCustomToDoc(doc) {
   set("--bb-mail-margin", c.mailMargin + "px");
   root.setAttribute("mc-html-sheet", c.htmlSheet);   // read by the reader when it lays out an HTML mail
   root.setAttribute("mc-dark-style", c.darkStyle);   // dark reader: invert HTML mail, or recolour it
+  // reader dates: read by the reader when it formats a mail's date
+  root.setAttribute("mc-date-recent", c.dateRecent);
+  root.setAttribute("mc-date-full", c.dateFull);
+  root.setAttribute("mc-clock", c.clock);
   set("--bb-accent", c.accent);
   set("--bb-accent-soft", c.accent ? `color-mix(in srgb, ${c.accent} 13%, transparent)` : "");
 }
@@ -2004,8 +2011,9 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
           for (const [name, type] of Object.entries(DISPLAY_PREFS)) {
             try { out[name] = type === "bool" ? Services.prefs.getBoolPref(name) : Services.prefs.getIntPref(name); } catch (e) { out[name] = null; }
             try { defaults[name] = type === "bool" ? branch.getBoolPref(name) : branch.getIntPref(name); } catch (e) { defaults[name] = null; }
+            if (name in ONCE_DEFAULTS) defaults[name] = ONCE_DEFAULTS[name];   // Rekindle's own setup where it has one
           }
-          out.__defaults = defaults;   // Betterbird's own defaults, for the reset buttons
+          out.__defaults = defaults;   // for the reset buttons: Rekindle's first-start value, else Betterbird's default
           // Thunderbird Conversations installed and on as well: both would take over the message pane
           try { out.__otherConversations = !!(await AddonManager.getAddonByID("gconversation@xulforum.org"))?.isActive; } catch (e) {}
           return out;
@@ -2013,7 +2021,11 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
         async setDisplayPref(name, value) {
           const type = DISPLAY_PREFS[name];
           if (!type) throw new Error("not a display setting: " + name);
-          if (value === "__default") { Services.prefs.clearUserPref(name); return true; }   // back to Betterbird's default
+          if (value === "__default") {
+            // back to Rekindle's first-start value where it sets one, else to Betterbird's own default
+            if (!(name in ONCE_DEFAULTS)) { Services.prefs.clearUserPref(name); return true; }
+            value = ONCE_DEFAULTS[name];
+          }
           if (type === "bool") Services.prefs.setBoolPref(name, !!value);
           else Services.prefs.setIntPref(name, Math.round(Number(value)) || 0);
           return true;

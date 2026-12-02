@@ -356,6 +356,13 @@
             "name": "time",
             "type": "integer",
             "description": "The date in milliseconds."
+          },
+          {
+            "name": "options",
+            "type": "object",
+            "optional": true,
+            "additionalProperties": { "type": "string" },
+            "description": "recent, full and clock, from Rekindle's Customize page."
           }
         ]
       },

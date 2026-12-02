@@ -271,6 +271,10 @@
   border: 0.5px solid light-dark(rgba(0, 0, 0, 0.2), rgba(255, 255, 255, 0.12)) !important;
 }
 
+/* dots: always all three, also when the desktop asks for close only (GNOME's default layout) */
+:root[mc-dot-buttons] .titlebar-min,
+:root[mc-dot-buttons]:not([sizemode="maximized"]) .titlebar-max,
+:root[mc-dot-buttons][sizemode="maximized"] .titlebar-restore { display: flex !important; }
 :root[mc-dot-buttons] .titlebar-close > .toolbarbutton-icon { background-color: #ff5f57 !important; }
 :root[mc-dot-buttons] .titlebar-min > .toolbarbutton-icon { background-color: #febc2e !important; }
 :root[mc-dot-buttons] .titlebar-max > .toolbarbutton-icon,

@@ -61,7 +61,7 @@
     <!-- ===================== Customize ===================== -->
     <section class="tab-panel" data-tab="customize">
       <header><h1>Customize</h1><p>The look of the list and the reader. The preview on the right follows every change.</p></header>
-      <div class="cols">
+      <div class="cols cols3">
         <div class="stack">
           <div class="box">
             <h2>Betterbird display</h2>
@@ -87,8 +87,10 @@
             <label class="opt"><span class="txt">Corner radius</span><input type="range" min="0" max="20" id="cRadius"><output id="cRadiusOut"></output></label>
             <label class="opt"><span class="txt">Avatar size</span><input type="range" min="24" max="48" step="2" id="cAvatar"><output id="cAvatarOut"></output></label>
           </div>
+        </div>
+        <div class="stack">
           <div class="box">
-            <h2>Colour and reader</h2>
+            <h2>Colour</h2>
             <div class="opt"><span class="txt">Accent colour</span>
               <span class="swatches" id="accent">
                 <button type="button" style="--c:#3d9bff" data-c="#3d9bff" title="Blue"></button><button type="button" style="--c:#bf5af2" data-c="#bf5af2" title="Purple"></button>
@@ -97,10 +99,16 @@
               </span></div>
             <div class="opt"><span class="txt">Exact colour<small id="contrastNote">hex code, e.g. #0a7aff</small></span>
               <span class="hexbox"><span class="hexdot" id="hexDot"></span><input id="accentHex" maxlength="7" spellcheck="false"></span></div>
+          </div>
+          <div class="box">
+            <h2>Reader</h2>
             <label class="opt"><span class="txt">Space around reader blocks</span><input type="range" min="0" max="24" step="2" id="cReaderGap"><output id="cReaderGapOut"></output></label>
             <label class="opt"><span class="txt">Margin around the mail<small>between the mail and the edge of its block</small></span><input type="range" min="0" max="32" step="2" id="cMailMargin"><output id="cMailMarginOut"></output></label>
             <div class="opt"><span class="txt">HTML mail background<small>white sheet: readable when a mail assumes a white page (dark reader off)</small></span><span class="seg2" id="htmlSheet"><button type="button" data-v="white">White sheet</button><button type="button" data-v="asis">As sent</button></span></div>
-            <div class="opt"><span class="txt">HTML mail in dark mode<small>invert: flips the whole mail. Smart colours: darkens light backgrounds and lightens dark text, pictures stay as they are. Mails that are already dark are always shown as sent</small></span><span class="seg2" id="darkStyle"><button type="button" data-v="invert">Invert</button><button type="button" data-v="smart">Smart colours</button></span></div>
+            <div class="opt"><span class="txt">HTML mail in dark mode<small>smart colours keeps pictures as they are; mails that are already dark are shown as sent</small></span><span class="seg2" id="darkStyle"><button type="button" data-v="invert">Invert</button><button type="button" data-v="smart">Smart colours</button></span></div>
+            <div class="opt"><span class="txt">Recent dates<small>Betterbird: 08:30 and "yesterday"</small></span><span class="seg2" id="dateRecent"><button type="button" data-v="words">Today, 08:30</button><button type="button" data-v="friendly">Betterbird</button><button type="button" data-v="full">Full</button></span></div>
+            <div class="opt"><span class="txt">Full date<small>on hover: 1 Dec 2026, Region or ISO 2026-12-01</small></span><span class="seg2" id="dateFull"><button type="button" data-v="dmy">1 Dec 2026</button><button type="button" data-v="locale">Region</button><button type="button" data-v="iso">ISO</button></span></div>
+            <div class="opt"><span class="txt">Clock<small>auto follows your region</small></span><span class="seg2" id="clock"><button type="button" data-v="auto">Auto</button><button type="button" data-v="24">24h</button><button type="button" data-v="12">12h</button></span></div>
             <div class="opt"><span class="txt">Back to the defaults<small>cards, colour and reader; Betterbird's own settings stay</small></span><button class="btn" id="cReset" type="button">Reset</button></div>
           </div>
         </div>
@@ -122,6 +130,17 @@
             <div class="trow"><span class="c-icons"></span><span class="c-subj">Your order has shipped</span><span class="c-from">Office Supplies Co.</span><span class="c-date">Yesterday</span></div>
           </div>
           <p class="boxnote" id="prevnote"></p>
+          <div class="pane rprev" id="rprev">
+            <div class="r-head"><div class="av" style="--h:32">MB</div><div class="r-who"><b>Mark Bakker</b><small>Sounds good, see you then.</small></div><span class="r-date" id="rDate1">Yesterday, 17:35</span></div>
+            <div class="r-head"><div class="av" style="--h:212">LV</div><div class="r-who"><b>Lena Visser</b><small>to Me</small></div><span class="r-date" id="rDate2">Today, 08:30</span></div>
+            <div class="r-mail" id="rMail"><div class="m-in">
+              <b class="m-brand">Northwind Hosting</b>
+              <p>Your November usage is ready.</p>
+              <div class="m-panel">Bandwidth <span>182 GB of 500 GB</span></div>
+              <span class="m-btn">Open the dashboard</span>
+            </div></div>
+          </div>
+          <p class="boxnote" id="rnote"></p>
         </div>
       </div>
     </section>

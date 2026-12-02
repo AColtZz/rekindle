@@ -439,16 +439,34 @@ var conversations = class extends ExtensionCommon.ExtensionAPI {
         },
         // Rekindle: "Today, 08:30" / "Yesterday, 08:30" / Betterbird's friendly date, and the full date for the
         // hover as "1 Dec 2026, 17:35". Services.intl follows the regional settings (12 or 24 hour clock).
-        async bbmFormatDate(time) {
+        // options (Rekindle > Customize): recent "words" | "friendly" | "full", full "dmy" | "locale" | "iso",
+        // clock "auto" | "24" | "12"
+        async bbmFormatDate(time, options) {
+          const opts = options || {};
           const date = new Date(time);
-          const clock = new Services.intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(date);
-          const parts = new Services.intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).formatToParts(date);
-          const part = (type) => parts.find((p) => p.type == type)?.value || "";
-          const full = `${part("day")} ${part("month").replace(/\.$/, "")} ${part("year")}, ${clock}`;
+          // automatic: timeStyle, the only form that picks up the regional (OS) clock setting
+          const timeOpts = opts.clock == "24" ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
+            : opts.clock == "12" ? { hour: "numeric", minute: "2-digit", hourCycle: "h12" } : { timeStyle: "short" };
+          const clock = new Services.intl.DateTimeFormat(undefined, timeOpts).format(date);
+          let full;
+          if (opts.full == "iso") {
+            const pad = (n) => String(n).padStart(2, "0");
+            full = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${clock}`;
+          } else if (opts.full == "locale") {
+            full = `${new Services.intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date)}, ${clock}`;
+          } else {
+            const parts = new Services.intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).formatToParts(date);
+            const part = (type) => parts.find((p) => p.type == type)?.value || "";
+            full = `${part("day")} ${part("month").replace(/\.$/, "")} ${part("year")}, ${clock}`;
+          }
           const startOf = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
           const days = Math.round((startOf(new Date()) - startOf(date)) / 86400000);
           let short;
-          if (days == 0 || days == 1) {
+          if (opts.recent == "full") {
+            short = full;
+          } else if (opts.recent == "friendly") {
+            short = days == 0 ? clock : lazy.makeFriendlyDateAgo(date);
+          } else if (days == 0 || days == 1) {
             const word = new Services.intl.RelativeTimeFormat(undefined, { numeric: "auto" }).format(-days, "day");
             short = `${word.charAt(0).toUpperCase()}${word.slice(1)}, ${clock}`;
           } else {

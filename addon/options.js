@@ -599,6 +599,16 @@ browser.storage.onChanged.addListener((changes, area) => {
 
 /* ---- init ---- */
 const ready = (async () => {
+  // a settings tab restored at startup can load before the add-on is registered: its calls then never get an
+  // answer, or an error ("Bad principal"). No answer within 4 s: reload once, the fresh page connects normally.
+  const answered = await Promise.race([
+    browser.minimalCards.getDisplayPrefs().then(() => true, () => false),
+    new Promise(r => setTimeout(() => r(false), 4000)),
+  ]);
+  if (!answered) {
+    const last = Number(sessionStorage.getItem("rekindle-reloaded") || 0);
+    if (Date.now() - last > 30000) { sessionStorage.setItem("rekindle-reloaded", String(Date.now())); location.reload(); return new Promise(() => {}); }
+  }
   try { bundled = await (await fetch(browser.runtime.getURL("domains.json"))).json(); delete bundled._comment; } catch (e) { bundled = {}; }
   const stored = await browser.storage.local.get(["avatars", "domains", "icons", "settings", "layout", "noicons"]);
   noicons = { servers: [], folders: [], names: {}, ...(stored.noicons || {}) };
@@ -641,7 +651,7 @@ window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
 showTab(new URLSearchParams(location.search).get("email") ? "avatars" : (location.hash.slice(1) || "general"));
 
 /* ---- Customize: list and colour options (settings.custom) ---- */
-const CUSTOM_DEFAULTS = { cards: "gapped", gap: 6, radius: 10, border: true, accent: "", avatarSize: 34, readerGap: 8, mailMargin: 14, htmlSheet: "white", darkStyle: "invert" };
+const CUSTOM_DEFAULTS = { cards: "gapped", gap: 6, radius: 10, border: true, accent: "", avatarSize: 34, readerGap: 8, mailMargin: 14, htmlSheet: "white", darkStyle: "invert", dateRecent: "words", dateFull: "dmy", clock: "auto" };
 const DEFAULT_ACCENT = "#3d9bff";
 const customNow = () => ({ ...CUSTOM_DEFAULTS, ...(settings.custom || {}) });
 async function saveCustom(patch) {
@@ -658,6 +668,9 @@ function renderCustom() {
   setSeg($("cardStyle"), c.cards);
   setSeg($("htmlSheet"), c.htmlSheet);
   setSeg($("darkStyle"), c.darkStyle);
+  setSeg($("dateRecent"), c.dateRecent);
+  setSeg($("dateFull"), c.dateFull);
+  setSeg($("clock"), c.clock);
   $("cBorder").checked = c.border !== false;
   for (const [id, key] of RANGES) { $(id).value = c[key]; $(id + "Out").textContent = c[key] + "px"; }
   showAccent(c.accent || DEFAULT_ACCENT);
@@ -667,6 +680,9 @@ function renderCustom() {
 $("cardStyle").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) saveCustom({ cards: b.dataset.v }); });
 $("htmlSheet").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) saveCustom({ htmlSheet: b.dataset.v }); });
 $("darkStyle").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) saveCustom({ darkStyle: b.dataset.v }); });
+$("dateRecent").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) saveCustom({ dateRecent: b.dataset.v }); });
+$("dateFull").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) saveCustom({ dateFull: b.dataset.v }); });
+$("clock").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) saveCustom({ clock: b.dataset.v }); });
 $("cBorder").addEventListener("change", () => saveCustom({ border: $("cBorder").checked }));
 for (const [id, key] of RANGES) {
   $(id).addEventListener("input", () => { $(id + "Out").textContent = $(id).value + "px"; renderPreview(); });
@@ -764,6 +780,21 @@ function renderPreview() {
   for (const pane of document.querySelectorAll(".preview .pane")) pane.style.fontSize = fs + "px";
   const rows = bbPrefs["mail.threadpane.cardsview.rowcount"] || 2;
   $("prevnote").textContent = `Preview: ${table ? (tp.classList.contains("multi") ? "multi-line table" : "table") : rows + "-line cards"}, ${DENSITY[density] || "normal"} density, ${LAYOUTS[bbPrefs["mail.pane_config.dynamic"] ?? 2]} layout.`;
+  renderReaderPreview();
+}
+
+/* Reader sample: the dates as the reader shows them, and the HTML mail as the dark reader shows it */
+async function renderReaderPreview() {
+  const c = customNow();
+  const opts = { recent: c.dateRecent, full: c.dateFull, clock: c.clock };
+  const today = new Date(); today.setHours(8, 30, 0, 0);
+  const yesterday = new Date(today.getTime() - 86400000); yesterday.setHours(17, 35, 0, 0);
+  let d1 = { short: "Yesterday, 17:35", full: "" }, d2 = { short: "Today, 08:30", full: "" };
+  try { [d1, d2] = await Promise.all([yesterday, today].map(d => browser.conversations.bbmFormatDate(d.getTime(), opts))); } catch (e) {}
+  $("rDate1").textContent = d1.short; $("rDate1").title = d1.full;
+  $("rDate2").textContent = d2.short; $("rDate2").title = d2.full;
+  $("rMail").className = "r-mail " + c.darkStyle;
+  $("rnote").textContent = `Reader: dark mode with ${c.darkStyle === "smart" ? "smart colours" : "invert"}` + (d2.full ? `; hover shows "${d2.full}".` : ".");
 }
 
 /* ---- Reset buttons: a small ↺ next to each Customize setting that differs from its default ---- */
@@ -775,6 +806,9 @@ const RESETS = [
   [$("cardStyle"), () => customNow().cards === CUSTOM_DEFAULTS.cards, () => saveCustom({ cards: CUSTOM_DEFAULTS.cards })],
   [$("htmlSheet"), () => customNow().htmlSheet === CUSTOM_DEFAULTS.htmlSheet, () => saveCustom({ htmlSheet: CUSTOM_DEFAULTS.htmlSheet })],
   [$("darkStyle"), () => customNow().darkStyle === CUSTOM_DEFAULTS.darkStyle, () => saveCustom({ darkStyle: CUSTOM_DEFAULTS.darkStyle })],
+  [$("dateRecent"), () => customNow().dateRecent === CUSTOM_DEFAULTS.dateRecent, () => saveCustom({ dateRecent: CUSTOM_DEFAULTS.dateRecent })],
+  [$("dateFull"), () => customNow().dateFull === CUSTOM_DEFAULTS.dateFull, () => saveCustom({ dateFull: CUSTOM_DEFAULTS.dateFull })],
+  [$("clock"), () => customNow().clock === CUSTOM_DEFAULTS.clock, () => saveCustom({ clock: CUSTOM_DEFAULTS.clock })],
   [$("cBorder").closest(".sw"), () => customNow().border === CUSTOM_DEFAULTS.border, () => saveCustom({ border: CUSTOM_DEFAULTS.border })],
   ...RANGES.map(([id, key]) => [$(id + "Out"), () => customNow()[key] === CUSTOM_DEFAULTS[key], () => saveCustom({ [key]: CUSTOM_DEFAULTS[key] })]),
   [$("cardSpacingOut"), () => (settings.cardSpacing ?? 12) === 12, async () => { settings.cardSpacing = 12; await saveSettings(); renderSettings(); }],
