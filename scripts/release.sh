@@ -39,9 +39,9 @@ PY
 gh release create "v$V" "$XPI" "$WIN" --repo "$SLUG" --target "$(git -C "$REPO" rev-parse HEAD)" --title "Rekindle $V" \
   --notes "Rekindle $V.
 
-**Linux:** \`git clone\`, then \`scripts/restart.sh\` (see the README).
-**Windows:** download rekindle-windows.zip, unzip, quit Betterbird, run \`powershell -ExecutionPolicy Bypass -File scripts\\install.ps1\` in the unzipped folder.
-**Already installed:** Betterbird updates the add-on by itself (Add-ons > gear > Check for Updates to do it now)." >/dev/null
+**Install:** download rekindle-$V.xpi, then in Betterbird or Thunderbird: Add-ons and Themes → gear → Install Add-on From File. Restart once.
+**Already installed:** it updates by itself (Add-ons → gear → Check for Updates to do it now).
+**From source / without the Add-ons Manager:** see the README (rekindle-windows.zip holds the Windows script)." >/dev/null
 
 # Point the feed at the new file (after the upload, so the link is never dead)
 FEED_JSON="$REPO/dist/updates.json"
