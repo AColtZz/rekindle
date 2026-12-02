@@ -276,7 +276,7 @@ button.footerActions span, button.footerActions { text-transform: capitalize; }
 .copyEmail { display: none !important; }
 .authorEmailAddress, .authorInfo .name { user-select: text; -moz-user-select: text; cursor: text; }
 .bbm-add { display: grid; gap: 8px; padding: 10px 14px 12px; border-top: 1px solid var(--bbm-hairline); background: var(--bbm-card); }
-.bbm-add[hidden] { display: none; }
+.bbm-add[hidden], .bbm-add-bookrow[hidden] { display: none; }
 .bbm-add label { display: grid; gap: 3px; font-size: 0.85em; color: var(--bbm-fg-3); }
 .bbm-add input, .bbm-add select {
   font: inherit; font-size: 1.1em; color: var(--bbm-fg-0); background: var(--bbm-field); border: 1px solid transparent;
@@ -284,7 +284,7 @@ button.footerActions span, button.footerActions { text-transform: capitalize; }
 }
 .bbm-add input:focus, .bbm-add select:focus { outline: none; border-color: var(--bbm-accent); box-shadow: 0 0 0 3px var(--bbm-accent-soft); }
 .bbm-add-actions { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
-.bbm-add-status { margin-inline-end: auto; font-size: 0.85em; color: var(--bbm-fg-3); }
+.bbm-add-status { margin-inline-end: auto; font-size: 0.85em; color: var(--bbm-fg-3); min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .bbm-add-actions button { border: 0; border-radius: 8px; padding: 5px 12px; font: inherit; cursor: pointer;
   background: var(--bbm-field); color: var(--bbm-fg-1); }
 .bbm-add-actions .bbm-add-save { background: var(--bbm-accent); color: #fff; }

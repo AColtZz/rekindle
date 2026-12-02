@@ -52,6 +52,20 @@
         ]
       },
       {
+        "name": "bbmAllowRemoteOrigin",
+        "type": "function",
+        "description": "Betterbird Minimal: allow remote content from a site (https://host), like Betterbird's own menu does.",
+        "async": true,
+        "parameters": [{ "name": "origin", "type": "string" }]
+      },
+      {
+        "name": "bbmOpenRemotePrefs",
+        "type": "function",
+        "description": "Betterbird Minimal: open Settings > Privacy (remote content exceptions).",
+        "async": true,
+        "parameters": []
+      },
+      {
         "name": "openNewWindow",
         "type": "function",
         "description": "Opens a new window with the specified url.",

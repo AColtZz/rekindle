@@ -40,3 +40,70 @@
 .calendarImipButton {
   float: inline-end;
 }
+
+/* Betterbird Minimal: the remote-content bar as in Betterbird itself: yellow, text left,
+   "Preferences" menu and a close button on the right */
+.notificationBar.remoteContent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border: none;
+  border-radius: 6px;
+  background-color: #ffe900;
+  color: #15141a;
+}
+.notificationBar.remoteContent > svg-icon { flex: none; }
+.notificationBar.remoteContent > .button-wrapper {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.bbm-menu-wrap { position: relative; }
+.bbm-menu-button,
+.bbm-close {
+  margin: 0;
+  padding: 3px 10px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.bbm-menu-button::after { content: " ⌄"; }
+.bbm-close { padding: 3px 7px; background: transparent; color: #15141a; border-color: rgba(0, 0, 0, 0.45); }
+.bbm-menu-button:hover { background: rgba(0, 0, 0, 0.7); }
+.bbm-close:hover { background: rgba(0, 0, 0, 0.08); }
+.bbm-menu {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 6px);
+  z-index: 10;
+  min-inline-size: 300px;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid light-dark(rgba(0, 0, 0, 0.15), rgba(255, 255, 255, 0.15));
+  background: light-dark(#fff, #2b2a33);
+  color: light-dark(#15141a, #fbfbfe);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+}
+.bbm-menu[hidden] { display: none; }
+.bbm-menu > button {
+  margin: 0;
+  padding: 7px 12px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.bbm-menu > button:hover { background: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.1)); }
+.bbm-menu > hr { inline-size: 100%; margin: 3px 0; border: none; border-top: 1px solid light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.12)); }

@@ -56,13 +56,17 @@ export class ContactDetail extends HTMLElement {
               <button id="contact">
                 <svg-icon hash="person">
               </button>
+              <!-- Betterbird Minimal: the address book's own full editor, next to the quick add / quick edit -->
+              <button class="bbm-full" title="Open in the address book">
+                <svg-icon hash="contacts"></svg-icon>
+              </button>
               <button class="createFilter">
               </button>
           </div>
             <!-- Betterbird Minimal: quick add to an address book, right here -->
             <form class="bbm-add" hidden>
               <label>Name<input class="bbm-add-name" type="text"></label>
-              <label>Address book<select class="bbm-add-book"></select></label>
+              <label class="bbm-add-bookrow">Address book<select class="bbm-add-book"></select></label>
               <div class="bbm-add-actions">
                 <span class="bbm-add-status"></span>
                 <button type="button" class="bbm-add-cancel">Cancel</button>
@@ -146,11 +150,21 @@ export class ContactDetail extends HTMLElement {
       event.stopPropagation();
       event.preventDefault();
       let contactId = this.getAttribute("contactId");
+      if (contactId && this.getAttribute("contactisreadonly")) {
+        ContactDetail.dispatch(summaryActions.editContact({ contactId }));
+      } else {
+        // Betterbird Minimal: quick add / quick edit in the card; the ↗ button opens the full editor
+        this.#bbmOpenQuickAdd();
+      }
+    });
+    this.shadowRoot.querySelector(".bbm-full").addEventListener("click", (event) => {
+      event.stopPropagation();
+      event.preventDefault();
+      const contactId = this.getAttribute("contactId");
       if (contactId) {
         ContactDetail.dispatch(summaryActions.editContact({ contactId }));
       } else {
-        // Betterbird Minimal: quick add in the card instead of opening the address book
-        this.#bbmOpenQuickAdd();
+        ContactDetail.dispatch(summaryActions.addContact({ email: this.getAttribute("realEmail"), name: this.getAttribute("name") }));
       }
     });
 
@@ -226,6 +240,29 @@ export class ContactDetail extends HTMLElement {
       const name = form.querySelector(".bbm-add-name").value.trim();
       const email = this.getAttribute("realEmail") || "";
       const book = form.querySelector(".bbm-add-book").value;
+      const editId = form.dataset.mode === "edit" ? this.getAttribute("contactId") : "";
+      if (editId) {
+        status.textContent = "Saving…";
+        try {
+          const contact = await browser.contacts.get(editId);
+          const card = contact.properties?.vCard;
+          if (card) {
+            const fn = "FN:" + name.replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1");
+            const next = /^FN[:;]/m.test(card) ? card.replace(/^FN[:;].*$/m, fn) : card.replace(/^END:VCARD/m, fn + "\r\nEND:VCARD");
+            await browser.contacts.update(editId, { vCard: next });
+          } else {
+            await browser.contacts.update(editId, { DisplayName: name });
+          }
+          this.setAttribute("name", name);
+          status.textContent = "Saved";
+          setTimeout(() => { form.hidden = true; status.textContent = ""; }, 900);
+        } catch (e) {
+          console.error(e);
+          status.textContent = "Could not save" + (e?.message ? ": " + e.message : "");
+          status.title = String(e?.message || e);
+        }
+        return;
+      }
       if (!book || !email) {
         return;
       }
@@ -239,9 +276,9 @@ export class ContactDetail extends HTMLElement {
       ].join("\r\n");
       status.textContent = "Saving…";
       try {
-        const id = browser.addressBooks.contacts?.create
-          ? await browser.addressBooks.contacts.create(book, vCard)
-          : await browser.contacts.create(book, null, vCard);
+        // Betterbird Minimal: in manifest v2 the card goes in as properties { vCard } (a plain string is
+        // refused: "Incorrect argument types"); addressBooks.contacts is the manifest v3 name, absent here
+        const id = await browser.contacts.create(book, { vCard });
         await browser.storage.local.set({ quickAddBook: book });
         this.setAttribute("contactid", id);
         status.textContent = "Saved";
@@ -251,7 +288,8 @@ export class ContactDetail extends HTMLElement {
         }, 900);
       } catch (e) {
         console.error(e);
-        status.textContent = "Could not save";
+        status.textContent = "Could not save" + (e?.message ? ": " + e.message : "");
+        status.title = String(e?.message || e);
       }
     });
   }
@@ -262,6 +300,9 @@ export class ContactDetail extends HTMLElement {
       form.hidden = true;
       return;
     }
+    const editing = !!this.getAttribute("contactId");
+    form.dataset.mode = editing ? "edit" : "add";
+    form.querySelector(".bbm-add-bookrow").hidden = editing;
     form.querySelector(".bbm-add-name").value = this.getAttribute("name") || "";
     form.querySelector(".bbm-add-status").textContent = "";
     const select = form.querySelector(".bbm-add-book");
@@ -296,9 +337,7 @@ export class ContactDetail extends HTMLElement {
         );
         contactImage.setAttribute("hash", "person");
       } else {
-        contactButton.title = browser.i18n.getMessage(
-          "contact.editContactTooltip"
-        );
+        contactButton.title = "Quick edit";
         contactImage.setAttribute("hash", "edit");
       }
     } else {

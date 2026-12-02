@@ -7,6 +7,16 @@ import { messageActions } from "../../reducer/reducerMessages.mjs";
 import { SvgIcon } from "../svgIcon.mjs";
 import { messageUtils } from "../../reducer/messageUtils.mjs";
 
+// Betterbird Minimal: "Betterbird" or "Thunderbird" in the remote-content bar. Asked for on first use:
+// at import time the reader's browser object does not exist yet (that crashed the whole reader)
+let bbmAppName = "Betterbird";
+let bbmAppAsked = false;
+function bbmAskAppName() {
+  if (bbmAppAsked || typeof browser == "undefined") return;
+  bbmAppAsked = true;
+  browser.runtime.getBrowserInfo?.().then((info) => (bbmAppName = info.name || bbmAppName)).catch(() => {});
+}
+
 /**
  * A generic handler for notifications.
  */
@@ -103,6 +113,55 @@ class GenericNotification extends HTMLElement {
       if (i < buttons.length - 1) {
         this.#buttonWrapper.appendChild(document.createTextNode(" - "));
       }
+    }
+    // Betterbird Minimal: a "Preferences" menu and a close button, like Betterbird's own message bars
+    if (properties.menu) {
+      const wrap = document.createElement("span");
+      wrap.className = "bbm-menu-wrap";
+      const open = document.createElement("button");
+      open.className = "bbm-menu-button";
+      open.textContent = properties.menuLabel || "Preferences";
+      const list = document.createElement("div");
+      list.className = "bbm-menu";
+      list.hidden = true;
+      open.addEventListener("click", async (event) => {
+        event.stopPropagation();
+        if (!list.hidden) {
+          list.hidden = true;
+          return;
+        }
+        list.replaceChildren();
+        for (const item of await properties.menu()) {
+          if (item.separator) {
+            list.appendChild(document.createElement("hr"));
+            continue;
+          }
+          const entry = document.createElement("button");
+          entry.id = item.id;
+          entry.dataset.value = item.value || "";
+          entry.textContent = item.title;
+          entry.addEventListener("click", (e) => {
+            list.hidden = true;
+            listener(e);
+          });
+          list.appendChild(entry);
+        }
+        list.hidden = false;
+      });
+      this.shadowRoot.addEventListener("click", (e) => {
+        if (!e.composedPath().includes(wrap)) list.hidden = true;
+      });
+      document.addEventListener("click", () => (list.hidden = true));
+      wrap.append(open, list);
+      this.#buttonWrapper.appendChild(wrap);
+    }
+    if (properties.closable) {
+      const close = document.createElement("button");
+      close.className = "bbm-close";
+      close.title = "Close";
+      close.textContent = "✕";
+      close.addEventListener("click", () => (this.hidden = true));
+      this.#buttonWrapper.appendChild(close);
     }
   }
 
@@ -286,28 +345,35 @@ class RemoteContentNotification extends GenericNotification {
     }
     let realFrom = message?.realFrom;
 
+    // Betterbird Minimal: Betterbird's own bar: yellow, its wording, and the same four choices
+    bbmAskAppName();
     return {
       className: "remoteContent",
-      notificationText: browser.i18n.getMessage(
-        "notification.remoteContentBlockedMsg"
-      ),
+      notificationText: `To protect your privacy, ${bbmAppName} has blocked remote content in this message.`,
       iconName: "cloud_download",
-      buttons: [
-        {
-          type: /** @type {"a"|"button"} */ ("a"),
-          id: "showRemote",
-          title: browser.i18n.getMessage("notification.showRemote"),
-        },
-        {
-          type: /** @type {"a"|"button"} */ ("a"),
-          id: "alwaysShowRemote",
-          title: browser.i18n.getMessage("notification.alwaysShowRemote", [
-            realFrom,
-          ]),
-        },
-      ],
+      buttons: [],
+      menuLabel: "Preferences",
+      closable: true,
+      menu: async () => {
+        const items = [
+          { id: "showRemote", title: "Show remote content in this message" },
+          { separator: true },
+          { id: "remotePrefs", title: "Edit remote content preferences…" },
+        ];
+        const origins = this.#bbmRemoteOrigins();
+        if (origins.length) {
+          items.push({ separator: true });
+          for (const origin of origins) {
+            items.push({ id: "allowSite", value: origin, title: `Allow remote content from ${origin}` });
+          }
+        }
+        if (realFrom) {
+          items.push({ separator: true }, { id: "alwaysShowRemote", title: `Allow remote content from ${realFrom}` });
+        }
+        return items;
+      },
       /** @type {(event: Event) => void} */
-      listener: (event) => {
+      listener: async (event) => {
         if (!(event.target instanceof Element)) {
           return;
         }
@@ -316,13 +382,48 @@ class RemoteContentNotification extends GenericNotification {
           messageUtils.store.dispatch(
             messageActions.showRemoteContent({ msgId })
           );
-        } else {
+        } else if (targetId == "remotePrefs") {
+          browser.convMsgWindow.bbmOpenRemotePrefs();
+        } else if (targetId == "allowSite") {
+          await browser.convMsgWindow.bbmAllowRemoteOrigin(event.target.dataset.value);
+          messageUtils.store.dispatch(
+            messageActions.showRemoteContent({ msgId })
+          );
+        } else if (targetId == "alwaysShowRemote") {
           messageUtils.store.dispatch(
             messageActions.alwaysShowRemoteContent({ msgId, realFrom })
           );
         }
       },
     };
+  }
+
+  /** The web sites this message wants to load from (blocked images, backgrounds, styles). */
+  #bbmRemoteOrigins() {
+    const doc = this.closest(".message")?.querySelector("iframe")?.contentDocument;
+    if (!doc) {
+      return [];
+    }
+    const found = new Set();
+    const add = (url) => {
+      try {
+        const u = new URL(url.trim(), "https://invalid.invalid/");
+        if ((u.protocol == "https:" || u.protocol == "http:") && u.hostname != "invalid.invalid") {
+          found.add(u.origin);
+        }
+      } catch {}
+    };
+    for (const el of doc.querySelectorAll("[src], [srcset], [background], [style], link[href]")) {
+      for (const attr of ["src", "background", "href"]) {
+        if (el.hasAttribute(attr) && /^https?:/i.test(el.getAttribute(attr))) add(el.getAttribute(attr));
+      }
+      for (const part of (el.getAttribute("srcset") || "").split(",")) add(part.trim().split(/\s+/)[0] || "");
+      for (const m of (el.getAttribute("style") || "").matchAll(/url\(\s*['"]?(https?:[^'")\s]+)/gi)) add(m[1]);
+    }
+    for (const style of doc.querySelectorAll("style")) {
+      for (const m of style.textContent.matchAll(/url\(\s*['"]?(https?:[^'")\s]+)/gi)) add(m[1]);
+    }
+    return [...found].slice(0, 5);
   }
 }
 customElements.define("remote-content-notification", RemoteContentNotification);

@@ -69,6 +69,8 @@ WORK = [
     ("noah", "Re: Website relaunch — launch plan", "TTL is lowered, already done today so we have some margin.\n\nI also set up a status page at status.northwind.example. It shows the old and the new server side by side, so on Tuesday we can see at a glance where the traffic goes.\n\nNoah", 1, 14, "", "rwl6 pwl5"),
     ("mia", "Re: Website relaunch — launch plan", "Payment provider confirmed the whitelist, so we're good there.\n\nOne more question: do the old blog URLs redirect? We have quite a few links from other sites to the 2023 posts and I'd hate to lose those.\n\nMia", 1, 15, "u", "rwl7 pwl6"),
     ("sofia", "Re: Website relaunch — launch plan", "Yes, all 214 old blog URLs have a redirect to their new address. I tested a random 30 of them this afternoon, all fine.\n\nThat should be everything. See you Tuesday at 07:00, coffee is on me.\n\nSofia", 1, 16, "u t2", "rwl8 pwl7"),
+    # a newsletter with remote images: the reader shows the "remote content blocked" bar (.example never loads)
+    ("shop", "This week at Shoply: desk lamps -20%", "<remote>", 0, 4, "u", ""),
     # one big image with the text inside it, nothing else: the preview line says "Image only"
     ("jerky", "Black Friday: 30% off all jerky", "<html:promo-banner.png>", 0, 5, "u", ""),
     # photos only, no text: the card's preview line shows the attachment names instead
@@ -214,6 +216,15 @@ def message(sender, subject, body, days, hour, flags, thread, me, outgoing=False
     ]
     if refs:
         h += [f"In-Reply-To: {refs}", f"References: {refs}"]
+    if body == "<remote>":
+        h += ["Content-Type: text/html; charset=utf-8", "Content-Transfer-Encoding: 8bit"]
+        return "\n".join(h) + ('\n\n<html><body style="font-family:sans-serif">'
+            '<img src="https://cdn.shoply.example/mail/header.png" width="600" height="120" alt="Shoply">'
+            '<p>Hi Alex, this week every desk lamp is 20% off. Matte black, brass or white, all with a warm LED.</p>'
+            '<p><img src="https://img.shoply.example/lamps/matte-black.jpg" width="280" alt="Desk lamp, matte black"></p>'
+            '<p><a href="https://shoply.example/lamps">See all lamps</a></p>'
+            '<img src="https://track.mailer.example/open.gif" width="1" height="1" alt="">'
+            '</body></html>\n\n')
     if body.startswith("<html:"):
         # an HTML mail that is one picture (inlined as data:), no text and no attachments
         import base64

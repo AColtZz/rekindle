@@ -126,6 +126,17 @@ var convMsgWindow = class extends ExtensionCommon.ExtensionAPI {
           }
           return ids;
         },
+        // Betterbird Minimal: the reader's remote-content menu, as in Betterbird's own message bar
+        async bbmAllowRemoteOrigin(origin) {
+          const uri = Services.io.newURI(origin);
+          if (!/^https?$/.test(uri.scheme)) throw new Error("not a web origin: " + origin);
+          const principal = Services.scriptSecurityManager.createContentPrincipal(uri, {});
+          Services.perms.addFromPrincipal(principal, "image", Services.perms.ALLOW_ACTION);
+        },
+        async bbmOpenRemotePrefs() {
+          const win = Services.wm.getMostRecentWindow("mail:3pane");
+          win?.openPreferencesTab?.("panePrivacy");
+        },
         async bbmOpenExternally(name, base64) {
           // a fresh folder per file in the temp dir; the name keeps its extension so the
           // system picks the right app (Flatpak hands it to the desktop via the portal)
