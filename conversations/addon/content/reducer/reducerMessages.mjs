@@ -818,7 +818,7 @@ export const messagesSlice = RTK.createSlice({
         };
       });
     },
-    /** Betterbird Minimal: open one mail and scroll to it, keep the others as they are */
+    /** Rekindle: open one mail and scroll to it, keep the others as they are */
     bbmFocus(state, { payload }) {
       return {
         ...state,

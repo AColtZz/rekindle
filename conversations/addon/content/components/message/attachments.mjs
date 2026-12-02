@@ -41,7 +41,7 @@ const FALLBACK_ICON_MAPPING = new Map([
  * The more menu for attachments
  */
 
-/* Betterbird Minimal: which attachments can be "opened" (viewed); the rest is save-only */
+/* Rekindle: which attachments can be "opened" (viewed); the rest is save-only */
 const BBM_VIEWABLE = new Set(["pdf", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif", "txt"]);
 function bbmViewable(details) {
   const name = details?.name || "";
@@ -76,7 +76,7 @@ class AttachmentMoreMenu extends HTMLElement {
             <div class="arrow"></div>
             <div class="arrow inside"></div>
             <ul>
-              <!-- Betterbird Minimal: Open and Save as in the ▾ menu (the tile itself opens too) -->
+              <!-- Rekindle: Open and Save as in the ▾ menu (the tile itself opens too) -->
               <li class="bbm-open"><button class="bbm-mi"><svg-icon hash="open_in_new"></svg-icon><span>Open</span></button></li>
               <li class="bbm-save"><button class="bbm-mi"><svg-icon hash="file_download"></svg-icon><span>Save as…</span></button></li>
               <li class="action-detach">
@@ -108,7 +108,7 @@ class AttachmentMoreMenu extends HTMLElement {
     this.#connected = true;
     this.attachShadow({ mode: "open" });
     this.shadowRoot.appendChild(AttachmentMoreMenu.fragment);
-    // Betterbird Minimal: tell the tile which of our two items was chosen
+    // Rekindle: tell the tile which of our two items was chosen
     for (const kind of ["open", "save"]) {
       this.shadowRoot.querySelector(`.bbm-${kind} button`).addEventListener("click", (e) => {
         e.stopPropagation();
@@ -267,7 +267,7 @@ class Attachment extends HTMLElement {
     this.shadowRoot
       .querySelector(".download-attachment")
       .addEventListener("click", this.#downloadClickListener);
-    // Betterbird Minimal: clicking the name opens the file like the thumbnail does; the ▾ menu's
+    // Rekindle: clicking the name opens the file like the thumbnail does; the ▾ menu's
     // Open / Save as items call the existing handlers
     this.shadowRoot.querySelector(".filename").addEventListener("click", (e) => this.#attachmentImageClick(e));
     const bbmMenu = this.shadowRoot.querySelector("attachment-more-menu");
@@ -364,7 +364,7 @@ class Attachment extends HTMLElement {
       this.#attachmentDetails.formattedSize;
     this.shadowRoot.querySelector(".filename").textContent =
       this.#attachmentDetails.name;
-    // Betterbird Minimal: full name on hover, file type for the coloured badge
+    // Rekindle: full name on hover, file type for the coloured badge
     this.title = this.#attachmentDetails.name;
     const ext = (this.#attachmentDetails.name.match(/\.([a-z0-9]{1,5})$/i)?.[1] || "file").toUpperCase();
     this.dataset.ext = ext;
@@ -534,14 +534,14 @@ class Attachment extends HTMLElement {
   #openAttachment(event) {
     event.preventDefault();
     event.stopPropagation();
-    // Betterbird Minimal: viewable files open in the PC's default app (a PDF in your browser or
+    // Rekindle: viewable files open in the PC's default app (a PDF in your browser or
     // PDF viewer); anything else (zip, docx, xlsx…) is saved instead of opened
     if (!bbmViewable(this.#attachmentDetails)) {
       this.#downloadAttachment(event);
       return;
     }
     bbmOpenExternally(this.#msgId, this.#attachmentDetails).catch((e) => {
-      console.error("Betterbird Minimal: open in default app failed, opening in Betterbird", e);
+      console.error("Rekindle: open in default app failed, opening in Betterbird", e);
       messageUtils.store.dispatch(
         attachmentActions.openAttachment({
           id: this.#msgId,
@@ -692,7 +692,7 @@ class AttachmentList extends HTMLElement {
           <link rel="stylesheet" href="../content/components/message/attachments.css?v=1" />
           <link rel="stylesheet" href="../content/bbm-reader.css" />
           <ul class="attachments"></ul>
-          <!-- Betterbird Minimal: the line under the tiles; its first child is the text Conversations sets -->
+          <!-- Rekindle: the line under the tiles; its first child is the text Conversations sets -->
           <div class="attachHeader">
             <button class="bbm-fold"><svg-icon hash="expand_more"></svg-icon><span class="bbm-fold-text">&nbsp;</span></button>
             <span class="bbm-more"></span>
@@ -721,7 +721,7 @@ class AttachmentList extends HTMLElement {
       this.attributeChangedCallback(attr, null, this.getAttribute(attr));
     }
 
-    // Betterbird Minimal: one row of tiles; the "N attachments" line opens the rest
+    // Rekindle: one row of tiles; the "N attachments" line opens the rest
     this.shadowRoot.querySelector(".bbm-fold").addEventListener("click", () => {
       this.shadowRoot.querySelector(".attachments").classList.toggle("bbm-all");
       this.#bbmUpdateFold();
@@ -738,10 +738,10 @@ class AttachmentList extends HTMLElement {
       .addEventListener("click", this.#viewAllListener);
   }
 
-  /** @type {ResizeObserver} Betterbird Minimal */
+  /** @type {ResizeObserver} Rekindle */
   #bbmResize;
 
-  /** Betterbird Minimal: how many tiles sit below the first row (columns come from the grid), flip the arrow */
+  /** Rekindle: how many tiles sit below the first row (columns come from the grid), flip the arrow */
   #bbmUpdateFold() {
     const list = this.shadowRoot.querySelector(".attachments");
     const fold = this.shadowRoot.querySelector(".bbm-fold");
@@ -807,7 +807,7 @@ class AttachmentList extends HTMLElement {
     let message = messageUtils.store
       .getState()
       .messages.msgData.find((msg) => msg.id == this.#msgId);
-    // Betterbird Minimal: "6 attachments (16.4 MB)" on the fold button
+    // Rekindle: "6 attachments (16.4 MB)" on the fold button
     const bytes = this.#attachments.reduce((a, att) => a + (att.size > 0 ? att.size : 0), 0);
     const size = bytes > 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : bytes ? Math.round(bytes / 1024) + " KB" : "";
     this.shadowRoot.querySelector(".bbm-fold-text").textContent =

@@ -71,8 +71,8 @@ class Background {
 let background = new Background();
 background.init().catch(console.error);
 
-// Betterbird Minimal: the first-run assistant no longer opens by itself. It changed the user's
-// sorting, threading and mark-as-read settings without asking; Betterbird Minimal sets its own
+// Rekindle: the first-run assistant no longer opens by itself. It changed the user's
+// sorting, threading and mark-as-read settings without asking; Rekindle sets its own
 // defaults once (addon/api/implementation.js, ONCE_DEFAULTS). It can still be opened from the
 // conversation view settings page.
 

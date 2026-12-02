@@ -167,7 +167,7 @@ export class MessageHeaderOptions extends HTMLElement {
       dateSlot.setAttribute("name", "date");
       div.appendChild(dateSlot);
 
-      // Betterbird Minimal: star after the date, and our stylesheet in this shadow root
+      // Rekindle: star after the date, and our stylesheet in this shadow root
       let starSlot = document.createElement("slot");
       starSlot.setAttribute("name", "star");
       div.appendChild(starSlot);

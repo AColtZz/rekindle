@@ -20,7 +20,7 @@ class LinkifiedSubject extends HTMLElement {
         `
         <template>
           <link rel="stylesheet" href="../content/conversation.css?v=1" />
-          <!-- Betterbird Minimal: our look reaches inside these shadow roots too -->
+          <!-- Rekindle: our look reaches inside these shadow roots too -->
           <link rel="stylesheet" href="../content/bbm-reader.css" />
           <div class="subject">
           </div>
@@ -113,7 +113,7 @@ class ConversationActionButtons extends HTMLElement {
         `
         <template>
           <link rel="stylesheet" href="../content/conversation.css?v=1" />
-          <!-- Betterbird Minimal: our look reaches inside these shadow roots too -->
+          <!-- Rekindle: our look reaches inside these shadow roots too -->
           <link rel="stylesheet" href="../content/bbm-reader.css" />
           <button class="button-flat actions-button hidden dark-mode-toggle">
             <svg-icon aria-hidden="true" hash="invert_colors"></svg-icon>
@@ -128,7 +128,7 @@ class ConversationActionButtons extends HTMLElement {
             <svg-icon aria-hidden="true" class="expand-more" hash="expand_more"></svg-icon>
             <svg-icon aria-hidden="true" class="expand-less" hash="expand_less"></svg-icon>
           </button>
-          <!-- Betterbird Minimal: two labelled buttons instead of one toggle -->
+          <!-- Rekindle: two labelled buttons instead of one toggle -->
           <button class="button-flat actions-button bbm-expand-all">
             <svg-icon aria-hidden="true" hash="expand_more"></svg-icon><span>Expand all</span>
           </button>
@@ -361,7 +361,7 @@ export class ConversationHeader extends HTMLElement {
         `
         <template>
           <link rel="stylesheet" href="../content/conversation.css?v=1" />
-          <!-- Betterbird Minimal: our look reaches inside these shadow roots too -->
+          <!-- Rekindle: our look reaches inside these shadow roots too -->
           <link rel="stylesheet" href="../content/bbm-reader.css" />
           <div class="conversationHeaderWrapper" />
             <div class="conversationHeader">
@@ -447,7 +447,7 @@ export class ConversationHeader extends HTMLElement {
     }
 
     if (msgData) {
-      // Betterbird Minimal: "4 messages · 1 unread · Mia Jansen, Noah de Vries" under the subject
+      // Rekindle: "4 messages · 1 unread · Mia Jansen, Noah de Vries" under the subject
       const sub = this.shadowRoot.querySelector(".bbm-sub");
       if (sub) {
         const names = [...new Set(msgData.map((m) => m.from?.name || m.from?.email).filter(Boolean))];

@@ -79,7 +79,7 @@ export const conversationActions = {
     return async (dispatch, getState) => {
       let loadingStartedTime = Date.now();
 
-      // Betterbird Minimal: another card of the thread that is already shown: open that mail
+      // Rekindle: another card of the thread that is already shown: open that mail
       // and scroll to it, leave the other open mails as they are (no rebuild of the reader)
       try {
         const shown = getState().messages.msgData.map((m) => m.id);
@@ -105,7 +105,7 @@ export const conversationActions = {
       }
 
       await removeListeners();
-      // Betterbird Minimal: another selection closes an open contact card
+      // Rekindle: another selection closes an open contact card
       for (const label of document.querySelectorAll("contact-label[bbm-open]")) {
         label.removeAttribute("bbm-open");
       }
@@ -128,7 +128,7 @@ export const conversationActions = {
         summarySlice.actions.setMessagesNotFound({ notFound: false })
       );
 
-      // Betterbird Minimal: the whole thread is handed over even when one reply was clicked;
+      // Rekindle: the whole thread is handed over even when one reply was clicked;
       // treat that one reply as the selection, so it is the mail that opens and gets scrolled to.
       // A closed thread selects all its mails, so that case keeps upstream's choice.
       let initialSet = msgIds;

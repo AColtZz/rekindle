@@ -41,7 +41,7 @@
   float: inline-end;
 }
 
-/* Betterbird Minimal: the remote-content bar as in Betterbird itself: yellow, text left,
+/* Rekindle: the remote-content bar as in Betterbird itself: yellow, text left,
    "Preferences" menu and a close button on the right */
 .notificationBar.remoteContent {
   display: flex;

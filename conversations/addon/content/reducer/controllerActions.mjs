@@ -156,7 +156,7 @@ export const controllerActions = {
       if (state.summary.isInTab) {
         setupConversationInTab(params, dispatch).catch(console.error);
       } else {
-        // Betterbird Minimal: whole thread for one selected mail, same as on later selections
+        // Rekindle: whole thread for one selected mail, same as on later selections
         let ids;
         try {
           ids = await browser.convMsgWindow.bbmThreadMessageIds(

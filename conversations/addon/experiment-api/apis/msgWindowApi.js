@@ -48,7 +48,7 @@ function msgWinApigetWinBrowserFromIds(context, winId, tabId) {
 }
 
 /**
- * Betterbird Minimal: one mail selected inside a thread shows the whole thread. Upstream asks
+ * Rekindle: one mail selected inside a thread shows the whole thread. Upstream asks
  * Gloda for the rest of the conversation, which shows just this one mail while Gloda has not
  * indexed the thread yet; the view already knows the thread, so hand all its mails over.
  */
@@ -104,7 +104,7 @@ var convMsgWindow = class extends ExtensionCommon.ExtensionAPI {
           contentWin.multiMessageBrowser?.reload();
         },
         async bbmThreadMessageIds(tabId) {
-          // Betterbird Minimal: the reader's first load asked for the selected mails only
+          // Rekindle: the reader's first load asked for the selected mails only
           let tabObject = context.extension.tabManager.get(tabId);
           let contentWin = tabObject.nativeTab.chromeBrowser.contentWindow;
           const hdrs = bbmWholeThread(contentWin, contentWin.gDBView.getSelectedMsgHdrs());
@@ -116,7 +116,7 @@ var convMsgWindow = class extends ExtensionCommon.ExtensionAPI {
           return ids;
         },
         async bbmSelectedIds(tabId) {
-          // Betterbird Minimal: which reply card was clicked, so the reader opens that mail
+          // Rekindle: which reply card was clicked, so the reader opens that mail
           let tabObject = context.extension.tabManager.get(tabId);
           let contentWin = tabObject.nativeTab.chromeBrowser.contentWindow;
           const ids = [];
@@ -126,7 +126,7 @@ var convMsgWindow = class extends ExtensionCommon.ExtensionAPI {
           }
           return ids;
         },
-        // Betterbird Minimal: the reader's remote-content menu, as in Betterbird's own message bar
+        // Rekindle: the reader's remote-content menu, as in Betterbird's own message bar
         async bbmAllowRemoteOrigin(origin) {
           const uri = Services.io.newURI(origin);
           if (!/^https?$/.test(uri.scheme)) throw new Error("not a web origin: " + origin);
@@ -332,7 +332,7 @@ function summarizeThreadHandler(contentWin, tabId, context) {
   let threadPane = contentWin.threadPane;
   let previouslySelectedUris = [];
   let previousIsSelectionThreaded = null;
-  let bbmPreviousSelection = ""; // Betterbird Minimal
+  let bbmPreviousSelection = ""; // Rekindle
 
   // Replace Thunderbird's onSelect with our own, so that we can display
   // our Conversations reader when we need to.
@@ -383,7 +383,7 @@ function summarizeThreadHandler(contentWin, tabId, context) {
     let msgs = [];
     let msgHdrs = contentWin.gDBView.getSelectedMsgHdrs();
 
-    // Betterbird Minimal: remember the real selection; clicking another reply in the same thread
+    // Rekindle: remember the real selection; clicking another reply in the same thread
     // hands over the same thread, which upstream would skip as "nothing changed"
     const bbmSelection = msgHdrs.map((m) => m.folder.getUriForMsg(m)).join(" ");
     msgHdrs = bbmWholeThread(contentWin, msgHdrs);

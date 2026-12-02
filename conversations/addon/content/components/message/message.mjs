@@ -64,7 +64,7 @@ ErrorBoundary.propTypes = { children: PropTypes.any };
 /**
  * Handles display of an individual message.
  */
-/** Betterbird Minimal: height of the sticky title bar plus a gap, so a mail scrolls in just below it */
+/** Rekindle: height of the sticky title bar plus a gap, so a mail scrolls in just below it */
 function bbmScroll(top) {
   // smooth, unless the system asks for less motion
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -115,7 +115,7 @@ export class Message extends React.PureComponent {
     }
     if (
       this.lastScrolledId != this.props.message.id ||
-      !prevProps.message.scrollTo || // Betterbird Minimal: asked again (card clicked again)
+      !prevProps.message.scrollTo || // Rekindle: asked again (card clicked again)
       (prevProps.iframesLoading && !this.props.iframesLoading)
     ) {
       this.lastScrolledId = this.props.message.id;

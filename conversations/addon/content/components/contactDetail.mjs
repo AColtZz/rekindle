@@ -56,14 +56,14 @@ export class ContactDetail extends HTMLElement {
               <button id="contact">
                 <svg-icon hash="person">
               </button>
-              <!-- Betterbird Minimal: the address book's own full editor, next to the quick add / quick edit -->
+              <!-- Rekindle: the address book's own full editor, next to the quick add / quick edit -->
               <button class="bbm-full" title="Open in the address book">
                 <svg-icon hash="contacts"></svg-icon>
               </button>
               <button class="createFilter">
               </button>
           </div>
-            <!-- Betterbird Minimal: quick add to an address book, right here -->
+            <!-- Rekindle: quick add to an address book, right here -->
             <form class="bbm-add" hidden>
               <label>Name<input class="bbm-add-name" type="text"></label>
               <label class="bbm-add-bookrow">Address book<select class="bbm-add-book"></select></label>
@@ -90,7 +90,7 @@ export class ContactDetail extends HTMLElement {
     let tooltip = this.shadowRoot.querySelector(".tooltip");
     tooltip.addEventListener("click", (event) => {
       event.stopPropagation();
-      // Betterbird Minimal: the quick-add form needs its default actions (select, submit)
+      // Rekindle: the quick-add form needs its default actions (select, submit)
       if (!event.composedPath().some((el) => el.classList?.contains("bbm-add"))) {
         event.preventDefault();
       }
@@ -153,7 +153,7 @@ export class ContactDetail extends HTMLElement {
       if (contactId && this.getAttribute("contactisreadonly")) {
         ContactDetail.dispatch(summaryActions.editContact({ contactId }));
       } else {
-        // Betterbird Minimal: quick add / quick edit in the card; the ↗ button opens the full editor
+        // Rekindle: quick add / quick edit in the card; the ↗ button opens the full editor
         this.#bbmOpenQuickAdd();
       }
     });
@@ -228,7 +228,7 @@ export class ContactDetail extends HTMLElement {
     }
   }
 
-  /** Betterbird Minimal: quick add (name + address book) inside the contact card */
+  /** Rekindle: quick add (name + address book) inside the contact card */
   #bbmSetupQuickAdd() {
     const form = this.shadowRoot.querySelector(".bbm-add");
     form.querySelector(".bbm-add-cancel").addEventListener("click", () => {
@@ -276,7 +276,7 @@ export class ContactDetail extends HTMLElement {
       ].join("\r\n");
       status.textContent = "Saving…";
       try {
-        // Betterbird Minimal: in manifest v2 the card goes in as properties { vCard } (a plain string is
+        // Rekindle: in manifest v2 the card goes in as properties { vCard } (a plain string is
         // refused: "Incorrect argument types"); addressBooks.contacts is the manifest v3 name, absent here
         const id = await browser.contacts.create(book, { vCard });
         await browser.storage.local.set({ quickAddBook: book });

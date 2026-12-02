@@ -7,7 +7,7 @@ import { messageActions } from "../../reducer/reducerMessages.mjs";
 import { SvgIcon } from "../svgIcon.mjs";
 import { messageUtils } from "../../reducer/messageUtils.mjs";
 
-// Betterbird Minimal: "Betterbird" or "Thunderbird" in the remote-content bar. Asked for on first use:
+// Rekindle: "Betterbird" or "Thunderbird" in the remote-content bar. Asked for on first use:
 // at import time the reader's browser object does not exist yet (that crashed the whole reader)
 let bbmAppName = "Betterbird";
 let bbmAppAsked = false;
@@ -114,7 +114,7 @@ class GenericNotification extends HTMLElement {
         this.#buttonWrapper.appendChild(document.createTextNode(" - "));
       }
     }
-    // Betterbird Minimal: a "Preferences" menu and a close button, like Betterbird's own message bars
+    // Rekindle: a "Preferences" menu and a close button, like Betterbird's own message bars
     if (properties.menu) {
       const wrap = document.createElement("span");
       wrap.className = "bbm-menu-wrap";
@@ -345,7 +345,7 @@ class RemoteContentNotification extends GenericNotification {
     }
     let realFrom = message?.realFrom;
 
-    // Betterbird Minimal: Betterbird's own bar: yellow, its wording, and the same four choices
+    // Rekindle: Betterbird's own bar: yellow, its wording, and the same four choices
     bbmAskAppName();
     return {
       className: "remoteContent",

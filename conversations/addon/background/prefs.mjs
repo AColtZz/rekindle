@@ -14,11 +14,11 @@ export const kPrefDefaults = {
   tweak_chrome: true,
   operate_on_conversations: false,
   extra_attachments: false,
-  hide_quick_reply: true, // Betterbird Minimal: replies open the compose window (mockup decision)
+  hide_quick_reply: true, // Rekindle: replies open the compose window (mockup decision)
   compose_in_tab: true,
   unwanted_recipients: "{}",
   hide_sigs: false,
-  disableBetweenColumn: true, // Betterbird Minimal: no extra "Between" column in the table view by default
+  disableBetweenColumn: true, // Rekindle: no extra "Between" column in the table view by default
   migratedLegacy: kCurrentLegacyMigration,
 };
 

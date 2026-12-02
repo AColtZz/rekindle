@@ -56,7 +56,7 @@ Everything else (avatars, pins, settings) stays in Thunderbird's own storage on 
 
 - **Experiment APIs.** Rekindle uses two kinds:
   - `minimalCards` (`addon/api/implementation.js`): the card list, avatars, folder-pane additions and the theme sheet. No WebExtension API exists for decorating the thread pane.
-  - The `conv*` experiments come from Thunderbird Conversations 4.3.18 (MPL-2.0), vendored in `conversations/`. Changes are marked `Betterbird Minimal:`.
+  - The `conv*` experiments come from Thunderbird Conversations 4.3.18 (MPL-2.0), vendored in `conversations/`. Changes are marked `Rekindle:`.
 - **Built code.** Only the Conversations reader is bundled (webpack). Build steps are in `BUILDING.md` inside the source zip.
 - **Theme.** `theme/rekindle.css` is registered as a user style sheet through nsIStyleSheetService while the add-on runs, limited by `@-moz-document` to the app's own chrome pages (never message content), and unregistered on disable or removal.
 - **Files outside the add-on.** On first start, Rekindle renames copies of its theme that an older script-based install left in the profile (`chrome/userChrome.css`, `chrome/userContent.css`, `user.js`). It only touches files whose first lines carry its own header, and renames them (`*.rekindle-old-<date>`) instead of deleting them. A user's own files are left alone.

@@ -18,7 +18,7 @@
       {
         "name": "bbmThreadMessageIds",
         "type": "function",
-        "description": "Betterbird Minimal: ids of the mails to show for the current selection; one selected mail inside a thread gives the whole thread.",
+        "description": "Rekindle: ids of the mails to show for the current selection; one selected mail inside a thread gives the whole thread.",
         "async": true,
         "parameters": [
           {
@@ -31,7 +31,7 @@
       {
         "name": "bbmSelectedIds",
         "type": "function",
-        "description": "Betterbird Minimal: ids of the mails selected in the list, without the thread around them.",
+        "description": "Rekindle: ids of the mails selected in the list, without the thread around them.",
         "async": true,
         "parameters": [
           {
@@ -44,7 +44,7 @@
       {
         "name": "bbmOpenExternally",
         "type": "function",
-        "description": "Betterbird Minimal: write an attachment to a temporary file and open it in the system's default app.",
+        "description": "Rekindle: write an attachment to a temporary file and open it in the system's default app.",
         "async": true,
         "parameters": [
           { "name": "name", "type": "string" },
@@ -54,14 +54,14 @@
       {
         "name": "bbmAllowRemoteOrigin",
         "type": "function",
-        "description": "Betterbird Minimal: allow remote content from a site (https://host), like Betterbird's own menu does.",
+        "description": "Rekindle: allow remote content from a site (https://host), like Betterbird's own menu does.",
         "async": true,
         "parameters": [{ "name": "origin", "type": "string" }]
       },
       {
         "name": "bbmOpenRemotePrefs",
         "type": "function",
-        "description": "Betterbird Minimal: open Settings > Privacy (remote content exceptions).",
+        "description": "Rekindle: open Settings > Privacy (remote content exceptions).",
         "async": true,
         "parameters": []
       },

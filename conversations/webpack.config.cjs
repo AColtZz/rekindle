@@ -6,9 +6,12 @@ module.exports = {
   devtool: development ? "source-map" : false,
   entry: {
     stub: "./addon/experiment-api/stub.mjs",
-    // Betterbird Minimal: dev-frame (browser preview) entry removed, the folder is not vendored
+    // Rekindle: dev-frame (browser preview) entry removed, the folder is not vendored
   },
   mode: "none",
+  // Rekindle: no "global" shim. Its runtime helper finds the global object with
+  // new Function("return this"), which add-on linters flag as eval; the reader never needs it.
+  node: { global: false },
   optimization: {
     minimize: false,
     splitChunks: {
@@ -20,6 +23,9 @@ module.exports = {
   output: {
     path: path.resolve(__dirname, "dist", "content"),
     filename: "[name].bundle.js",
+    // Rekindle: a fixed path instead of "auto", which needs the global-object helper above.
+    // Relative to the pages that load the bundles (experiment-api/stub.html, content/standalone.html).
+    publicPath: "../content/",
   },
   plugins: [
     new HtmlWebpackPlugin({

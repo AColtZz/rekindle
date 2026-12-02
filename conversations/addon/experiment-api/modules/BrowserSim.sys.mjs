@@ -36,7 +36,7 @@ const SUPPORTED_BASE_APIS = [
   "conversations",
   "i18n",
   "messageDisplay",
-  // Betterbird Minimal: the reader asks the add-on for the list's avatars (minimalCards.avatarFor)
+  // Rekindle: the reader asks the add-on for the list's avatars (minimalCards.avatarFor)
   "minimalCards",
   "runtime",
   "storage",

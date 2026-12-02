@@ -6,7 +6,7 @@ Notes for reviewers on addons.thunderbird.net, and for anyone who wants to build
 
 - `addon/` (the add-on: manifest, background script, settings page, Experiment API in `addon/api/`) is shipped **as is**, not minified or bundled.
 - `theme/userChrome.css` + `theme/in-content.css` are concatenated into one sheet, `theme/rekindle.css`, wrapped in an `@-moz-document` rule. Nothing else changes.
-- `conversations/` is [Thunderbird Conversations](https://github.com/thunderbird-conversations/thunderbird-conversations) 4.3.18 (MPL-2.0) with changes marked `Betterbird Minimal:`. Its React reader is **bundled with webpack**; this is the only generated code in the package.
+- `conversations/` is [Thunderbird Conversations](https://github.com/thunderbird-conversations/thunderbird-conversations) 4.3.18 (MPL-2.0) with changes marked `Rekindle:`. Its React reader is **bundled with webpack**; this is the only generated code in the package.
 
 ## Requirements
 

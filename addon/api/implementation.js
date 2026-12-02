@@ -455,7 +455,10 @@ const debugHarness = {
     this.timer.initWithCallback(() => this.poll(), 500, Ci.nsITimer.TYPE_REPEATING_SLACK);
     log("debug harness on");
   },
-  stop() { this.timer?.cancel(); this.timer = null; },
+  stop() {
+    this.timer?.cancel(); this.timer = null;
+    try { Services.io.getProtocolHandler("resource").QueryInterface(Ci.nsIResProtocolHandler).setSubstitution("rekindle-dev", null); } catch (e) {}
+  },
   async poll() {
     if (this.busy || !(await IOUtils.exists(this.cmdPath))) return;
     this.busy = true;
@@ -478,7 +481,10 @@ const debugHarness = {
       } else if (cmd.cmd === "eval") {
         // the code runner lives in api/devtools.js, which the addons.thunderbird.net build leaves out
         const dev = {};
-        Services.scriptloader.loadSubScript(this.root + "api/devtools.js", dev);
+        // a jar: address is "untrusted" for loadSubScript; a resource:// alias for the add-on is fine
+        const res = Services.io.getProtocolHandler("resource").QueryInterface(Ci.nsIResProtocolHandler);
+        if (!res.hasSubstitution("rekindle-dev")) res.setSubstitution("rekindle-dev", Services.io.newURI(this.root));
+        Services.scriptloader.loadSubScript("resource://rekindle-dev/api/devtools.js", dev);
         // mc: the add-on's own state, to switch settings in the demo without the settings page
         const mc = { store: avatarStore, decorators: minimalCards.instance?.decorators, instance: minimalCards.instance, harness: debugHarness, themeSheets, applyLayoutToDoc, applyLayoutToWindow,
           setSettings: patch => { Object.assign(avatarStore.settings, patch);

@@ -77,7 +77,7 @@ export class ContactLabel extends HTMLElement {
     this.shadowRoot
       .querySelector(".contactWrapper")
       .addEventListener("transitionstart", this.onHover);
-    // Betterbird Minimal: the contact card opens on a click on the name, not on hover
+    // Rekindle: the contact card opens on a click on the name, not on hover
     this.bbmClick ??= (event) => {
       if (!event.composedPath().some((el) => el.classList?.contains("contactName"))) {
         return;
@@ -215,7 +215,7 @@ customElements.define("contact-label", ContactLabel);
  * @param {string} [props.initials]
  * @param {object} [props.style]
  */
-/* Betterbird Minimal: the same avatar as in the message list (own picture, service icon,
+/* Rekindle: the same avatar as in the message list (own picture, service icon,
    pin letters and colours), asked once per address from the add-on */
 const bbmAvatars = new Map();
 function bbmAvatar(email, name) {
@@ -395,7 +395,7 @@ export function MessageHeader({
     React.createElement(
       "div",
       { className: "shrink-box" },
-      // Betterbird Minimal: the star moved to the right (into message-header-options, slot "star")
+      // Rekindle: the star moved to the right (into message-header-options, slot "star")
       !!from &&
         React.createElement(
           React.Fragment,
@@ -408,7 +408,7 @@ export function MessageHeader({
             name: from.name,
           }),
           " ",
-          // Betterbird Minimal: name on line 1, "to …" on line 2 (approved Reader mockup)
+          // Rekindle: name on line 1, "to …" on line 2 (approved Reader mockup)
           React.createElement(
             "div",
             { className: "bbm-who" },

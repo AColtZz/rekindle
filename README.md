@@ -117,7 +117,7 @@ Right-click a folder or account → *Hide*, or tick it under *Mailboxes*. Useful
 |---|---|
 | `theme/` | the look: `userChrome.css` (one commented section per area) and `in-content.css` (Settings, Address Book, dialogs), built into the add-on as one sheet; `user.js` holds the prefs for script installs |
 | `addon/` | the MailExtension: `api/` (Experiment API, runs in the mail window), `background.js`, `options.*` (settings page), `content/cards.css` (list) |
-| `conversations/` | the reader: Thunderbird Conversations 4.3.18, changes marked `Betterbird Minimal:` (see `conversations/UPSTREAM.md`) |
+| `conversations/` | the reader: Thunderbird Conversations 4.3.18, changes marked `Rekindle:` (see `conversations/UPSTREAM.md`) |
 | `design/mockups/` | the HTML mockups the UI is built from |
 | `scripts/` | install, restart, toggle, demo, `build-addon.sh` (→ `dist/rekindle.xpi`), `release.sh`, `devtest.py` (drives the demo for tests) |
 

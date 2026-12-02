@@ -46,7 +46,7 @@ for dir in _locales/*; do
   find $EXTENDED1 $dir $EXTENDED2 -regex $REGEXTENSIONS -exec cp {} ../$DIST/$dir/ \;
 done
 mkdir -p ../$DIST/content/components/
-# Betterbird Minimal: create the subfolders too (upstream copied into folders that did not exist yet)
+# Rekindle: create the subfolders too (upstream copied into folders that did not exist yet)
 find $EXTENDED1 content/components/ $EXTENDED2 -name "*.mjs" -exec cp --parents {} ../$DIST/ \;
 mkdir -p ../$DIST/content/components/message
 find $EXTENDED1 . $EXTENDED2 -name "*.css" -exec cp {} ../$DIST/{} \;

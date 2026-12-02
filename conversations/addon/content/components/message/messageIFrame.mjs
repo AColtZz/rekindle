@@ -285,7 +285,7 @@ export class MessageIFrame extends React.Component {
   }
 
   componentWillUnmount() {
-    this.bbmResize?.disconnect(); // Betterbird Minimal
+    this.bbmResize?.disconnect(); // Rekindle
     this.bbmResize = null;
     if (this.loading) {
       this.props.dispatch(
@@ -383,7 +383,7 @@ export class MessageIFrame extends React.Component {
     delete this._domloadListener;
   }
 
-  /** Betterbird Minimal: re-measure when the reader gets wider or narrower (the text rewraps) */
+  /** Rekindle: re-measure when the reader gets wider or narrower (the text rewraps) */
   bbmWatchWidth() {
     if (this.bbmResize || !this.iframe) return;
     let lastWidth = 0;
@@ -406,7 +406,7 @@ export class MessageIFrame extends React.Component {
       // standards issue. See #1517 for more details.
       // We also add a +3 to try and avoid some emails getting scrollbars
       // at all.
-      // Betterbird Minimal: shrink first, then measure. The document is at least as tall as the
+      // Rekindle: shrink first, then measure. The document is at least as tall as the
       // frame, so measuring a tall frame kept it tall and every re-measure added 3px more.
       this.iframe.style.height = "1px";
       this.iframe.getBoundingClientRect(); // force layout, or the frame still has its old height here
@@ -646,7 +646,7 @@ export class MessageIFrame extends React.Component {
     }
     this.detectSigs(this.iframe);
     styleRules = styleRules.concat(this.injectCss(iframeDoc));
-    // Betterbird Minimal: plain-text mails sit on the card colour (no darker block behind them).
+    // Rekindle: plain-text mails sit on the card colour (no darker block behind them).
     // HTML mails keep their own background: many are designed for a white page.
     if (iframeDoc.querySelector(".moz-text-plain, .moz-text-flowed") && !iframeDoc.querySelector(".moz-text-html")) {
       styleRules.push(":root:root, :root:root > body { background: transparent !important; }"); // beats html.darkReaderEnabled > body

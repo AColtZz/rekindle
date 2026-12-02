@@ -20,7 +20,7 @@ export class MessageFooter extends HTMLElement {
         `
         <template>
           <link rel="stylesheet" href="../content/components/message/messageFooter.css?v=1" />
-          <!-- Betterbird Minimal: labelled buttons (showstring) and our look -->
+          <!-- Rekindle: labelled buttons (showstring) and our look -->
           <link rel="stylesheet" href="../content/bbm-reader.css" />
           <div class="messageFooter">
             <div class="footerActions">

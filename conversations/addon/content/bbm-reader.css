@@ -1,6 +1,6 @@
-/* Betterbird Minimal: the conversation view in the look of the approved Reader mockup
+/* Rekindle: the conversation view in the look of the approved Reader mockup
    (design/mockups/reader-view.html). Loaded after Conversations' own CSS by stub.html, so
-   Conversations' files stay as upstream wrote them. MIT, part of Betterbird Minimal. */
+   Conversations' files stay as upstream wrote them. MIT, part of Rekindle. */
 
 :root {
   --bbm-font: "Adwaita Sans", "Inter", "SF Pro Text", system-ui, sans-serif;
@@ -96,7 +96,7 @@ body { font-family: var(--bbm-font) !important; }
 .message:has(> .messageHeader:not(.expanded)):hover { background: var(--bbm-card-hover) !important; }
 .message:has(> .messageHeader:not(.expanded)) .messageHeader:hover { background: none !important; }
 /* the mail's own frame: transparent, so plain-text mails sit on the card colour
-   (Conversations makes plain-text frames transparent too: messageIFrame.mjs, "Betterbird Minimal:") */
+   (Conversations makes plain-text frames transparent too: messageIFrame.mjs, "Rekindle:") */
 .message iframe { background: transparent !important; color-scheme: light dark; }
 
 /* body: text sits under the name, not under the avatar */
@@ -119,7 +119,7 @@ conversation-footer a, .bottom-links a { color: var(--bbm-accent) !important; }
 
 /* attachments (approved mockup): compact tiles, 3 per row (2 / 1 when narrow), one row until
    "N attachments ⌄" opens the rest. These rules apply inside the attachment components' shadow
-   roots, which load this file too (attachments.mjs, "Betterbird Minimal:"). */
+   roots, which load this file too (attachments.mjs, "Rekindle:"). */
 :host(conv-attachment-list) { display: block; container-type: inline-size; margin: 2px 0 12px; }
 ul.attachments { display: grid !important; grid-template-columns: repeat(3, 250px); justify-content: start; gap: 8px;
   padding: 0 !important; margin: 0 !important; list-style: none; }
