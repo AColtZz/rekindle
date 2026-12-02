@@ -15,7 +15,7 @@ Free and open source. No account, no tracking, nothing leaves your machine unles
 
 ![Clicking a thread: the list opens it, the reader shows every mail](screenshots/rekindle-reader.gif)
 
-Screenshots and the [1-minute demo video](screenshots/rekindle-demo.mp4) are recorded on the built-in [demo profile](#demo-mode) (fictional mail). More in [`screenshots/`](screenshots/).
+Screenshots and the [20-second promo video](screenshots/rekindle-promo.mp4) are recorded on the built-in [demo profile](#demo-mode) (fictional mail). More in [`screenshots/`](screenshots/). Music in the video by [Andrii Hroza](https://pixabay.com/users/gr0za-54059129/) from [Pixabay](https://pixabay.com/music/).
 
 ## What you get
 
