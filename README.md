@@ -51,17 +51,29 @@ Screenshots and the [20-second promo video](screenshots/rekindle-promo.mp4) are 
 
 ## Install
 
-1. Download `rekindle-<version>.xpi` from the [latest release](https://github.com/AColtZz/rekindle/releases/latest).
-2. In Betterbird: *≡ → Add-ons and Themes → gear icon → Install Add-on From File*, pick the file, click *Add*.
-3. Restart Betterbird once. The look and the features work right away; the starting window layout (toolbar buttons, menu bar on `Alt`, Tags in the folder pane) is set at the next start, and only where you have not changed it yourself.
+There are two ways to get Rekindle. Both are the same add-on; they differ in where updates come from.
 
-That is all: the theme is part of the add-on, no scripts or `userChrome.css` needed. Linux and Windows alike.
+| | **addons.thunderbird.net** | **GitHub release** |
+|---|---|---|
+| Install | [Rekindle on addons.thunderbird.net](https://addons.thunderbird.net/addon/rekindle/) → *Add to Thunderbird* | the `.xpi` from the [latest release](https://github.com/AColtZz/rekindle/releases/latest), see below |
+| Updates | reviewed versions, through addons.thunderbird.net | every release as soon as it is out, straight from this repo |
+| Pick this if | you want the reviewed, stable version | you want fixes as soon as they are out |
+
+Install only one of the two: they are the same add-on and would replace each other.
+
+**From a GitHub release:**
+
+1. Download `rekindle-<version>.xpi` from the [latest release](https://github.com/AColtZz/rekindle/releases/latest). In a Firefox-based browser, right-click the link and choose *Save Link As*, otherwise the browser tries to install it into itself.
+2. In Betterbird or Thunderbird: *≡ → Add-ons and Themes → gear icon → Install Add-on From File*, pick the file, click *Add*.
+3. Restart once. The look and the features work right away; the starting window layout (toolbar buttons, menu bar on `Alt`, Tags in the folder pane) is set once, and only where you have not changed it yourself.
+
+That is all: the theme is part of the add-on, no scripts or `userChrome.css` needed. Tested on Linux and Windows (macOS should work but is untested).
 
 Personal CSS rules go in `chrome/rekindle-local.css` inside your profile folder (*Help → Troubleshooting Information → Profile Folder*); Rekindle loads it after its own theme.
 
 ### Updates
 
-Rekindle updates itself, theme included: Betterbird checks this repo's `updates.json` about once a day (*Add-ons → gear → Check for Updates* does it at once).
+Rekindle updates itself, theme included. The GitHub version checks this repo's `updates.json` about once a day; the addons.thunderbird.net version gets its updates from there. *Add-ons → gear → Check for Updates* checks at once.
 
 ### Coming from an older version
 

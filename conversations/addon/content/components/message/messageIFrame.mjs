@@ -169,6 +169,21 @@ async function runUntilValid(func, validator) {
  * we start to render it, then expand it to the correct height once loaded,
  * which attempts to avoid a sub-scroll.
  */
+// Rekindle: does this HTML mail declare its own dark mode (meta color-scheme or a dark media query)?
+function bbmSupportsDark(doc) {
+  for (const meta of doc.querySelectorAll('meta[name="color-scheme"], meta[name="supported-color-schemes"]')) {
+    if (/dark/i.test(meta.getAttribute("content") || "")) {
+      return true;
+    }
+  }
+  for (const style of doc.querySelectorAll("style")) {
+    if (/prefers-color-scheme\s*:\s*dark/i.test(style.textContent || "")) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export class MessageIFrame extends React.Component {
   #addedRemoteContentListener = false;
 
@@ -650,6 +665,24 @@ export class MessageIFrame extends React.Component {
     // HTML mails keep their own background: many are designed for a white page.
     if (iframeDoc.querySelector(".moz-text-plain, .moz-text-flowed") && !iframeDoc.querySelector(".moz-text-html")) {
       styleRules.push(":root:root, :root:root > body { background: transparent !important; }"); // beats html.darkReaderEnabled > body
+      // with the dark reader off, Betterbird marks the message "light"; a light frame in a dark window gets
+      // an opaque white canvas, so plain text follows the window's scheme instead
+      styleRules.push(":root:root { color-scheme: light dark !important; } :root:root > body { color: CanvasText; }");
+    }
+    // Rekindle: an HTML mail that does not say it supports dark mode is designed for a white page (dark text,
+    // no background of its own). On a dark reader that text disappears, so it gets a white sheet, as in
+    // Gmail and Apple Mail. Mails that do support dark mode, and the dark-reader option, are left alone.
+    const isHtml = !!iframeDoc.querySelector(".moz-text-html");
+    this.iframe.classList.toggle("bbm-html", isHtml);
+    const sheetWanted = document.documentElement.getAttribute("mc-html-sheet") != "asis";   // Customize > HTML mail background
+    if (isHtml && sheetWanted && !this.props.darkReaderEnabled && !bbmSupportsDark(iframeDoc)) {
+      styleRules.push(
+        ":root:root { color-scheme: light; background: #fff; }",
+        "body:has(> .moz-text-html) { background-color: #fff !important; color: #1d1d1f !important; padding: 12px 16px !important; }"
+      );
+      this.iframe.classList.add("bbm-sheet");
+    } else {
+      this.iframe.classList.remove("bbm-sheet");
     }
 
     // Ugly hack (once again) to get the style inside the

@@ -520,7 +520,7 @@ function cardSpacing() {
 }
 
 /* Customize tab: style options, applied as CSS variables and root attributes */
-const CUSTOM_DEFAULTS = { cards: "gapped", gap: 6, radius: 10, border: true, accent: "", avatarSize: 34, readerGap: 8 };
+const CUSTOM_DEFAULTS = { cards: "gapped", gap: 6, radius: 10, border: true, accent: "", avatarSize: 34, readerGap: 8, mailMargin: 14, htmlSheet: "white" };
 function custom() {
   const c = { ...CUSTOM_DEFAULTS, ...(avatarStore.settings.custom || {}) };
   const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, Math.round(n))) : d; };
@@ -529,6 +529,7 @@ function custom() {
     gap: num(c.gap, 6, 0, 20), radius: num(c.radius, 10, 0, 20), border: c.border !== false,
     accent: /^#[0-9a-f]{6}$/i.test(c.accent || "") ? c.accent : "",
     avatarSize: num(c.avatarSize, 34, 24, 48), readerGap: num(c.readerGap, 8, 0, 24),
+    mailMargin: num(c.mailMargin, 14, 0, 32), htmlSheet: c.htmlSheet === "asis" ? "asis" : "white",
   };
 }
 function applyCustomToDoc(doc) {
@@ -542,6 +543,8 @@ function applyCustomToDoc(doc) {
   set("--mc-card-radius", c.radius + "px");
   set("--mc-avatar-size", c.avatarSize + "px");
   set("--bb-reader-gap", c.readerGap + "px");
+  set("--bb-mail-margin", c.mailMargin + "px");
+  root.setAttribute("mc-html-sheet", c.htmlSheet);   // read by the reader when it lays out an HTML mail
   set("--bb-accent", c.accent);
   set("--bb-accent-soft", c.accent ? `color-mix(in srgb, ${c.accent} 13%, transparent)` : "");
 }
@@ -589,6 +592,9 @@ function applyLayoutToWindow(win) {
   for (const tab of win.document.getElementById("tabmail")?.tabInfo || []) {
     const mb = tab.chromeBrowser?.contentWindow?.messageBrowser;
     if (mb?.contentDocument) applyCustomToDoc(mb.contentDocument);
+    // the conversation reader is a page of its own: reader gap, mail margin, HTML background
+    const reader = tab.chromeBrowser?.contentDocument?.getElementById("multiMessageBrowser");
+    if (reader?.contentDocument) applyCustomToDoc(reader.contentDocument);
   }
   const st = win.gSpacesToolbar;
   try { if (st && st.isLoaded !== false && st.isHidden !== !!avatarStore.layout.spaces) st.toggleToolbar(!!avatarStore.layout.spaces); } catch (e) { log("spaces toggle failed: " + e); }
@@ -727,6 +733,11 @@ class PaneDecorator {
     this.tbody = tbody;
     applyLayoutToDoc(doc);
     this.installRowHeight();
+    // the conversation reader is its own page, (re)loaded per conversation: give it the look settings each time
+    this.readerBrowser = doc.getElementById("multiMessageBrowser");
+    this.onReaderLoad = () => { try { applyCustomToDoc(this.readerBrowser?.contentDocument); } catch (e) {} };
+    this.readerBrowser?.addEventListener("load", this.onReaderLoad, true);
+    this.onReaderLoad();
     this.installMenus();
     this.installPinned();
     this.installMuteBadges();
@@ -1578,6 +1589,8 @@ class PaneDecorator {
     this.doc.getElementById("mc-pinned")?.remove();
     this.doc.getElementById(STYLE_ID)?.remove();
     this.stopped = true; this.deepQueue = [];
+    if (this.onReaderLoad) this.readerBrowser?.removeEventListener("load", this.onReaderLoad, true);
+    scrubDoc(this.readerBrowser?.contentDocument);
     // hooks into Betterbird's own code: put the originals back
     for (const c of [this.win.commandController, this.msgBrowser?.contentWindow?.commandController]) {
       if (c?.__mcWrapped && c.__mcOrig) { c.doCommand = c.__mcOrig; delete c.__mcOrig; delete c.__mcWrapped; }
@@ -1944,6 +1957,7 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
           if (api.started) for (const [cw, d] of api.decorators) {
             applyLayoutToDoc(cw.document);
             try { if (cw.messageBrowser?.contentDocument) applyCustomToDoc(cw.messageBrowser.contentDocument); } catch (e) {}
+            d.onReaderLoad?.();   // the conversation reader: margin and gap change at once
             d.expandAll();
             if (d.lastSpacing !== rowExtra()) { d.lastSpacing = rowExtra(); d.applyRowHeight(); }
           }

@@ -100,12 +100,12 @@ body { font-family: var(--bbm-font) !important; }
 .message iframe { background: transparent !important; color-scheme: light dark; }
 
 /* body: text sits under the name, not under the avatar */
-.message .messageBody { padding: 2px 18px 6px calc(14px + var(--bbm-avatar) + 12px) !important; }
+.message .messageBody { padding: 2px var(--bb-mail-margin, 14px) 8px !important; }   /* Rekindle: Customize > Margin around the mail */
 .messageBody .tags li, .message-tag, li.tag { border-radius: 999px !important; padding: 1px 9px !important; font-size: 0.82em !important; font-weight: 600; }
 
 /* footer buttons: Reply, Reply all, Forward as outlined buttons */
 .messageFooter, message-footer { display: block; }
-.footerActions { padding: 0 14px 14px calc(14px + var(--bbm-avatar) + 12px) !important; gap: 6px; display: flex; flex-wrap: wrap; }
+.footerActions { padding: 0 var(--bb-mail-margin, 14px) 14px !important; gap: 6px; display: flex; flex-wrap: wrap; }
 .footerActions button, .footerActions .button-flat {
   display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--bbm-hairline) !important; border-radius: 8px !important;
   background: var(--bbm-backdrop) !important; color: var(--bbm-fg-1) !important; padding: 5px 12px !important; font: inherit; font-size: 0.92em;
@@ -204,7 +204,7 @@ ul.attachments:not(.bbm-all) > [bbm-folded] { display: none !important; }
 .snippet ul.tags:not(:has(li)) { display: none !important; }
 
 /* footer: Reply, Reply all, Forward as outlined buttons with labels */
-.footerActions { display: flex !important; gap: 6px; padding: 0 14px 14px calc(14px + var(--bbm-avatar) + 12px) !important; justify-content: flex-start !important; }
+.footerActions { display: flex !important; gap: 6px; padding: 0 var(--bb-mail-margin, 14px) 14px !important; justify-content: flex-start !important; }
 :host(action-button) { display: inline-flex; }
 button.footerActions, .footerActions > button {
   display: inline-flex !important; align-items: center; gap: 6px; border: 1px solid var(--bbm-hairline) !important; border-radius: 8px !important;
@@ -215,7 +215,7 @@ button.footerActions:hover { border-color: var(--bbm-accent) !important; color: 
 button.footerActions svg-icon { inline-size: 16px; block-size: 16px; }
 
 /* title bar: archive, delete and the open/close-all arrow; the rest of Conversations' icons go */
-.actions-button:is(.dark-mode-toggle, .open-in-new, .toggle-unread, .junk) { display: none !important; }
+.actions-button:is(.open-in-new, .toggle-unread, .junk) { display: none !important; }
 .conversationHeaderWrapper { background: var(--bbm-card) !important; }
 conversation-footer { display: none !important; }   /* "Forward / Print this conversation": in the ⋮ menus */
 /* footer row: left-aligned under the text, labels capitalised ("Reply all", "Forward") */
@@ -309,3 +309,6 @@ button.dropDown svg-icon, button.dropDown svg { inline-size: 18px !important; bl
 /* list avatars in the reader: service icons on white, like in the list */
 .contactAvatar { background-size: cover; background-position: center; }
 .contactAvatar.bbm-icon { background-color: #fff !important; background-size: 62% !important; background-repeat: no-repeat; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+
+/* Rekindle: HTML mails sit on their own white sheet with rounded corners (inner margin set in the frame) */
+.message iframe.bbm-sheet { border-radius: 8px; }
