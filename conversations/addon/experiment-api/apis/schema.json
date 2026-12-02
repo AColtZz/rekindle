@@ -347,6 +347,19 @@
         ]
       },
       {
+        "name": "bbmFormatDate",
+        "type": "function",
+        "description": "Rekindle: the reader's date (Today/Yesterday with the time) and the full date for the hover.",
+        "async": true,
+        "parameters": [
+          {
+            "name": "time",
+            "type": "integer",
+            "description": "The date in milliseconds."
+          }
+        ]
+      },
+      {
         "name": "quoteMsgHdr",
         "type": "function",
         "description": "Use the mailnews component to stream a message, and process it in a way that's suitable for quoting (strip signature, remove images, stuff like that).",

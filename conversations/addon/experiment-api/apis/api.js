@@ -437,6 +437,25 @@ var conversations = class extends ExtensionCommon.ExtensionAPI {
         async makeFriendlyDateAgo(date) {
           return lazy.makeFriendlyDateAgo(new Date(date));
         },
+        // Rekindle: "Today, 08:30" / "Yesterday, 08:30" / Betterbird's friendly date, and the full date for the
+        // hover as "1 Dec 2026, 17:35". Services.intl follows the regional settings (12 or 24 hour clock).
+        async bbmFormatDate(time) {
+          const date = new Date(time);
+          const clock = new Services.intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(date);
+          const parts = new Services.intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).formatToParts(date);
+          const part = (type) => parts.find((p) => p.type == type)?.value || "";
+          const full = `${part("day")} ${part("month").replace(/\.$/, "")} ${part("year")}, ${clock}`;
+          const startOf = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+          const days = Math.round((startOf(new Date()) - startOf(date)) / 86400000);
+          let short;
+          if (days == 0 || days == 1) {
+            const word = new Services.intl.RelativeTimeFormat(undefined, { numeric: "auto" }).format(-days, "day");
+            short = `${word.charAt(0).toUpperCase()}${word.slice(1)}, ${clock}`;
+          } else {
+            short = lazy.makeFriendlyDateAgo(date);
+          }
+          return { short, full };
+        },
         /**
          * Use the mailnews component to stream a message, and process it in a way
          *  that's suitable for quoting (strip signature, remove images, stuff like
