@@ -62,4 +62,15 @@ Everything else (avatars, pins, settings) stays in Thunderbird's own storage on 
 - **Files outside the add-on.** On first start, Rekindle renames copies of its theme that an older script-based install left in the profile (`chrome/userChrome.css`, `chrome/userContent.css`, `user.js`). It only touches files whose first lines carry its own header, and renames them (`*.rekindle-old-<date>`) instead of deleting them. A user's own files are left alone.
 - **Prefs.** On first start it sets a few display prefs (cards view, sorting, density) only where the user has not chosen a value, and records which ones. On removal it resets exactly those, if they are still unchanged.
 - **Permissions.** `messages*`, `accountsRead`, `addressBooks`, `tabs`, `storage` are used by the reader and the settings page. Host access is optional (see the privacy policy).
+- **Data collection.** The manifest declares `data_collection_permissions`: required `none`, optional `personalCommunications` (the sender's domain, sent to the icon service). It is requested together with the optional host permissions when the user switches on service icons, and given back when they switch it off.
 - **Built with AI.** Much of the code is written with Claude (Anthropic) and reviewed and tested by the maintainer; commits say so.
+
+## Testing instructions (for the reviewer)
+
+No account or credentials are needed; any mail account (or Local Folders with a few mails) works. Tested on Thunderbird 161 and Betterbird 153.
+
+1. Install the add-on and restart once. The message list turns into cards with avatars; the window gets Rekindle's theme.
+2. Click a mail that is part of a thread: the card opens the thread, and the reader on the right shows every mail of it.
+3. ≡ menu → **Rekindle** (or the Rekindle toolbar button) opens the settings page. Try Customize → Lines per card **3 · preview** (a line of the mail's text appears under each card) and Density **Compact**.
+4. Avatars tab → switch on **Load service icons from the internet**: Thunderbird asks for the optional permission. Switch it off again: the permission is given back.
+5. Add-ons Manager → **Disable** Rekindle: the cards, theme and toolbar changes go away without a restart. **Enable** brings them back. **Remove** also resets the display prefs it set on first start, where still unchanged.

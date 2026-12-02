@@ -12,6 +12,8 @@ const $ = id => document.getElementById(id);
 const list = $("list"), domList = $("domList"), status = $("status");
 let avatars = {}, domains = {}, icons = {}, settings = { favicons: false, iconService: "duckduckgo" };
 const ICON_ORIGINS = ["https://icons.duckduckgo.com/*", "https://www.google.com/*", "https://*.gstatic.com/*"];
+// what that sends, as the manifest declares it: the domain of a mail's sender
+const ICON_DATA = ["personalCommunications"];
 let bundled = {};
 let pendingImage = "";            // picture chosen in the "add" form, not yet saved
 
@@ -241,17 +243,17 @@ $("favicons").addEventListener("change", async () => {
   const on = $("favicons").checked;
   if (on) {
     let ok = false;
-    try { ok = await browser.permissions.request({ origins: ICON_ORIGINS }); } catch (e) {}
+    try { ok = await browser.permissions.request({ origins: ICON_ORIGINS, data_collection: ICON_DATA }); } catch (e) {}
     if (!ok) { $("favicons").checked = false; say("icons need permission to reach the icon services", 4000); return; }
   } else {
-    try { await browser.permissions.remove({ origins: ICON_ORIGINS }); } catch (e) {}
+    try { await browser.permissions.remove({ origins: ICON_ORIGINS, data_collection: ICON_DATA }); } catch (e) {}
   }
   $("iconPerm").hidden = true;
   settings.favicons = on; await saveSettings(); say(on ? "icon lookup on" : "icon lookup off");
 });
 $("iconPermAllow").addEventListener("click", async () => {
   let ok = false;
-  try { ok = await browser.permissions.request({ origins: ICON_ORIGINS }); } catch (e) {}
+  try { ok = await browser.permissions.request({ origins: ICON_ORIGINS, data_collection: ICON_DATA }); } catch (e) {}
   $("iconPerm").hidden = ok;
 });
 $("iconService").addEventListener("change", async () => { settings.iconService = $("iconService").value; await saveSettings(); });
