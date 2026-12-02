@@ -29,7 +29,7 @@ The result is `dist/rekindle.xpi`. `scripts/build-addon.sh` does, in order:
 3. writes `theme/rekindle.css` from the two theme files
 4. zips the staging folder into `dist/rekindle.xpi`
 
-The package on addons.thunderbird.net is the same, minus `update_url` in the manifest (`scripts/package-atn.sh`).
+The package on addons.thunderbird.net is the same, with three differences made by `scripts/package-atn.sh`: no `update_url` in the manifest, a `strict_max_version` (the newest Thunderbird it was tested on), and without `api/devtools.js` (a development-only code runner for the demo profile's test harness).
 
 ## Comparing with the uploaded package
 

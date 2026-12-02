@@ -62,6 +62,12 @@ Everything else (avatars, pins, settings) stays in Thunderbird's own storage on 
 - **Files outside the add-on.** On first start, Rekindle renames copies of its theme that an older script-based install left in the profile (`chrome/userChrome.css`, `chrome/userContent.css`, `user.js`). It only touches files whose first lines carry its own header, and renames them (`*.rekindle-old-<date>`) instead of deleting them. A user's own files are left alone.
 - **Prefs.** On first start it sets a few display prefs (cards view, sorting, density) only where the user has not chosen a value, and records which ones. On removal it resets exactly those, if they are still unchanged.
 - **Permissions.** `messages*`, `accountsRead`, `addressBooks`, `tabs`, `storage` are used by the reader and the settings page. Host access is optional (see the privacy policy).
+- **Linter warnings.** Expected ones:
+  - "… is not supported" and "Invalid permissions" (about 125): Thunderbird WebExtension APIs and permissions (`messages`, `contacts`, `addressBooks`, `accounts`, `messagesRead`, …) that the Firefox-based linter does not know.
+  - "Function constructor is eval" in `content/stub.bundle.js`: webpack's runtime helper that finds the global object (`new Function('return this')`), never reached because `globalThis` exists.
+  - "Unsafe assignment to innerHTML" in `content/128.bundle.js`: React DOM's own handling of `dangerouslySetInnerHTML`, used by the Conversations reader for already-sanitized message parts.
+  - "openDialog called with a non-literal uri" in `experiment-api/apis/msgWindowApi.js`: Thunderbird Conversations opening its own chrome:// windows (compose, gallery); never a remote URI.
+  - The add-on's own development code runner (`api/devtools.js`, used only by the demo profile's test harness) is not included in this package.
 - **Data collection.** The manifest declares `data_collection_permissions`: required `none`, optional `personalCommunications` (the sender's domain, sent to the icon service). It is requested together with the optional host permissions when the user switches on service icons, and given back when they switch it off.
 - **Built with AI.** Much of the code is written with Claude (Anthropic) and reviewed and tested by the maintainer; commits say so.
 

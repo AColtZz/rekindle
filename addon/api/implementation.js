@@ -476,13 +476,15 @@ const debugHarness = {
         const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
         await IOUtils.write(PathUtils.join(this.dir, name + ".png"), new Uint8Array(await blob.arrayBuffer()));
       } else if (cmd.cmd === "eval") {
-        const fn = new Function("win", "cw", "doc", "Services", "MailServices", "mc", `return (async () => { ${cmd.code} })();`);
+        // the code runner lives in api/devtools.js, which the addons.thunderbird.net build leaves out
+        const dev = {};
+        Services.scriptloader.loadSubScript(this.root + "api/devtools.js", dev);
         // mc: the add-on's own state, to switch settings in the demo without the settings page
         const mc = { store: avatarStore, decorators: minimalCards.instance?.decorators, instance: minimalCards.instance, harness: debugHarness, themeSheets, applyLayoutToDoc, applyLayoutToWindow,
           setSettings: patch => { Object.assign(avatarStore.settings, patch);
             for (const [w] of minimalCards.instance.monitors) applyLayoutToWindow(w);
             for (const [c, d] of minimalCards.instance.decorators) { applyLayoutToDoc(c.document); d.expandAll(); d.applyRowHeight(); } } };
-        const result = await fn(win, cw, cw?.document, Services, MailServices, mc);
+        const result = await dev.runCode(cmd.code, win, cw, cw?.document, Services, MailServices, mc);
         await IOUtils.writeJSON(PathUtils.join(this.dir, name + ".json"), { ok: true, result: result ?? null });
       }
     } catch (e) {
@@ -1878,6 +1880,7 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
             applyOnceLayout();
             await themeSheets.retireOldCopies().catch(e => log("old theme copies: " + e));
             await themeSheets.load(context.extension);
+            debugHarness.root = context.extension.rootURI.spec;
             debugHarness.start();
             remoteSync.start();
             contactMover.start();
