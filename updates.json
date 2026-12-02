@@ -3,8 +3,8 @@
     "acoltzz@rekindle": {
       "updates": [
         {
-          "version": "1.1.7",
-          "update_link": "https://github.com/AColtZz/rekindle/releases/download/v1.1.7/rekindle-1.1.7.xpi",
+          "version": "1.1.8",
+          "update_link": "https://github.com/AColtZz/rekindle/releases/download/v1.1.8/rekindle-1.1.8.xpi",
           "applications": {
             "gecko": {
               "strict_min_version": "153.0"
