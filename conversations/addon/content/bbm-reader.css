@@ -42,12 +42,16 @@ body { font-family: var(--bbm-font) !important; }
 .bbm-title linkified-subject, .subject { font-weight: 650 !important; font-size: 1.35em !important; line-height: 1.3 !important; color: var(--bbm-fg-0) !important; }
 .bbm-sub { color: var(--bbm-fg-3); font-size: 0.92em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :host(conv-actions-buttons), conv-actions-buttons { display: flex; gap: 2px; }
+/* header buttons: one size, one subtle background, a clear hover, icons centred; the row centres them */
+:host(conv-actions-buttons) { display: flex !important; align-items: center; gap: 6px; }
 .actions-button {
   inline-size: 30px !important; block-size: 30px !important; display: inline-grid !important; place-items: center;
-  border: 0 !important; border-radius: 8px !important; background: none !important; color: var(--bbm-fg-2) !important; padding: 0 !important;
+  margin: 0 !important; border: 0 !important; border-radius: 8px !important; padding: 0 !important;
+  background: var(--bbm-field) !important; color: var(--bbm-fg-2) !important;
 }
-.actions-button:hover { background: var(--bbm-field) !important; color: var(--bbm-fg-0) !important; }
-.actions-button svg-icon, .actions-button svg { inline-size: 18px; block-size: 18px; }
+.actions-button:hover { background: color-mix(in srgb, var(--bbm-fg-0) 12%, var(--bbm-field)) !important; color: var(--bbm-fg-0) !important; }
+.actions-button svg-icon, .actions-button svg { display: block; inline-size: 18px; block-size: 18px; }
+.actions-button svg-icon::part(svg) { display: block; inline-size: 100%; block-size: 100%; }   /* block: no baseline drop */   /* the drawing was 20px in an 18px box: 1px off-centre */
 
 /* one mail = one block */
 .message {
@@ -311,4 +315,26 @@ button.dropDown svg-icon, button.dropDown svg { inline-size: 18px !important; bl
 .contactAvatar.bbm-icon { background-color: #fff !important; background-size: 62% !important; background-repeat: no-repeat; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
 
 /* Rekindle: HTML mails sit on their own white sheet with rounded corners (inner margin set in the frame) */
-.message iframe.bbm-sheet { border-radius: 8px; }
+.message iframe { border-radius: 8px; }   /* the same rounded corners in both modes */
+
+/* Rekindle: a single mail has no Expand all / Collapse all (the action buttons' shadow root loads this sheet) */
+:host([bbm-single]) .bbm-expand-all, :host([bbm-single]) .bbm-collapse-all { display: none !important; }
+
+/* Rekindle: the dark-reader toggle as a switch in the buttons' own shape (30px high, 8px corners, same
+   background): knob left = light (white sheet), knob right = dark; the free half shows sun or moon */
+.actions-button.dark-mode-toggle {
+  position: relative; inline-size: 54px !important; block-size: 30px !important; min-inline-size: 0 !important;
+  padding: 0 !important; margin: 0 !important; border-radius: 8px !important; border: 0 !important;
+}
+.actions-button.dark-mode-toggle::before {
+  content: ""; position: absolute; inset-block-start: 4px; inset-inline-start: 4px;
+  inline-size: 22px; block-size: 22px; border-radius: 6px; background: var(--bbm-fg-3);
+}
+:host([darkreaderenabled="true"]) .actions-button.dark-mode-toggle { background: color-mix(in srgb, var(--bbm-accent) 28%, var(--bbm-field)) !important; }
+:host([darkreaderenabled="true"]) .actions-button.dark-mode-toggle::before { inset-inline-start: 28px; background: var(--bbm-accent); }
+/* the icon in the middle of the free half: knob at 4-26px leaves 26-54 (centre 40), knob at 28-50 leaves 0-28 (centre 14) */
+.actions-button.dark-mode-toggle > svg-icon {
+  position: absolute; inset-block-start: 8px; inset-inline-start: 33px;
+  inline-size: 14px !important; block-size: 14px !important; color: var(--bbm-fg-2);
+}
+:host([darkreaderenabled="true"]) .actions-button.dark-mode-toggle > svg-icon { inset-inline-start: 7px; color: var(--bbm-fg-0); }

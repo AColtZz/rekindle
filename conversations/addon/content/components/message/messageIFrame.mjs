@@ -202,6 +202,10 @@ export class MessageIFrame extends React.Component {
   }
 
   componentDidUpdate(prevProps) {
+    // Rekindle: the sun/moon toggle switches an open mail at once (no reload, no flash)
+    if (prevProps.darkReaderEnabled != this.props.darkReaderEnabled && this.iframe?.contentDocument?.body) {
+      this.bbmApplyMode(this.iframe.contentDocument);   // instant: no reload, no fade
+    }
     let startLoad = false;
     // dueToExpansion is used so that we can indicate if this load is happening
     // as a result of an expansion or not. If it is a user expansion, we don't
@@ -641,17 +645,60 @@ export class MessageIFrame extends React.Component {
     return cssRules;
   }
 
+  /* Rekindle: the sun/moon toggle (dark reader) decides how every mail looks:
+       moon: dark. Plain text follows the dark window (light text, no invert); HTML mail is inverted by
+             Betterbird's dark reader, unless it supports dark mode itself.
+       sun:  white sheet with dark text, for plain text and HTML alike (HTML: unless Customize >
+             HTML mail background is "As sent", or the mail brings its own dark mode).
+     The rules live in one <style> that is rewritten on a switch; a toggle switches it at once, without reloading the mail. */
+  bbmApplyMode(iframeDoc) {
+    const isHtml = !!iframeDoc.querySelector(".moz-text-html");
+    const isPlain = !isHtml && !!iframeDoc.querySelector(".moz-text-plain, .moz-text-flowed");
+    const dark = !!this.props.darkReaderEnabled;
+    iframeDoc.documentElement?.classList.toggle("darkReaderEnabled", dark);
+    this.iframe.classList.toggle("bbm-html", isHtml);
+    let sheet = false;
+    const rules = [];
+    if (isPlain) {
+      if (dark) {
+        rules.push(
+          ":root:root, :root:root > body { background: transparent !important; }",
+          ":root:root { color-scheme: dark !important; } :root:root > body { color: CanvasText !important; }",
+          ":root:root.darkReaderEnabled > body, :root:root.darkReaderEnabled > body * { filter: none !important; }"
+        );
+      } else {
+        sheet = true;
+      }
+    } else if (isHtml) {
+      const sheetWanted = document.documentElement.getAttribute("mc-html-sheet") != "asis";
+      sheet = !dark && sheetWanted && !bbmSupportsDark(iframeDoc);
+    }
+    if (isHtml || isPlain) {
+      // the same inner margin in both modes: text never touches the edge and does not move when toggling
+      rules.push(":root:root > body { padding: 12px 16px !important; }");
+    }
+    if (sheet) {
+      rules.push(
+        ":root:root { color-scheme: light !important; background: #fff !important; }",
+        ":root:root > body { background-color: #fff !important; color: #1d1d1f !important; }"
+      );
+    }
+    this.iframe.classList.toggle("bbm-sheet", sheet);
+    let style = iframeDoc.getElementById("bbm-mode");
+    if (!style) {
+      style = iframeDoc.createElement("style");
+      style.id = "bbm-mode";
+      (iframeDoc.head || iframeDoc.body.previousElementSibling || iframeDoc.documentElement).appendChild(style);
+    }
+    style.textContent = rules.join("\n");
+  }
+
   async _onDOMLoaded(event) {
     if (event.target != this.iframe.contentDocument) {
       return;
     }
 
     const iframeDoc = this.iframe.contentDocument;
-    if (this.props.darkReaderEnabled) {
-      iframeDoc.documentElement?.classList.add("darkReaderEnabled");
-    } else {
-      iframeDoc.documentElement?.classList.remove("darkReaderEnabled");
-    }
 
     let styleRules = this.tweakFonts(iframeDoc);
     if (!(
@@ -661,30 +708,6 @@ export class MessageIFrame extends React.Component {
     }
     this.detectSigs(this.iframe);
     styleRules = styleRules.concat(this.injectCss(iframeDoc));
-    // Rekindle: plain-text mails sit on the card colour (no darker block behind them).
-    // HTML mails keep their own background: many are designed for a white page.
-    if (iframeDoc.querySelector(".moz-text-plain, .moz-text-flowed") && !iframeDoc.querySelector(".moz-text-html")) {
-      styleRules.push(":root:root, :root:root > body { background: transparent !important; }"); // beats html.darkReaderEnabled > body
-      // with the dark reader off, Betterbird marks the message "light"; a light frame in a dark window gets
-      // an opaque white canvas, so plain text follows the window's scheme instead
-      styleRules.push(":root:root { color-scheme: light dark !important; } :root:root > body { color: CanvasText; }");
-    }
-    // Rekindle: an HTML mail that does not say it supports dark mode is designed for a white page (dark text,
-    // no background of its own). On a dark reader that text disappears, so it gets a white sheet, as in
-    // Gmail and Apple Mail. Mails that do support dark mode, and the dark-reader option, are left alone.
-    const isHtml = !!iframeDoc.querySelector(".moz-text-html");
-    this.iframe.classList.toggle("bbm-html", isHtml);
-    const sheetWanted = document.documentElement.getAttribute("mc-html-sheet") != "asis";   // Customize > HTML mail background
-    if (isHtml && sheetWanted && !this.props.darkReaderEnabled && !bbmSupportsDark(iframeDoc)) {
-      styleRules.push(
-        ":root:root { color-scheme: light; background: #fff; }",
-        "body:has(> .moz-text-html) { background-color: #fff !important; color: #1d1d1f !important; padding: 12px 16px !important; }"
-      );
-      this.iframe.classList.add("bbm-sheet");
-    } else {
-      this.iframe.classList.remove("bbm-sheet");
-    }
-
     // Ugly hack (once again) to get the style inside the
     // <iframe>. I don't think we can use a chrome:// url for
     // the stylesheet because the iframe has a type="content"
@@ -692,6 +715,7 @@ export class MessageIFrame extends React.Component {
     style.appendChild(iframeDoc.createTextNode(styleRules.join("\n")));
     let head = iframeDoc.body.previousElementSibling;
     head.appendChild(style);
+    this.bbmApplyMode(iframeDoc);
 
     this.adjustHeight();
   }

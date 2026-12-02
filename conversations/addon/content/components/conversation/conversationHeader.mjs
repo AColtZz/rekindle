@@ -115,9 +115,6 @@ class ConversationActionButtons extends HTMLElement {
           <link rel="stylesheet" href="../content/conversation.css?v=1" />
           <!-- Rekindle: our look reaches inside these shadow roots too -->
           <link rel="stylesheet" href="../content/bbm-reader.css" />
-          <button class="button-flat actions-button hidden dark-mode-toggle">
-            <svg-icon aria-hidden="true" hash="invert_colors"></svg-icon>
-          </button>
           <button class="button-flat actions-button open-in-new">
             <svg-icon aria-hidden="true" hash="open_in_new"></svg-icon>
           </button>
@@ -134,6 +131,10 @@ class ConversationActionButtons extends HTMLElement {
           </button>
           <button class="button-flat actions-button bbm-collapse-all">
             <svg-icon aria-hidden="true" hash="expand_less"></svg-icon><span>Collapse all</span>
+          </button>
+          <!-- Rekindle: sun/moon after the expand/collapse buttons, before archive -->
+          <button class="button-flat actions-button hidden dark-mode-toggle" role="switch">
+            <svg-icon aria-hidden="true" hash="dark_mode"></svg-icon>
           </button>
           <button class="button-flat actions-button junk">
             <svg-icon aria-hidden="true" hash="whatshot"></svg-icon>
@@ -260,6 +261,7 @@ class ConversationActionButtons extends HTMLElement {
         let darkToggle = /** @type {HTMLButtonElement} */ (
           this.shadowRoot.querySelector(".dark-mode-toggle")
         );
+        darkToggle.setAttribute("aria-checked", newValue === "true" ? "true" : "false");   // Rekindle: it is a switch
         darkToggle.title = browser.i18n.getMessage(
           newValue === "true"
             ? "message.turnDarkModeOff.tooltip"
@@ -269,7 +271,8 @@ class ConversationActionButtons extends HTMLElement {
           .querySelector("svg-icon")
           .setAttribute(
             "hash",
-            newValue === "true" ? "invert_colors" : "invert_colors_off"
+            // Rekindle: a switch; the free half shows the mode: moon = dark, sun = white sheet
+            newValue === "true" ? "dark_mode" : "light_mode"
           );
         break;
       }
@@ -457,6 +460,8 @@ export class ConversationHeader extends HTMLElement {
         if (names.length) parts.push(names.slice(0, 4).join(", ") + (names.length > 4 ? ` +${names.length - 4}` : ""));
         sub.textContent = parts.join(" · ");
       }
+      // Rekindle: Expand all / Collapse all only make sense with more than one mail
+      this.#convActionButtons.toggleAttribute("bbm-single", msgData.length <= 1);
       let someCollapsed = this.areSomeMessagesCollapsed(msgData);
       if (
         this.#convActionButtons.getAttribute("aresomemessagescollapsed") !=

@@ -329,3 +329,8 @@ tr[data-mc-pinned] .mc-avatar::after {
   border-radius: 50% !important; background: var(--mc-tag-color, var(--layout-color-3)) !important;
 }
 :root[uidensity="compact"] #threadTree[rows="thread-card"] .mc-tags { gap: 3px !important; align-items: center; }
+
+/* the subject starts flush with the sender and the preview line (all three keep 3px padding; Betterbird
+   adds a 3px column gap after an empty button column in front of the subject) */
+#threadTree[rows="thread-card"] .thread-card-dynamic-row { column-gap: 0 !important; }
+#threadTree[rows="thread-card"] .thread-card-icon-info { margin-inline-start: 6px; }

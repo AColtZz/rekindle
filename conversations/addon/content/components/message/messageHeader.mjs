@@ -322,6 +322,10 @@ export function MessageHeader({
   to,
 }) {
   function onClickHeader() {
+    // Rekindle: a mail on its own stays open; folding it away would only leave an empty bar
+    if (expanded && document.querySelectorAll(".message").length <= 1) {
+      return;
+    }
     dispatch(
       messageActions.expandMsg({
         expand: !expanded,
