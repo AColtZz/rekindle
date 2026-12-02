@@ -4,6 +4,8 @@ An overhaul for [Betterbird](https://www.betterbird.eu/) (and Thunderbird 140+):
 
 Free and open source. No account, no tracking, nothing leaves your machine unless you switch it on.
 
+https://github.com/user-attachments/assets/a6e202ba-4b73-4581-aa1c-15618e65805d
+
 > **Built with AI.** Rekindle is written largely with [Claude](https://claude.ai) (Anthropic), directed, tested and reviewed by its maintainer. Commits made with Claude say so in a `Co-Authored-By` line.
 
 ![Rekindle: card list with an open thread and the conversation reader](screenshots/overview.png)
