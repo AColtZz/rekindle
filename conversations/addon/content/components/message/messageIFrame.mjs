@@ -177,11 +177,126 @@ function bbmSupportsDark(doc) {
     }
   }
   for (const style of doc.querySelectorAll("style")) {
-    if (/prefers-color-scheme\s*:\s*dark/i.test(style.textContent || "")) {
+    const text = style.textContent || "";
+    // not our own sheets: the reader's dark rules mention prefers-color-scheme too
+    if (style.id == "bbm-mode" || text.includes("darkReaderEnabled")) {
+      continue;
+    }
+    if (/prefers-color-scheme\s*:\s*dark/i.test(text)) {
       return true;
     }
   }
   return false;
+}
+
+// Rekindle: colour helpers for the dark reader (A: leave already-dark mails alone, B: smart recolour)
+function bbmRgb(str) {
+  const m = /rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?/.exec(str || "");
+  if (!m) {
+    return null;
+  }
+  let a = m[4] === undefined ? 1 : parseFloat(m[4]);
+  if (m[4]?.endsWith("%")) {
+    a /= 100;
+  }
+  return { r: +m[1] / 255, g: +m[2] / 255, b: +m[3] / 255, a };
+}
+function bbmToHsl({ r, g, b }) {
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+  if (max == min) {
+    return { h: 0, s: 0, l };
+  }
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = max == r ? (g - b) / d + (g < b ? 6 : 0) : max == g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h * 60, s, l };
+}
+function bbmHslCss({ h, s, l }, a = 1) {
+  return `hsla(${h.toFixed(1)}, ${(s * 100).toFixed(1)}%, ${(l * 100).toFixed(1)}%, ${a})`;
+}
+/* Is this mail dark by design? Follows the page from <body> down into the element that fills most of it,
+   until one has a background colour of its own. No colour anywhere = the white default page. */
+function bbmIsDarkMail(doc) {
+  const win = doc.defaultView;
+  const area = (el) => el.offsetWidth * el.offsetHeight;
+  // not <html>: Thunderbird gives that its own (dark) page colour
+  let el = doc.body;
+  for (let depth = 0; el && depth < 8; depth++) {
+    const cs = win.getComputedStyle(el);
+    const c = bbmRgb(cs.backgroundColor);
+    // <body> has Thunderbird's page colour; it only counts when the mail sets one itself
+    const own = el != doc.body || el.hasAttribute("bgcolor") || /background/i.test(el.getAttribute("style") || "");
+    if (own && c && c.a > 0.5) {
+      return bbmToHsl(c).l < 0.3;
+    }
+    let best = null;
+    for (const child of el.children) {
+      if (!best || area(child) > area(best)) {
+        best = child;
+      }
+    }
+    if (!best || area(best) < 0.3 * area(el)) {
+      return false;
+    }
+    el = best;
+  }
+  return false;
+}
+/* Smart colours: light backgrounds and borders get dark, dark text gets light; hue and saturation stay.
+   Pictures and anything on a background image keep their colours. Returns the inline-style changes. */
+function bbmSmartPlan(doc) {
+  const win = doc.defaultView;
+  const SKIP = new Set(["IMG", "SVG", "VIDEO", "CANVAS", "PICTURE", "SCRIPT", "STYLE", "BR", "HEAD", "META", "LINK"]);
+  const darkBg = (c) => {
+    const hsl = bbmToHsl(c);
+    return hsl.l > 0.5 ? bbmHslCss({ ...hsl, s: hsl.s * 0.8, l: 0.09 + (1 - hsl.l) * 0.45 }, c.a) : null;
+  };
+  const lightText = (c) => {
+    const hsl = bbmToHsl(c);
+    return hsl.l < 0.6 ? bbmHslCss({ ...hsl, l: 0.9 - hsl.l * 0.35 }, c.a) : null;
+  };
+  const plan = [];
+  const walk = (el, onImage) => {
+    if (SKIP.has(el.tagName.toUpperCase())) {
+      return;
+    }
+    const cs = win.getComputedStyle(el);
+    const props = [];
+    const image = onImage || (cs.backgroundImage && cs.backgroundImage != "none");
+    const root = el == doc.documentElement || el == doc.body;
+    const bg = bbmRgb(cs.backgroundColor);
+    if (bg && bg.a > 0 && !image) {
+      const v = root ? (bbmToHsl(bg).l > 0.5 ? "transparent" : null) : darkBg(bg);
+      if (v) {
+        props.push(["background-color", v]);
+      }
+    }
+    if (!onImage) {
+      const fg = bbmRgb(cs.color);
+      const v = fg && lightText(fg);
+      if (v) {
+        props.push(["color", v]);
+      }
+    }
+    for (const side of ["top", "right", "bottom", "left"]) {
+      if (parseFloat(cs.getPropertyValue(`border-${side}-width`)) > 0) {
+        const c = bbmRgb(cs.getPropertyValue(`border-${side}-color`));
+        const v = c && c.a > 0 && darkBg(c);
+        if (v) {
+          props.push([`border-${side}-color`, v]);
+        }
+      }
+    }
+    if (props.length) {
+      // remember the mail's own inline value of each property, to put back when switched off
+      plan.push({ el, props: props.map(([prop, value]) => [prop, value, el.style.getPropertyValue(prop), el.style.getPropertyPriority(prop)]) });
+    }
+    for (const child of el.children) {
+      walk(child, image);
+    }
+  };
+  walk(doc.documentElement, false);
+  return plan;
 }
 
 export class MessageIFrame extends React.Component {
@@ -655,7 +770,41 @@ export class MessageIFrame extends React.Component {
     const isHtml = !!iframeDoc.querySelector(".moz-text-html");
     const isPlain = !isHtml && !!iframeDoc.querySelector(".moz-text-plain, .moz-text-flowed");
     const dark = !!this.props.darkReaderEnabled;
-    iframeDoc.documentElement?.classList.toggle("darkReaderEnabled", dark);
+    const smartWanted = document.documentElement.getAttribute("mc-dark-style") == "smart";
+    // read the mail's own colours with none of our rules applied: once per mail, the smart plan when first needed
+    const measure = (fn) => {
+      const root = iframeDoc.documentElement;
+      const had = root.classList.contains("darkReaderEnabled");
+      root.classList.remove("darkReaderEnabled");
+      const own = iframeDoc.getElementById("bbm-mode");
+      const ownText = own?.textContent;
+      if (own) {
+        own.textContent = "";
+      }
+      this.bbmSmartColours(false);
+      try {
+        return fn();
+      } finally {
+        root.classList.toggle("darkReaderEnabled", had);
+        if (own) {
+          own.textContent = ownText;
+        }
+      }
+    };
+    if (this._bbmDoc != iframeDoc) {
+      this._bbmDoc = iframeDoc;
+      this._bbmPlan = null;
+      this._bbmSmartOn = false;
+      this._bbmNativeDark = isHtml && measure(() => bbmSupportsDark(iframeDoc) || bbmIsDarkMail(iframeDoc));
+    }
+    if (isHtml && dark && smartWanted && !this._bbmNativeDark && !this._bbmPlan) {
+      this._bbmPlan = measure(() => bbmSmartPlan(iframeDoc));
+    }
+    const nativeDark = !!this._bbmNativeDark;
+    const smart = isHtml && dark && smartWanted && !nativeDark && !!this._bbmPlan;
+    // the invert filter: plain text (neutralised below) and HTML in "Invert" style; never a mail that is dark already
+    iframeDoc.documentElement?.classList.toggle("darkReaderEnabled", dark && !(isHtml && (nativeDark || smart)));
+    this.bbmSmartColours(smart);
     this.iframe.classList.toggle("bbm-html", isHtml);
     let sheet = false;
     const rules = [];
@@ -671,7 +820,15 @@ export class MessageIFrame extends React.Component {
       }
     } else if (isHtml) {
       const sheetWanted = document.documentElement.getAttribute("mc-html-sheet") != "asis";
-      sheet = !dark && sheetWanted && !bbmSupportsDark(iframeDoc);
+      sheet = !dark && sheetWanted && !nativeDark;
+      if (dark && (nativeDark || smart)) {
+        // shown in its own (or recoloured) dark colours on the dark reader; default text light
+        rules.push(":root:root { color-scheme: dark !important; }");
+      }
+      if (nativeDark || smart) {
+        // no white page around a dark mail: the block's own colour shows in the margin
+        rules.push(":root:root, :root:root > body { background: transparent !important; }");
+      }
     }
     if (isHtml || isPlain) {
       // the same inner margin in both modes: text never touches the edge and does not move when toggling
@@ -691,6 +848,26 @@ export class MessageIFrame extends React.Component {
       (iframeDoc.head || iframeDoc.body.previousElementSibling || iframeDoc.documentElement).appendChild(style);
     }
     style.textContent = rules.join("\n");
+  }
+
+  /* Rekindle: smart colours on/off for the open mail: inline styles (they beat the mail's own !important);
+     switched off, only those properties go back to the mail's own values (quote toggles etc. are kept) */
+  bbmSmartColours(on) {
+    if (!this._bbmPlan || on == this._bbmSmartOn) {
+      return;
+    }
+    this._bbmSmartOn = on;
+    for (const { el, props } of this._bbmPlan) {
+      for (const [prop, value, own, prio] of props) {
+        if (on) {
+          el.style.setProperty(prop, value, "important");
+        } else if (own) {
+          el.style.setProperty(prop, own, prio);
+        } else {
+          el.style.removeProperty(prop);
+        }
+      }
+    }
   }
 
   async _onDOMLoaded(event) {

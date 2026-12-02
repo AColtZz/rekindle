@@ -246,6 +246,9 @@ button.footerActions span, button.footerActions { text-transform: capitalize; }
 
 /* stacking: an open contact card above everything in its mail, an attachment menu above the text */
 .messageHeader { position: relative; z-index: 3; }
+/* the mail whose contact card is open goes above the next mails, else their headers paint over the card */
+.message:has(contact-label[bbm-open]) { position: relative; z-index: 4; }
+.message:has(contact-label[bbm-open]) > .messageHeader { z-index: 4; }
 .message .messageBody > conv-attachment-list { position: relative; z-index: 2; }
 
 /* contact card: opens on a click on the name (not on hover); no photo, no pointer arrow */

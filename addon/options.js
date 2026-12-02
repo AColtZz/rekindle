@@ -641,7 +641,7 @@ window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
 showTab(new URLSearchParams(location.search).get("email") ? "avatars" : (location.hash.slice(1) || "general"));
 
 /* ---- Customize: list and colour options (settings.custom) ---- */
-const CUSTOM_DEFAULTS = { cards: "gapped", gap: 6, radius: 10, border: true, accent: "", avatarSize: 34, readerGap: 8, mailMargin: 14, htmlSheet: "white" };
+const CUSTOM_DEFAULTS = { cards: "gapped", gap: 6, radius: 10, border: true, accent: "", avatarSize: 34, readerGap: 8, mailMargin: 14, htmlSheet: "white", darkStyle: "invert" };
 const DEFAULT_ACCENT = "#3d9bff";
 const customNow = () => ({ ...CUSTOM_DEFAULTS, ...(settings.custom || {}) });
 async function saveCustom(patch) {
@@ -657,6 +657,7 @@ function renderCustom() {
   const c = customNow();
   setSeg($("cardStyle"), c.cards);
   setSeg($("htmlSheet"), c.htmlSheet);
+  setSeg($("darkStyle"), c.darkStyle);
   $("cBorder").checked = c.border !== false;
   for (const [id, key] of RANGES) { $(id).value = c[key]; $(id + "Out").textContent = c[key] + "px"; }
   showAccent(c.accent || DEFAULT_ACCENT);
@@ -665,6 +666,7 @@ function renderCustom() {
 }
 $("cardStyle").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) saveCustom({ cards: b.dataset.v }); });
 $("htmlSheet").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) saveCustom({ htmlSheet: b.dataset.v }); });
+$("darkStyle").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) saveCustom({ darkStyle: b.dataset.v }); });
 $("cBorder").addEventListener("change", () => saveCustom({ border: $("cBorder").checked }));
 for (const [id, key] of RANGES) {
   $(id).addEventListener("input", () => { $(id + "Out").textContent = $(id).value + "px"; renderPreview(); });
@@ -772,6 +774,7 @@ const RESETS = [
   [$("fontDefault"), () => !bbPrefs["mail.uifontsize"], () => setDisplay("mail.uifontsize", 0)],
   [$("cardStyle"), () => customNow().cards === CUSTOM_DEFAULTS.cards, () => saveCustom({ cards: CUSTOM_DEFAULTS.cards })],
   [$("htmlSheet"), () => customNow().htmlSheet === CUSTOM_DEFAULTS.htmlSheet, () => saveCustom({ htmlSheet: CUSTOM_DEFAULTS.htmlSheet })],
+  [$("darkStyle"), () => customNow().darkStyle === CUSTOM_DEFAULTS.darkStyle, () => saveCustom({ darkStyle: CUSTOM_DEFAULTS.darkStyle })],
   [$("cBorder").closest(".sw"), () => customNow().border === CUSTOM_DEFAULTS.border, () => saveCustom({ border: CUSTOM_DEFAULTS.border })],
   ...RANGES.map(([id, key]) => [$(id + "Out"), () => customNow()[key] === CUSTOM_DEFAULTS[key], () => saveCustom({ [key]: CUSTOM_DEFAULTS[key] })]),
   [$("cardSpacingOut"), () => (settings.cardSpacing ?? 12) === 12, async () => { settings.cardSpacing = 12; await saveSettings(); renderSettings(); }],

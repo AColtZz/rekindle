@@ -520,7 +520,7 @@ function cardSpacing() {
 }
 
 /* Customize tab: style options, applied as CSS variables and root attributes */
-const CUSTOM_DEFAULTS = { cards: "gapped", gap: 6, radius: 10, border: true, accent: "", avatarSize: 34, readerGap: 8, mailMargin: 14, htmlSheet: "white" };
+const CUSTOM_DEFAULTS = { cards: "gapped", gap: 6, radius: 10, border: true, accent: "", avatarSize: 34, readerGap: 8, mailMargin: 14, htmlSheet: "white", darkStyle: "invert" };
 function custom() {
   const c = { ...CUSTOM_DEFAULTS, ...(avatarStore.settings.custom || {}) };
   const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, Math.round(n))) : d; };
@@ -530,6 +530,7 @@ function custom() {
     accent: /^#[0-9a-f]{6}$/i.test(c.accent || "") ? c.accent : "",
     avatarSize: num(c.avatarSize, 34, 24, 48), readerGap: num(c.readerGap, 8, 0, 24),
     mailMargin: num(c.mailMargin, 14, 0, 32), htmlSheet: c.htmlSheet === "asis" ? "asis" : "white",
+    darkStyle: c.darkStyle === "smart" ? "smart" : "invert",
   };
 }
 function applyCustomToDoc(doc) {
@@ -545,6 +546,7 @@ function applyCustomToDoc(doc) {
   set("--bb-reader-gap", c.readerGap + "px");
   set("--bb-mail-margin", c.mailMargin + "px");
   root.setAttribute("mc-html-sheet", c.htmlSheet);   // read by the reader when it lays out an HTML mail
+  root.setAttribute("mc-dark-style", c.darkStyle);   // dark reader: invert HTML mail, or recolour it
   set("--bb-accent", c.accent);
   set("--bb-accent-soft", c.accent ? `color-mix(in srgb, ${c.accent} 13%, transparent)` : "");
 }
@@ -875,9 +877,15 @@ class PaneDecorator {
   async runReadQueue() {
     this.deepRunning = true;
     this.fallbacks ??= new Map();
+    const sleep = ms => new Promise(r => this.win.setTimeout(r, ms));
     while (this.deepQueue.length && !this.stopped) {
+      // give way to the reader: no fetch while you are clicking through mails (they share the IMAP connection)
+      while (!this.stopped && Date.now() - (this.lastSelect || 0) < 2500) await sleep(500);
+      if (this.stopped) break;
       const hdr = this.deepQueue.shift();
       const id = hdr.folder.URI + "#" + hdr.messageKey;
+      // left that folder: skip it now, it is read again when you come back
+      if (hdr.folder.URI !== this.win.gFolder?.URI) { this.deepAsked.delete(id); continue; }
       const msg = await new Promise(resolve => {
         const timer = this.win.setTimeout(() => resolve(null), 15000);   // never wait forever on a server
         try {
@@ -1197,6 +1205,7 @@ class PaneDecorator {
     if (win.__mcOnSelect) win.threadTree.removeEventListener("select", win.__mcOnSelect);
     this.onSelect = () => {
       const t = win.threadTree;
+      this.lastSelect = Date.now();   // the preview reader waits: the mail you opened gets the connection first
       if (win.__mcSuppressUntil && Date.now() < win.__mcSuppressUntil) {
         win.__mcSuppressUntil = 0;
         if (t.selectedIndex !== -1) { t.selectedIndex = -1; log("cleared selection after delete"); }

@@ -73,6 +73,10 @@ WORK = [
     ("shop", "This week at Shoply: desk lamps -20%", "<remote>", 0, 4, "u", ""),
     # one big image with the text inside it, nothing else: the preview line says "Image only"
     ("jerky", "Black Friday: 30% off all jerky", "<html:promo-banner.png>", 0, 5, "u", ""),
+    # a light newsletter with coloured panels and a button: tests the dark reader (Invert vs Smart colours)
+    ("host", "Your November usage report", "<html-light>", 0, 3, "u", ""),
+    # a mail designed dark, without saying so in its code: the dark reader shows it as sent
+    ("forge", "Pixelforge 3.0 is here", "<html-dark>", 0, 7, "u", ""),
     # photos only, no text: the card's preview line shows the attachment names instead
     ("mia", "Team day photos", "", 0, 6, "u", ""),
     ("sofia", "Design review Friday 14:00?", "Hey! Would Friday at 14:00 work for the design review of the settings screens? I'll send the Figma link tomorrow.\n\nSofia", 0, 8, "u t4", ""),
@@ -225,6 +229,34 @@ def message(sender, subject, body, days, hour, flags, thread, me, outgoing=False
             '<p><a href="https://shoply.example/lamps">See all lamps</a></p>'
             '<img src="https://track.mailer.example/open.gif" width="1" height="1" alt="">'
             '</body></html>\n\n')
+    if body == "<html-light>":
+        h += ["Content-Type: text/html; charset=utf-8", "Content-Transfer-Encoding: 8bit"]
+        return "\n".join(h) + ('\n\n<html><body style="margin:0;background:#f2f4f7;font-family:Arial,sans-serif;color:#1f2933">'
+            '<table width="100%" cellpadding="0" cellspacing="0" bgcolor="#f2f4f7"><tr><td align="center" style="padding:24px">'
+            '<table width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #dde3ea;border-radius:8px">'
+            '<tr><td style="padding:20px 24px;border-bottom:1px solid #e6eaf0"><b style="color:#0b5cad;font-size:18px">Lumen Hosting</b></td></tr>'
+            '<tr><td style="padding:20px 24px"><h2 style="margin:0 0 8px;color:#111827">Your November usage</h2>'
+            '<p style="margin:0 0 16px;color:#4b5563">Hi Alex, here is how your three sites did this month.</p>'
+            '<table width="100%" cellpadding="10" cellspacing="0" style="background:#eef6ff;border-radius:6px"><tr>'
+            '<td style="color:#0b5cad"><b>Bandwidth</b><br><span style="color:#374151">182 GB of 500 GB</span></td>'
+            '<td style="color:#0b5cad"><b>Storage</b><br><span style="color:#374151">41 GB of 100 GB</span></td></tr></table>'
+            '<p style="margin:16px 0;padding:10px 12px;background:#fff7e0;border-left:4px solid #f5a524;color:#7a4b00">'
+            'Your SSL certificate for shop.example renews on 14 December.</p>'
+            '<p style="margin:20px 0 4px"><a href="https://lumenhost.example/usage" style="background:#0b5cad;color:#ffffff;'
+            'padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block">Open the dashboard</a></p>'
+            '</td></tr><tr><td style="padding:14px 24px;background:#f8fafc;color:#8a94a3;font-size:12px;border-top:1px solid #e6eaf0">'
+            'Lumen Hosting · Keizersgracht 1 · Amsterdam</td></tr></table></td></tr></table></body></html>\n\n')
+    if body == "<html-dark>":
+        h += ["Content-Type: text/html; charset=utf-8", "Content-Transfer-Encoding: 8bit"]
+        return "\n".join(h) + ('\n\n<html><body style="margin:0;font-family:Arial,sans-serif">'
+            '<table width="100%" cellpadding="0" cellspacing="0" style="background:#111318"><tr><td align="center" style="padding:28px">'
+            '<table width="560" cellpadding="0" cellspacing="0"><tr><td style="color:#f5f5f7">'
+            '<h1 style="margin:0 0 6px;font-size:26px;color:#ffffff">Pixelforge 3.0</h1>'
+            '<p style="margin:0 0 18px;color:#a1a1aa">Layers, live colour grading and a new export panel.</p>'
+            '<p style="margin:0 0 18px;padding:14px;background:#1d2029;border-radius:8px;color:#d4d4d8">'
+            'Upgrade is free for everyone on a 2.x licence.</p>'
+            '<a href="https://pixelforge.example/3" style="background:#7c5cff;color:#ffffff;padding:10px 18px;border-radius:6px;'
+            'text-decoration:none;display:inline-block">See what is new</a></td></tr></table></td></tr></table></body></html>\n\n')
     if body.startswith("<html:"):
         # an HTML mail that is one picture (inlined as data:), no text and no attachments
         import base64
