@@ -108,6 +108,14 @@ class AttachmentMoreMenu extends HTMLElement {
     this.#connected = true;
     this.attachShadow({ mode: "open" });
     this.shadowRoot.appendChild(AttachmentMoreMenu.fragment);
+    // Rekindle: a click on a row's padding triggers the row (Detach, Delete), like in the mail's ⋮ menu
+    this.shadowRoot.addEventListener("click", (event) => {
+      const li = event.target.closest?.("li");
+      if (!li || event.composedPath().some((n) => n.localName == "action-button" || n.localName == "button")) {
+        return;
+      }
+      (li.querySelector("action-button")?.shadowRoot?.querySelector("button") || li.querySelector("button"))?.click();
+    });
     // Rekindle: tell the tile which of our two items was chosen
     for (const kind of ["open", "save"]) {
       this.shadowRoot.querySelector(`.bbm-${kind} button`).addEventListener("click", (e) => {

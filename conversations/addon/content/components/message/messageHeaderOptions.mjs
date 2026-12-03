@@ -72,6 +72,15 @@ export class OptionsMoreMenu extends HTMLElement {
   connectedCallback() {
     this.attachShadow({ mode: "open" });
     this.shadowRoot.appendChild(OptionsMoreMenu.fragment);
+    // Rekindle: the whole row is the button. A click on the row's padding (outside its action-button)
+    // used to do nothing but close the menu, so "reply" seemed broken.
+    this.shadowRoot.addEventListener("click", (event) => {
+      const li = event.target.closest?.("li");
+      if (!li || event.composedPath().some((n) => n.localName == "action-button")) {
+        return;
+      }
+      li.querySelector("action-button")?.shadowRoot?.querySelector("button")?.click();
+    });
 
     for (let attr of OptionsMoreMenu.observedAttributes) {
       this.attributeChangedCallback(attr, null, this.getAttribute(attr));

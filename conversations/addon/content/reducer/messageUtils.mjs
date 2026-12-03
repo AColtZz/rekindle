@@ -134,7 +134,24 @@ export let messageUtils = new (class {
       replyList: "replyToList",
     };
     let params = await this.getParamsForCompose(msgId, shiftKey);
-    browser.compose.beginReply(msgId, mode[type], params).catch(console.error);
+    await this.bbmCompose("reply", (p) => browser.compose.beginReply(msgId, mode[type], p), params);
+  }
+
+  /* Rekindle: when Betterbird refuses the identity picked for the reply (seen with Outlook accounts that
+     have several identities: NS_ERROR_ILLEGAL_VALUE, nothing opens), try again and let Betterbird pick it.
+     Errors are logged with their message instead of a bare number. */
+  async bbmCompose(what, open, params) {
+    try {
+      await open(params);
+    } catch (e) {
+      console.error(`Rekindle: ${what} with identity ${params.identityId} failed:`, e?.message || e);
+      const { identityId, ...rest } = params;
+      try {
+        await open(rest);
+      } catch (e2) {
+        console.error(`Rekindle: ${what} failed:`, e2?.message || e2);
+      }
+    }
   }
 
   /**
@@ -148,13 +165,11 @@ export let messageUtils = new (class {
       (await browser.conversations.getCorePref("mail.forward_message_mode")) ??
       0;
     let params = await this.getParamsForCompose(msgId, shiftKey);
-    browser.compose
-      .beginForward(
-        msgId,
-        forwardMode == 0 ? "forwardAsAttachment" : "forwardInline",
-        params
-      )
-      .catch(console.error);
+    await this.bbmCompose(
+      "forward",
+      (p) => browser.compose.beginForward(msgId, forwardMode == 0 ? "forwardAsAttachment" : "forwardInline", p),
+      params
+    );
   }
 
   /**

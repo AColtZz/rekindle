@@ -268,14 +268,17 @@ const avatarStore = {
    through its pref (takes effect on the next start). */
 /* Hidden folders and accounts: one style element per about:3pane. Folder-pane rows have the
    id "<mode>-" + base64(folder URI); an account row is its root folder. Children hide with the row. */
-function hiddenRowRules() {
+function hiddenRowRules(win) {
   const uris = [...avatarStore.hidden.folders];
   for (const key of avatarStore.hidden.servers) {
     try { uris.push(MailServices.accounts.getIncomingServer(key).rootFolder.URI); } catch (e) {}
   }
-  const b64 = u => { try { return btoa(String.fromCharCode(...new TextEncoder().encode(u))); } catch (e) { return ""; } };
+  // btoa/TextEncoder from the window: the experiment's own scope has neither (that silently hid nothing)
+  const b64 = u => { try { return win.btoa(String.fromCharCode(...new win.TextEncoder().encode(u))); } catch (e) { log("hidden folder id: " + e); return ""; } };
   const sel = uris.map(b64).filter(Boolean).map(b => `#folderTree li[id$="-${b}"]`);
-  return sel.length ? sel.join(",\n") + " { display: none !important; }" : "";
+  if (!sel.length) return "";
+  // "Show hidden folders" (folder menus): faded instead of gone, until switched off again or the next start
+  return sel.join(",\n") + (minimalCards.instance?.showHidden ? " { opacity: 0.5; }" : " { display: none !important; }");
 }
 function applyHiddenToDoc(doc) {
   if (!doc?.getElementById("folderTree")) return;
@@ -285,7 +288,7 @@ function applyHiddenToDoc(doc) {
     st.id = "mc-hidden";
     (doc.head || doc.documentElement).append(st);
   }
-  st.textContent = hiddenRowRules();
+  st.textContent = hiddenRowRules(doc.defaultView);
 }
 
 /* Layout defaults, applied ONCE on a profile that has not chosen them (fresh install), then
@@ -651,7 +654,7 @@ function removeMuteHook() {
 /* Remove every trace Rekindle left in a document: injected elements, mc-* attributes and classes,
    --mc-* style properties. Used when the add-on is disabled, removed or updated. */
 const MC_NODES = ".mc-avatar, .mc-check, .mc-tags, .mc-thread, .mc-muted, .mc-toggle, .mc-more, .mc-preview, " +
-  ".mc-qf-overflow, .mc-pinned-head, .mc-pinned-list, #mc-pinned, #mc-pin, #mc-mute, #mc-noicons, #mc-hidefolder, #mc-hidden, #mc-appmenu";
+  ".mc-qf-overflow, .mc-pinned-head, .mc-pinned-list, #mc-pinned, #mc-pin, #mc-mute, #mc-noicons, #mc-hidefolder, #mc-showhidden, #mc-showhidden-more, #mc-hidden, #mc-appmenu";
 function scrubDoc(doc) {
   if (!doc) return;
   for (const el of doc.querySelectorAll(MC_NODES)) el.remove();
@@ -1404,24 +1407,58 @@ class PaneDecorator {
       item.id = "mc-hidefolder";
       const after = doc.getElementById("mc-noicons") || doc.getElementById("mc-mute");
       after ? after.after(item) : fpc.append(item);
+      // "Show hidden folders": a checkbox here and in the folder pane header's ⋯ menu (session only)
+      const makeShow = (id) => {
+        const m = doc.createXULElement("menuitem");
+        m.id = id;
+        m.setAttribute("type", "checkbox");
+        m.setAttribute("label", "Show hidden folders");
+        m.addEventListener("command", () => {
+          const inst = minimalCards.instance;
+          if (!inst) return;
+          inst.showHidden = !inst.showHidden;
+          inst.applyHiddenEverywhere();
+        });
+        return m;
+      };
+      const show = makeShow("mc-showhidden");
+      item.after(show);
+      const more = doc.getElementById("folderPaneMoreContext");
+      const showMore = more && !doc.getElementById("mc-showhidden-more") ? makeShow("mc-showhidden-more") : null;
+      if (showMore) {
+        const sep = doc.getElementById("separatorBeforeHideFolderPaneHeaderOption");
+        if (sep) sep.before(showMore); else more.append(showMore);
+      }
+      const anyHidden = () => avatarStore.hidden.servers.length + avatarStore.hidden.folders.length > 0;
+      const isHidden = f => f.isServer ? avatarStore.hidden.servers.includes(f.server.key) : avatarStore.hidden.folders.includes(f.URI);
       this.onHideShowing = e => {
+        if (e.target === more && showMore) {
+          showMore.hidden = !anyHidden();
+          showMore.setAttribute("checked", String(!!minimalCards.instance?.showHidden));
+          return;
+        }
         if (e.target !== fpc) return;
         const f = win.folderPaneContextMenu?.activeFolder;
+        show.hidden = !anyHidden();
+        show.setAttribute("checked", String(!!minimalCards.instance?.showHidden));
         if (!f) { item.hidden = true; return; }
         item.hidden = false;
-        item.setAttribute("label", f.isServer ? "Hide this account" : "Hide this folder");
+        const what = f.isServer ? "account" : "folder";
+        item.setAttribute("label", isHidden(f) ? `Unhide this ${what}` : `Hide this ${what}`);
       };
       fpc.addEventListener("popupshowing", this.onHideShowing);
+      more?.addEventListener("popupshowing", this.onHideShowing);
       item.addEventListener("command", () => {
         const f = win.folderPaneContextMenu?.activeFolder;
         if (!f) return;
         const h = { servers: [...avatarStore.hidden.servers], folders: [...avatarStore.hidden.folders] };
         const list = f.isServer ? h.servers : h.folders, key = f.isServer ? f.server.key : f.URI;
-        if (!list.includes(key)) list.push(key);
+        const at = list.indexOf(key);
+        if (at >= 0) list.splice(at, 1); else list.push(key);
         avatarStore.hidden = h;
         avatarStore.save("hidden", h);
         minimalCards.instance?.applyHiddenEverywhere();
-        log("hidden " + key);
+        log((at >= 0 ? "unhidden " : "hidden ") + key);
       });
     }
     const mc = doc.getElementById("mailContext");
@@ -1593,7 +1630,10 @@ class PaneDecorator {
     if (this.onMailMenuShowing) this.doc.getElementById("mailContext")?.removeEventListener("popupshowing", this.onMailMenuShowing);
     if (this.onNoIconsShowing) this.doc.getElementById("folderPaneContext")?.removeEventListener("popupshowing", this.onNoIconsShowing);
     this.doc.getElementById("mc-noicons")?.remove();
-    if (this.onHideShowing) this.doc.getElementById("folderPaneContext")?.removeEventListener("popupshowing", this.onHideShowing);
+    if (this.onHideShowing) {
+      this.doc.getElementById("folderPaneContext")?.removeEventListener("popupshowing", this.onHideShowing);
+      this.doc.getElementById("folderPaneMoreContext")?.removeEventListener("popupshowing", this.onHideShowing);
+    }
     this.doc.getElementById("mc-hidefolder")?.remove();
     this.doc.getElementById("mc-hidden")?.remove();
     if (this.onSelectForPinned) this.win.threadTree?.removeEventListener("select", this.onSelectForPinned);
