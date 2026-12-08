@@ -309,6 +309,10 @@ const ONCE_DEFAULTS = {
   "mail.addressDisplayFormat": 2,             // names only in the list (Settings > Reading & Display > Name only)
   "mail.fixed_width_messages": false,         // plain-text mails in the normal font, not a typewriter font
 };
+/* Added after the first release: applied once to existing installs too (own flag), same rules */
+const LATER_DEFAULTS = {
+  "ui.caretBlinkCount": -1,                   // text cursor keeps blinking (GNOME stops it after 10 s)
+};
 const UNDO_PREFS = "extensions.minimalcards.undo.prefs";
 const UNDO_LAYOUT = "extensions.minimalcards.undo.layout";
 
@@ -358,6 +362,27 @@ function applyOnceDefaults() {
   Services.prefs.setBoolPref(FLAG, true);
   Services.prefs.setStringPref(UNDO_PREFS, JSON.stringify(Object.fromEntries(set.map(k => [k, ONCE_DEFAULTS[k]]))));
   log("layout defaults applied once: " + (set.join(", ") || "none needed"));
+}
+function applyLaterDefaults() {
+  const FLAG = "extensions.minimalcards.defaultsApplied.later";
+  const done = new Set(Services.prefs.getStringPref(FLAG, "").split(",").filter(Boolean));
+  const undo = (() => { try { return JSON.parse(Services.prefs.getStringPref(UNDO_PREFS, "{}")); } catch (e) { return {}; } })();
+  const set = [];
+  for (const [k, v] of Object.entries(LATER_DEFAULTS)) {
+    if (done.has(k)) continue;
+    done.add(k);
+    if (Services.prefs.prefHasUserValue(k)) continue;   // the user's own choice stays
+    try {
+      if (typeof v === "boolean") Services.prefs.setBoolPref(k, v); else Services.prefs.setIntPref(k, v);
+      undo[k] = v;
+      set.push(k);
+    } catch (e) {}
+  }
+  Services.prefs.setStringPref(FLAG, [...done].join(","));
+  if (set.length) {
+    Services.prefs.setStringPref(UNDO_PREFS, JSON.stringify(undo));
+    log("later defaults applied once: " + set.join(", "));
+  }
 }
 
 /* Theme: theme/rekindle.css (built from theme/*.css) is registered as a user sheet while the add-on
@@ -1952,6 +1977,7 @@ var minimalCards = class extends ExtensionCommon.ExtensionAPI {
             for (const t of AB_TOPICS) Services.obs.addObserver(api.abObserver, t);
             installMuteHook();
             applyOnceDefaults();
+            applyLaterDefaults();   // after it: a fresh install writes the undo list first
             applyOnceLayout();
             await themeSheets.retireOldCopies().catch(e => log("old theme copies: " + e));
             await themeSheets.load(context.extension);

@@ -51,17 +51,9 @@ Screenshots and the [20-second promo video](screenshots/rekindle-promo.mp4) are 
 
 ## Install
 
-There are two ways to get Rekindle. Both are the same add-on; they differ in where updates come from.
+Rekindle is installed from its GitHub releases and updates itself from this repo.
 
-| | **addons.thunderbird.net** | **GitHub release** |
-|---|---|---|
-| Install | [Rekindle on addons.thunderbird.net](https://addons.thunderbird.net/addon/rekindle/) → *Add to Thunderbird* | the `.xpi` from the [latest release](https://github.com/AColtZz/rekindle/releases/latest), see below |
-| Updates | reviewed versions, through addons.thunderbird.net | every release as soon as it is out, straight from this repo |
-| Pick this if | you want the reviewed, stable version | you want fixes as soon as they are out |
-
-Install only one of the two: they are the same add-on and would replace each other.
-
-**From a GitHub release:**
+It is not on addons.thunderbird.net: that site is not taking new add-ons that use Experiment APIs until at least the next Thunderbird ESR in 2027, and Rekindle needs them for the cards, the theme and the reader. It will be submitted again once that pause ends.
 
 1. Download `rekindle-<version>.xpi` from the [latest release](https://github.com/AColtZz/rekindle/releases/latest). In a Firefox-based browser, right-click the link and choose *Save Link As*, otherwise the browser tries to install it into itself.
 2. In Betterbird or Thunderbird: *≡ → Add-ons and Themes → gear icon → Install Add-on From File*, pick the file, click *Add*.
@@ -73,7 +65,7 @@ Personal CSS rules go in `chrome/rekindle-local.css` inside your profile folder 
 
 ### Updates
 
-Rekindle updates itself, theme included. The GitHub version checks this repo's `updates.json` about once a day; the addons.thunderbird.net version gets its updates from there. *Add-ons → gear → Check for Updates* checks at once.
+Rekindle updates itself, theme included: it checks this repo's `updates.json` about once a day. *Add-ons → gear → Check for Updates* checks at once.
 
 ### Coming from an older version
 
